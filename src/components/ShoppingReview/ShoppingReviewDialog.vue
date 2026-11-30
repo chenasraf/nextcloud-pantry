@@ -74,13 +74,6 @@
         </div>
       </section>
 
-      <ShoppingPutAway
-        v-if="showPutAway"
-        v-model="putAway"
-        :house-id="houseId"
-        :items="checkedItems"
-      />
-
       <div v-if="mode !== 'advance'" class="shop-review__grand">
         <div class="shop-review__grand-row">
           <span>{{ strings.grandTotal }}</span>
@@ -93,6 +86,13 @@
           {{ strings.finishChecksOff }}
         </p>
       </div>
+
+      <ShoppingPutAway
+        v-if="showPutAway"
+        v-model="putAway"
+        :house-id="houseId"
+        :items="checkedItems"
+      />
     </template>
 
     <template #actions>

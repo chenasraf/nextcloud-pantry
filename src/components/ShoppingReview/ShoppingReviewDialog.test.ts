@@ -60,6 +60,10 @@ vi.mock('@/components/StoreMultiPicker/storeIcons', () => ({
 }))
 vi.mock('@icons/Cupboard.vue', () => createIconMock('CupboardIcon'))
 vi.mock('@icons/Close.vue', () => createIconMock('CloseIcon'))
+vi.mock('@icons/ChevronDown.vue', () => createIconMock('ChevronDownIcon'))
+vi.mock('@icons/ArrowRight.vue', () => createIconMock('ArrowRightIcon'))
+vi.mock('@icons/CallSplit.vue', () => createIconMock('CallSplitIcon'))
+vi.mock('@icons/Plus.vue', () => createIconMock('PlusIcon'))
 
 vi.mock('@/components/ShoppingReminders', () => ({
   ShoppingReminderBlock: { name: 'ShoppingReminderBlock', template: '<div />' },
@@ -82,6 +86,21 @@ vi.mock('@nextcloud/vue/components/NcLoadingIcon', () => ({
 }))
 vi.mock('@nextcloud/vue/components/NcSelect', () => ({
   default: { name: 'NcSelect', props: ['modelValue', 'options'], template: '<div />' },
+}))
+vi.mock('@nextcloud/vue/components/NcActions', () => ({
+  default: { name: 'NcActions', template: '<div><slot name="icon" /><slot /></div>' },
+}))
+vi.mock('@nextcloud/vue/components/NcActionButton', () => ({
+  default: {
+    name: 'NcActionButton',
+    template: '<button @click="$emit(\'click\')"><slot /></button>',
+  },
+}))
+vi.mock('@nextcloud/vue/components/NcActionCaption', () => ({
+  default: { name: 'NcActionCaption', props: ['name'], template: '<span />' },
+}))
+vi.mock('@nextcloud/vue/components/NcActionSeparator', () => ({
+  default: { name: 'NcActionSeparator', template: '<hr />' },
 }))
 vi.mock('@icons/Pencil.vue', () => createIconMock('PencilIcon'))
 
@@ -196,10 +215,13 @@ describe('ShoppingReviewDialog put away', () => {
       props: { open: true, houseId: 1, sessionId: 42, mode, storeId: 7 },
     })
     await flushPromises()
+    const toggle = wrapper.find('.shop-putaway__toggle')
+    if (toggle.exists()) await toggle.trigger('click')
     return wrapper
   }
 
   beforeEach(() => {
+    window.localStorage.clear()
     summaryRef.current = tripWithNuggets()
   })
 
