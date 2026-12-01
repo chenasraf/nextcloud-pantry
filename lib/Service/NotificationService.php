@@ -117,6 +117,38 @@ class NotificationService {
 		);
 	}
 
+	/**
+	 * Tell a member their Tasks sync for a checklist stopped because the task
+	 * list it synced into is gone or no longer writable. Not subject to a
+	 * preference: nothing else tells them their tasks stopped updating.
+	 */
+	public function notifyTaskSyncStopped(int $houseId, string $uid, int $listId, string $listName): void {
+		try {
+			$notification = $this->notificationManager->createNotification();
+			$notification->setApp(Application::APP_ID)
+				->setUser($uid)
+				->setDateTime(new \DateTime())
+				->setObject('tasks_sync', (string)$listId)
+				->setSubject('tasks_sync_stopped', [
+					'houseId' => $houseId,
+					'listId' => $listId,
+					'listName' => $listName,
+				])
+				->setLink($this->urlGenerator->linkToRouteAbsolute('pantry.page.index')
+					. sprintf('houses/%d/lists/%d', $houseId, $listId))
+				->setIcon($this->urlGenerator->getAbsoluteURL(
+					$this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')
+				));
+			$this->notificationManager->notify($notification);
+		} catch (\Throwable $e) {
+			$this->logger->error('Pantry notify: failed to send tasks_sync_stopped to {uid}: {msg}', [
+				'uid' => $uid,
+				'msg' => $e->getMessage(),
+				'exception' => $e,
+			]);
+		}
+	}
+
 	public function notifyItemAdded(int $houseId, string $authorUid, string $itemName, string $listName): void {
 		$this->sendAggregated(
 			$houseId,

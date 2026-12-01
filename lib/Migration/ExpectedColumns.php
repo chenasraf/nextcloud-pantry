@@ -166,6 +166,9 @@ final class ExpectedColumns {
 			self::col('notes', 'sync_owner_uid', Types::STRING, ['notnull' => false, 'length' => 64, 'default' => null]),
 			self::col('notes', 'sync_hash', Types::STRING, ['notnull' => false, 'length' => 64, 'default' => null]),
 			self::col('notes', 'sync_at', Types::BIGINT, ['notnull' => false, 'length' => 20]),
+
+			// task_links — read on every item write while a list syncs to Tasks.
+			self::col('task_links', 'unlinked_at', Types::BIGINT, ['notnull' => false, 'length' => 20]),
 		];
 	}
 

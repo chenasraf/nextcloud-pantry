@@ -1,0 +1,95 @@
+<?php
+
+// The parts of the DAV app's CalDavBackend Pantry uses for Tasks sync. Their
+// signatures are the same on every supported server version.
+
+namespace OCA\DAV\CalDAV;
+
+class CalDavBackend {
+	public const CALENDAR_TYPE_CALENDAR = 0;
+
+	/** @return list<array<string, mixed>> */
+	public function getCalendarsForUser($principalUri) {}
+
+	/** @return array<string, mixed>|null */
+	public function getCalendarById(int $calendarId): ?array {}
+
+	/** @return int */
+	public function createCalendar($principalUri, $calendarUri, array $properties) {}
+
+	public function deleteCalendar($calendarId, bool $forceDeletePermanently = false) {}
+
+	/** @return list<array<string, mixed>> */
+	public function getCalendarObjects($calendarId, $calendarType = self::CALENDAR_TYPE_CALENDAR): array {}
+
+	/** @return array<string, mixed>|null */
+	public function getCalendarObject($calendarId, $objectUri, int $calendarType = self::CALENDAR_TYPE_CALENDAR) {}
+
+	/** @return string */
+	public function createCalendarObject($calendarId, $objectUri, $calendarData, $calendarType = self::CALENDAR_TYPE_CALENDAR) {}
+
+	/** @return string */
+	public function updateCalendarObject($calendarId, $objectUri, $calendarData, $calendarType = self::CALENDAR_TYPE_CALENDAR) {}
+
+	public function deleteCalendarObject($calendarId, $objectUri, $calendarType = self::CALENDAR_TYPE_CALENDAR, bool $forceDeletePermanently = false) {}
+}
+
+namespace OCA\DAV\Events;
+
+/** The DAV app's change event, which servers without the OCP one fire instead. */
+class CalendarObjectUpdatedEvent extends \OCP\EventDispatcher\Event {
+	public function getCalendarId(): int {}
+
+	/** @return array<string, mixed> */
+	public function getCalendarData(): array {}
+
+	/** @return array<string, mixed> */
+	public function getObjectData(): array {}
+}
+
+class CalendarObjectMovedToTrashEvent extends CalendarObjectUpdatedEvent {
+}
+
+/** The DAV app's calendar-level events. */
+class CalendarMovedToTrashEvent extends \OCP\EventDispatcher\Event {
+	public function getCalendarId(): int {}
+}
+
+class CalendarDeletedEvent extends CalendarMovedToTrashEvent {
+}
+
+class CalendarShareUpdatedEvent extends CalendarMovedToTrashEvent {
+}
+
+class CalendarObjectDeletedEvent extends CalendarObjectUpdatedEvent {
+}
+
+class CalendarObjectRestoredEvent extends CalendarObjectUpdatedEvent {
+}
+
+namespace Sabre\CalDAV\Xml\Property;
+
+class SupportedCalendarComponentSet {
+	/** @param list<string> $components */
+	public function __construct(array $components) {}
+
+	/** @return list<string> */
+	public function getValue() {}
+}
+
+namespace OCP\Calendar\Events;
+
+// Server 32 onwards. Pantry only names these classes, registering listeners
+// for them behind class_exists(); older servers' OCP has none of them.
+
+class CalendarObjectUpdatedEvent extends \OCP\EventDispatcher\Event {
+}
+
+class CalendarObjectMovedToTrashEvent extends \OCP\EventDispatcher\Event {
+}
+
+class CalendarObjectDeletedEvent extends \OCP\EventDispatcher\Event {
+}
+
+class CalendarObjectRestoredEvent extends \OCP\EventDispatcher\Event {
+}

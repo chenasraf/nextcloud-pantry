@@ -8,17 +8,39 @@ declare(strict_types=1);
 namespace OCA\Pantry\Db;
 
 use OCA\Pantry\AppInfo\Application;
+use OCA\Pantry\Event\ListDeletedEvent;
+use OCA\Pantry\Event\ListStateChangedEvent;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Db\Entity;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IDBConnection;
 
 /**
  * @template-extends QBMapper<Checklist>
  */
 class ChecklistMapper extends QBMapper {
-	public function __construct(IDBConnection $db) {
+	public function __construct(
+		IDBConnection $db,
+		private IEventDispatcher $dispatcher,
+	) {
 		parent::__construct($db, Application::tableName('lists'), Checklist::class);
+	}
+
+	public function update(Entity $entity): Entity {
+		$changed = $entity->getUpdatedFields();
+		$list = parent::update($entity);
+		if (isset($changed['deletedAt']) || isset($changed['archivedAt'])) {
+			$this->dispatcher->dispatchTyped(new ListStateChangedEvent((int)$list->getId()));
+		}
+		return $list;
+	}
+
+	public function delete(Entity $entity): Entity {
+		$list = parent::delete($entity);
+		$this->dispatcher->dispatchTyped(new ListDeletedEvent((int)$list->getId()));
+		return $list;
 	}
 
 	/**

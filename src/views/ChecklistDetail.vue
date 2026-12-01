@@ -281,6 +281,10 @@
               @unlink="handleUnlink"
               @auto-link="handleAutoLink"
               @unpin="handleUnpin"
+              :tasks-relinkable="
+                !trashMode && !archiveMode && !isMeta && tasksUnlinked.has(gi.item.id)
+              "
+              @sync-to-tasks="syncItemToTasks"
               @preview="openPreview"
               @drag-start="onItemDragStart"
               @reorder-over="onReorderOver"
@@ -414,6 +418,10 @@
                 @unlink="handleUnlink"
                 @auto-link="handleAutoLink"
                 @unpin="handleUnpin"
+                :tasks-relinkable="
+                  !trashMode && !archiveMode && !isMeta && tasksUnlinked.has(gi.item.id)
+                "
+                @sync-to-tasks="syncItemToTasks"
                 @preview="openPreview"
                 @drag-start="onItemDragStart"
                 @reorder-over="onReorderOver"
@@ -486,6 +494,15 @@
       :list="list"
       @update:open="(v) => (editingItemDefaults = v)"
       @saved="(updated) => (list = updated)"
+    />
+
+    <TasksSyncDialog
+      v-if="list && isChecklist"
+      :open="syncingTasks"
+      :house-id="houseIdNum"
+      :list="list"
+      @update:open="(v) => (syncingTasks = v)"
+      @changed="(sync) => (taskSync = sync)"
     />
 
     <ChecklistDuplicateDialog
@@ -863,6 +880,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import ArrowLeftIcon from '@icons/ArrowLeft.vue'
 import ChevronDownIcon from '@icons/ChevronDown.vue'
 import ArrowRightIcon from '@icons/ArrowRight.vue'
+import CalendarSyncOutlineIcon from '@icons/CalendarSyncOutline.vue'
 import CartIcon from '@icons/Cart.vue'
 import CogOutlineIcon from '@icons/CogOutline.vue'
 import ContentCopyIcon from '@icons/ContentCopy.vue'
@@ -913,6 +931,7 @@ import { CustomFieldManagerDialog } from '@/components/CustomFieldManager'
 import { LabelManagerDialog } from '@/components/LabelManager'
 import { StoreManagerDialog, StoreViewDialog } from '@/components/StoreManager'
 import { MarkdownExportDialog } from '@/components/MarkdownExportDialog'
+import { TasksSyncDialog } from '@/components/TasksSyncDialog'
 import { MarkdownImportDialog } from '@/components/MarkdownImportDialog'
 import CategoryPicker, { categoryIconComponent } from '@/components/CategoryPicker'
 import StoreMultiPicker from '@/components/StoreMultiPicker'
@@ -964,7 +983,9 @@ import type {
   ListKind,
   StockLevel,
   StockLinkRow,
+  TaskSync,
 } from '@/api/types'
+import { getTaskSync, relinkTaskItem } from '@/api/tasks'
 import { linkToasts } from '@/components/StockLink'
 import { withRemembered } from '@/utils/itemDefaults'
 import type { ChecklistItemSort, ReuseExistingItems } from '@/api/prefs'
@@ -2300,6 +2321,33 @@ function openItemDefaults() {
 }
 
 const duplicatingList = ref(false)
+const syncingTasks = ref(false)
+/** The current account's Tasks sync for this checklist. */
+const taskSync = ref<TaskSync | null>(null)
+const tasksUnlinked = computed(() => new Set(taskSync.value?.unlinkedItemIds ?? []))
+
+async function loadTaskSync() {
+  taskSync.value = null
+  if (isMeta.value || !isChecklist.value) return
+  const listId = listIdNum.value
+  try {
+    const sync = await getTaskSync(houseIdNum.value, listId)
+    if (listIdNum.value === listId) taskSync.value = sync
+  } catch {
+    // Without it, items just don't offer "Sync to Tasks".
+  }
+}
+watch([houseIdNum, listIdNum, isChecklist], () => void loadTaskSync(), { immediate: true })
+
+async function syncItemToTasks(item: ChecklistItem) {
+  try {
+    taskSync.value = await relinkTaskItem(houseIdNum.value, listIdNum.value, item.id)
+    showSuccess(t('pantry', '"{name}" is back in your Tasks', { name: item.name }))
+  } catch (e) {
+    showError((e as Error).message)
+  }
+}
+
 const duplicatingInFlight = ref(false)
 
 async function submitDuplicateList(data: { name: string; resetDone: boolean; kind: ListKind }) {
@@ -3238,6 +3286,8 @@ const strings = {
   itemDefaults: t('pantry', 'Item defaults'),
   inventorySettings: t('pantry', 'Inventory settings'),
   duplicateList: kindStrings.duplicateTitle,
+  // TRANSLATORS: Menu item that opens the settings for syncing this list to the Nextcloud Tasks app.
+  syncWithTasks: t('pantry', 'Sync with Tasks …'),
   // TRANSLATORS: Menu entry on a template: copy its items into a checklist or inventory.
   applyToList: t('pantry', 'Apply to list'),
   // TRANSLATORS: Menu entry on a checklist or inventory: copy a template's items into it.
@@ -3395,6 +3445,15 @@ const toolbarActions = computed<ToolbarAction[]>(() => {
         icon: PlaylistPlusIcon,
         alwaysCollapsed: true,
         onClick: () => (applyingTemplate.value = true),
+      })
+    }
+    if (list.value && isChecklist.value) {
+      actions.push({
+        key: 'tasks-sync',
+        label: strings.syncWithTasks,
+        icon: CalendarSyncOutlineIcon,
+        alwaysCollapsed: true,
+        onClick: () => (syncingTasks.value = true),
       })
     }
     if (list.value && can.value.canCreateLists) {

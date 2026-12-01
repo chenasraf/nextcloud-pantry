@@ -555,6 +555,20 @@ namespace OCA\Pantry;
  *     updatedAt: int,
  * }
  *
+ * @psalm-type PantryTaskList = array{
+ *     id: int,
+ *     name: string,
+ *     color: string|null,
+ *     shared: bool,
+ * }
+ *
+ * @psalm-type PantryTaskSync = array{
+ *     enabled: bool,
+ *     taskList: PantryTaskList|null,
+ *     scope: 'all'|'scheduled'|null,
+ *     unlinkedItemIds: list<int>,
+ * }
+ *
  * @psalm-type PantryShoppingUndo = array{
  *     session: PantryShoppingSession,
  *     reverted: list<int>,

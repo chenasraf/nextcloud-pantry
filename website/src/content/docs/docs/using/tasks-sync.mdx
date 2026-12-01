@@ -1,0 +1,120 @@
+---
+title: Tasks Sync
+description: Send a checklist's items to Nextcloud Tasks and any to-do app connected to your account, and tick them off from there.
+sidebar:
+  order: 9
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components'
+
+Tasks sync puts a checklist's items into a task list in your Nextcloud, so they show up in the
+Nextcloud **Tasks** app, in **Calendar**, and in any to-do app on your phone or computer that syncs
+with Nextcloud. Tick an item off there and it's ticked off in Pantry too.
+
+Sync is personal: you turn it on for yourself, one checklist at a time, and the tasks land in your
+own task list. Nobody else in the house sees your tasks, and each member can turn sync on for the
+same checklist for themselves.
+
+<Aside type="note">
+	Task lists are part of every Nextcloud server. To see them in the browser, your server needs the
+	**Tasks** or **Calendar** app. On a phone or computer, use any to-do app that connects to your
+	Nextcloud account over CalDAV.
+</Aside>
+
+## Turning it on
+
+<Steps>
+
+1. Open the checklist and choose **Sync with Tasks …** from its menu.
+
+2. Under **Task list**, pick where the items go: **New task list** (named after the checklist, so
+   you can rename it here), or one of your task lists. Task lists someone shared with you appear too,
+   as long as you can add to them.
+
+3. Under **Items to sync**, choose **All items** or **Only scheduled items** (items with a repeat
+   schedule, such as a weekly water filter change).
+
+4. Choose **Turn on**. The items appear in your task list straight away.
+
+</Steps>
+
+![The Sync with Tasks dialog with a new task list named after the checklist and All items selected.](/docs/tasks-sync.png)
+
+Open the same dialog again to move the sync to another task list or change which items it covers.
+Tasks sync is available on checklists; inventories and templates don't sync.
+
+## What syncs
+
+Each item becomes one task, and Pantry keeps it up to date as the item changes.
+
+| In Pantry | In the task | Changes in Tasks come back |
+| --- | --- | --- |
+| Name and quantity | Title, as "Milk [2 L]" | Yes — a new title changes the name, the quantity or both |
+| Description | Description | Yes |
+| Checked off | Completed, with the time it was done | Yes — ticking or unticking checks or unchecks the item |
+| Next due date of a repeating item | Due date | Yes — moves the item's next due date |
+| Category | Tag | No |
+
+A few things to know:
+
+- **Ticking a task is the same as checking the item off in Pantry**: it restocks linked inventory
+  items, sends the usual notifications, and shows you as the one who checked it.
+- **Editing the title**: the square brackets at the end of the title are the quantity, and
+  everything before them is the name. "Oat milk [1 L]" renames the item to Oat milk and sets its
+  quantity to 1 L; removing the brackets clears the quantity. Round brackets are part of the name,
+  so "Batteries (AA) [4]" is Batteries (AA), quantity 4.
+- **Items that don't repeat have no due date.** A due date set on one in Tasks is removed.
+- **Category changes in Tasks aren't taken back** to Pantry; the tag follows the item's category.
+- If two people edit the same item, each change is applied on its own: renaming the task doesn't
+  undo someone else ticking the item.
+
+### Repeating items
+
+A repeating item is a single task, showing only its next due date. When you check it off, the task
+completes; when Pantry reopens the item for its next round, the task reopens too, with the new due
+date. Items that repeat more often than once a day show a time as well as a date.
+
+Pantry's schedule is the one that counts. If your to-do app adds its own repeat to the task, Pantry
+removes it, so the app doesn't create extra copies.
+
+## Taking one item out of your Tasks
+
+Delete an item's task in your to-do app to stop syncing that item for you. The item stays in Pantry
+and in everyone else's Tasks, and Pantry doesn't put the task back as the item changes.
+
+To bring it back, either restore the task from the calendar trash (Pantry brings it up to date with
+the item), or choose **Sync to Tasks** from the item's menu in Pantry. Only items you took out show
+**Sync to Tasks**, and only to you.
+
+![An item's menu showing Sync to Tasks alongside Move to list and Copy to list.](/docs/tasks-sync-item.png)
+
+## Archive and trash
+
+Archiving or trashing an item removes its task, and restoring it brings the task back. The same goes
+for a whole checklist: its tasks leave everyone's task lists while it's archived or in the trash,
+and come back when it's restored. Your sync settings are kept in the meantime. Items you took out of
+your Tasks stay out.
+
+Deleting a checklist for good, by emptying the trash or when the trash clears itself, ends every
+member's sync for it and removes its tasks.
+
+## Turning it off
+
+Open **Sync with Tasks …** and choose **Turn off**. Pantry asks what to do with the synced tasks:
+
+- **Remove the synced tasks** — the tasks are deleted. A task list Pantry created for the checklist
+  is removed too, unless you've added tasks of your own to it.
+- **Keep them as normal tasks** — the tasks stay in your task list as your own. Pantry doesn't touch
+  them again, and changes to them no longer reach Pantry.
+
+![The Sync with Tasks dialog asking whether to remove the synced tasks or keep them as normal tasks.](/docs/tasks-sync-off.png)
+
+Turning sync on again starts fresh: every item syncs, including ones you'd taken out.
+
+## When sync stops on its own
+
+- **You leave the house or lose access to the checklist** (you're removed from the house, your roles
+  change, or a share is taken away): your synced tasks for it are removed.
+- **Your task list goes away**: if you delete the task list, or it was shared with you and you can no
+  longer add to it, sync stops and you get a notification. Open **Sync with Tasks …** to pick another
+  task list.

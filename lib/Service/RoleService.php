@@ -13,9 +13,11 @@ use OCA\Pantry\Db\HouseMemberRoleMapper;
 use OCA\Pantry\Db\ListRoleMapper;
 use OCA\Pantry\Db\Role;
 use OCA\Pantry\Db\RoleMapper;
+use OCA\Pantry\Event\HouseAccessChangedEvent;
 use OCA\Pantry\Exception\ForbiddenException;
 use OCA\Pantry\Exception\NotFoundException;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IDBConnection;
 
 class RoleService {
@@ -26,6 +28,7 @@ class RoleService {
 		private ListRoleMapper $listRoleMapper,
 		private ChecklistMapper $listMapper,
 		private IDBConnection $db,
+		private IEventDispatcher $dispatcher,
 	) {
 	}
 
@@ -110,6 +113,9 @@ class RoleService {
 			$this->applyCaps($role, $caps);
 		}
 		$this->roleMapper->update($role);
+		if ($caps !== null) {
+			$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($houseId));
+		}
 		return $role;
 	}
 
@@ -128,6 +134,7 @@ class RoleService {
 			$this->db->rollBack();
 			throw $e;
 		}
+		$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($houseId));
 	}
 
 	/**
@@ -146,6 +153,7 @@ class RoleService {
 		}
 		$this->assertRolesInHouse($houseId, $roleIds);
 		$this->memberRoleMapper->setRolesForMember($memberId, $roleIds);
+		$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($houseId));
 	}
 
 	/**
@@ -165,6 +173,7 @@ class RoleService {
 		}
 		$this->assertRolesInHouse($houseId, $roleIds);
 		$this->listRoleMapper->setRolesForList($listId, $roleIds);
+		$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($houseId));
 	}
 
 	/**

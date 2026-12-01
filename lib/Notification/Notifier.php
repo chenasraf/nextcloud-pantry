@@ -305,6 +305,20 @@ class Notifier implements INotifier {
 				);
 				break;
 
+			case 'tasks_sync_stopped':
+				$notification->setRichSubject(
+					// TRANSLATORS: {list} is the name of a Pantry checklist, e.g. "Groceries". "Tasks" is the Nextcloud Tasks app.
+					$l->t('Tasks sync for {list} stopped because its task list is gone'),
+					[
+						'list' => [
+							'type' => 'highlight',
+							'id' => (string)($params['listId'] ?? ''),
+							'name' => (string)($params['listName'] ?? ''),
+						],
+					],
+				);
+				break;
+
 			default:
 				throw $this->unknownNotification();
 		}

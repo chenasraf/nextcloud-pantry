@@ -46,6 +46,7 @@ class ShareServiceTest extends TestCase {
 			$this->photoMapper,
 			$this->noteMapper,
 			$this->memberMapper,
+			$this->createMock(\OCP\EventDispatcher\IEventDispatcher::class),
 		);
 	}
 

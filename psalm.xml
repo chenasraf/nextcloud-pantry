@@ -22,6 +22,7 @@
     </projectFiles>
     <stubs>
         <file name="tests/stubs/oc.phpstub" />
+        <file name="tests/stubs/dav.phpstub" />
     </stubs>
 	<extraFiles>
 		<directory name="vendor"/>

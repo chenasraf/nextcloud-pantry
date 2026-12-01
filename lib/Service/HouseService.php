@@ -22,9 +22,11 @@ use OCA\Pantry\Db\PhotoMapper;
 use OCA\Pantry\Db\Role;
 use OCA\Pantry\Db\RoleMapper;
 use OCA\Pantry\Db\ShareMapper;
+use OCA\Pantry\Event\HouseAccessChangedEvent;
 use OCA\Pantry\Exception\ForbiddenException;
 use OCA\Pantry\Exception\NotFoundException;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IDBConnection;
 use OCP\IUserManager;
 
@@ -57,6 +59,7 @@ class HouseService {
 		private IUserManager $userManager,
 		private \OCA\Pantry\Db\ListTemplateMapper $listTemplateMapper,
 		private ItemMemoryService $memory,
+		private IEventDispatcher $dispatcher,
 	) {
 	}
 
@@ -231,6 +234,7 @@ class HouseService {
 			$this->db->rollBack();
 			throw $e;
 		}
+		$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($houseId));
 	}
 
 	/**
@@ -277,6 +281,7 @@ class HouseService {
 		}
 		$member->setRole($role);
 		$this->memberMapper->update($member);
+		$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($houseId));
 		return $member;
 	}
 
@@ -287,6 +292,7 @@ class HouseService {
 		}
 		$this->memberRoleMapper->deleteByMember($memberId);
 		$this->memberMapper->delete($member);
+		$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($houseId));
 	}
 
 	public function leaveHouse(int $houseId, string $uid): void {
@@ -299,6 +305,7 @@ class HouseService {
 		}
 		$this->memberRoleMapper->deleteByMember((int)$member->getId());
 		$this->memberMapper->delete($member);
+		$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($houseId));
 	}
 
 	private function getMember(int $houseId, int $memberId): HouseMember {
