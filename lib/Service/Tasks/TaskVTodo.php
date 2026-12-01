@@ -51,18 +51,35 @@ final class TaskVTodo {
 	}
 
 	/**
-	 * The item name a task title edited in Tasks stands for. The quantity
-	 * suffix Pantry wrote is dropped only when it's still exactly as written;
-	 * otherwise the whole title is the name and the quantity stays as it is.
+	 * Split a task title back into the item's name and quantity, the reverse
+	 * of {@see summary()}. The brackets that close the title hold the quantity
+	 * and everything before them is the name, so "Tea (green) (2 boxes)" is
+	 * "Tea (green)" × "2 boxes". A title without closing brackets is all name
+	 * and no quantity.
+	 *
+	 * @return array{name: string, quantity: string|null}
 	 */
-	public static function nameFromSummary(string $summary, ?string $quantity): string {
+	public static function splitSummary(string $summary): array {
 		$summary = trim($summary);
-		$quantity = $quantity === null ? '' : trim($quantity);
-		$suffix = sprintf(' (%s)', $quantity);
-		if ($quantity !== '' && str_ends_with($summary, $suffix)) {
-			return trim(substr($summary, 0, -strlen($suffix)));
+		if (!str_ends_with($summary, ')')) {
+			return ['name' => $summary, 'quantity' => null];
 		}
-		return $summary;
+		// Walk back to the bracket that opens the closing pair, so a quantity
+		// with brackets of its own stays whole.
+		$depth = 0;
+		for ($i = strlen($summary) - 1; $i >= 0; $i--) {
+			if ($summary[$i] === ')') {
+				$depth++;
+			} elseif ($summary[$i] === '(' && --$depth === 0) {
+				break;
+			}
+		}
+		$name = $i > 0 ? trim(substr($summary, 0, $i)) : '';
+		if ($name === '') {
+			return ['name' => $summary, 'quantity' => null];
+		}
+		$quantity = trim(substr($summary, $i + 1, -1));
+		return ['name' => $name, 'quantity' => $quantity === '' ? null : $quantity];
 	}
 
 	/**

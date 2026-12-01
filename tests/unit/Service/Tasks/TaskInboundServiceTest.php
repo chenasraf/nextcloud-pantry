@@ -132,6 +132,27 @@ class TaskInboundServiceTest extends TestCase {
 		$this->assertSame('Oat milk (2 L)', $this->link->snapshotFields()['summary'] ?? null);
 	}
 
+	public function testQuantityEditChangesTheQuantity(): void {
+		$this->links->method('findByObject')->willReturn($this->link);
+		$this->checklists->expects($this->once())->method('updateItem')->with(11, ['quantity' => '3 L']);
+
+		$this->changed($this->edited(['summary' => 'Milk (3 L)']));
+	}
+
+	public function testRemovingTheBracketsClearsTheQuantity(): void {
+		$this->links->method('findByObject')->willReturn($this->link);
+		$this->checklists->expects($this->once())->method('updateItem')->with(11, ['quantity' => null]);
+
+		$this->changed($this->edited(['summary' => 'Milk']));
+	}
+
+	public function testNameAndQuantityChangeTogether(): void {
+		$this->links->method('findByObject')->willReturn($this->link);
+		$this->checklists->expects($this->once())->method('updateItem')->with(11, ['name' => 'Oat milk', 'quantity' => '1 L']);
+
+		$this->changed($this->edited(['summary' => 'Oat milk (1 L)']));
+	}
+
 	public function testTickRunsTheSameTickAsPantry(): void {
 		$this->links->method('findByObject')->willReturn($this->link);
 		$completedAt = gmmktime(9, 0, 0, 12, 1, 2026);

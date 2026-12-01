@@ -146,9 +146,13 @@ class TaskInboundService {
 	private function applyEdits(TaskSync $sync, ChecklistItem $item, array $changed, array $incoming): void {
 		$patch = [];
 		if (in_array('summary', $changed, true)) {
-			$name = TaskVTodo::nameFromSummary($incoming['summary'], $item->getQuantity());
+			['name' => $name, 'quantity' => $quantity] = TaskVTodo::splitSummary($incoming['summary']);
 			if ($name !== '' && $name !== $item->getName()) {
 				$patch['name'] = $name;
+			}
+			$current = trim($item->getQuantity() ?? '');
+			if (($quantity ?? '') !== $current) {
+				$patch['quantity'] = $quantity;
 			}
 		}
 		if (in_array('description', $changed, true)) {

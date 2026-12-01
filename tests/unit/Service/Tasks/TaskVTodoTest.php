@@ -79,11 +79,30 @@ class TaskVTodoTest extends TestCase {
 		$this->assertNull($todo->RRULE);
 	}
 
-	public function testNameFromSummaryDropsTheQuantityPantryWrote(): void {
-		$this->assertSame('Oat milk', TaskVTodo::nameFromSummary('Oat milk (2 L)', '2 L'));
-		$this->assertSame('Milk (3 L)', TaskVTodo::nameFromSummary('Milk (3 L)', '2 L'));
-		$this->assertSame('Milk', TaskVTodo::nameFromSummary(' Milk ', '2 L'));
-		$this->assertSame('Tea (green)', TaskVTodo::nameFromSummary('Tea (green)', null));
+	/**
+	 * @return array<string, array{0: string, 1: string, 2: string|null}>
+	 */
+	public static function summaries(): array {
+		return [
+			'name and quantity' => ['Oat milk (2 L)', 'Oat milk', '2 L'],
+			'name only' => [' Milk ', 'Milk', null],
+			'last brackets are the quantity' => ['Tea (green) (2 boxes)', 'Tea (green)', '2 boxes'],
+			'brackets inside the quantity' => ['Eggs (12 (free range))', 'Eggs', '12 (free range)'],
+			'brackets not at the end' => ['Tea (green) leaves', 'Tea (green) leaves', null],
+			'empty brackets' => ['Milk ()', 'Milk', null],
+			'nothing before the brackets' => ['(2 L)', '(2 L)', null],
+			'unbalanced' => ['Milk 2)', 'Milk 2)', null],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('summaries')]
+	public function testSplitSummary(string $summary, string $name, ?string $quantity): void {
+		$this->assertSame(['name' => $name, 'quantity' => $quantity], TaskVTodo::splitSummary($summary));
+	}
+
+	public function testSplitSummaryReadsBackWhatSummaryWrote(): void {
+		$this->assertSame(['name' => 'Oat milk', 'quantity' => '2 L'], TaskVTodo::splitSummary(TaskVTodo::summary('Oat milk', '2 L')));
+		$this->assertSame(['name' => 'Milk', 'quantity' => null], TaskVTodo::splitSummary(TaskVTodo::summary('Milk', null)));
 	}
 
 	public function testParseReadsBackWhatRenderWrote(): void {
