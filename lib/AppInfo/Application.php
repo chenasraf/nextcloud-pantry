@@ -9,8 +9,11 @@ namespace OCA\Pantry\AppInfo;
 
 use OCA\Pantry\Capabilities;
 use OCA\Pantry\Config\ConfigLexicon;
+use OCA\Pantry\Event\ItemDeletedEvent;
+use OCA\Pantry\Event\ItemWrittenEvent;
 use OCA\Pantry\Listener\AddMissingColumnsListener;
 use OCA\Pantry\Listener\AddMissingIndicesListener;
+use OCA\Pantry\Listener\ItemTaskSyncListener;
 use OCA\Pantry\Listener\NoteFileSyncListener;
 use OCA\Pantry\Middleware\PermissionMiddleware;
 use OCA\Pantry\Notification\Notifier;
@@ -43,6 +46,8 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(AddMissingIndicesEvent::class, AddMissingIndicesListener::class);
 		$context->registerEventListener(NodeWrittenEvent::class, NoteFileSyncListener::class);
 		$context->registerEventListener(NodeRenamedEvent::class, NoteFileSyncListener::class);
+		$context->registerEventListener(ItemWrittenEvent::class, ItemTaskSyncListener::class);
+		$context->registerEventListener(ItemDeletedEvent::class, ItemTaskSyncListener::class);
 		// Nextcloud 31 has registerConfigLexicon() but expects the lexicon
 		// under NCU\Config\Lexicon, so check for the OCP interface instead.
 		if (interface_exists(ILexicon::class)) {

@@ -9,16 +9,20 @@ namespace OCA\Pantry\Tests\Unit\Db;
 
 use OCA\Pantry\Db\ChecklistItem;
 use OCA\Pantry\Db\ChecklistItemMapper;
+use OCA\Pantry\Event\ItemDeletedEvent;
 use OCP\DB\QueryBuilder\IExpressionBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IDBConnection;
 use PHPUnit\Framework\TestCase;
 
 class ChecklistItemMapperTest extends TestCase {
 	private ChecklistItemMapper $mapper;
+	/** @var list<object> */
+	private array $dispatched = [];
 
 	protected function setUp(): void {
-		$this->mapper = new ChecklistItemMapper($this->createMock(IDBConnection::class));
+		$this->mapper = new ChecklistItemMapper($this->createMock(IDBConnection::class), $this->createMock(IEventDispatcher::class));
 	}
 
 	private function mapRow(array $row): ChecklistItem {
@@ -77,8 +81,12 @@ class ChecklistItemMapperTest extends TestCase {
 		$qb->method('createNamedParameter')->willReturn(':param');
 		$db = $this->createMock(IDBConnection::class);
 		$db->method('getQueryBuilder')->willReturn($qb);
+		$dispatcher = $this->createMock(IEventDispatcher::class);
+		$dispatcher->method('dispatchTyped')->willReturnCallback(function (object $event): void {
+			$this->dispatched[] = $event;
+		});
 		$mapper = $this->getMockBuilder(ChecklistItemMapper::class)
-			->setConstructorArgs([$db])
+			->setConstructorArgs([$db, $dispatcher])
 			->onlyMethods(['clearLinksTo', 'findIdsByList'])
 			->getMock();
 		$mapper->method('findIdsByList')->willReturnCallback(
@@ -94,6 +102,8 @@ class ChecklistItemMapperTest extends TestCase {
 		$item->setId(42);
 
 		$mapper->delete($item);
+
+		$this->assertDeleted([42]);
 	}
 
 	public function testDeletingAListsItemsClearsLinksToEveryOne(): void {
@@ -101,6 +111,8 @@ class ChecklistItemMapperTest extends TestCase {
 		$mapper->expects($this->once())->method('clearLinksTo')->with([30, 31]);
 
 		$mapper->deleteByList(7);
+
+		$this->assertDeleted([30, 31]);
 	}
 
 	public function testEmptyingAListsTrashClearsLinksToTheTrashedItems(): void {
@@ -108,5 +120,16 @@ class ChecklistItemMapperTest extends TestCase {
 		$mapper->expects($this->once())->method('clearLinksTo')->with([31]);
 
 		$mapper->emptyTrashForList(7);
+
+		$this->assertDeleted([31]);
+	}
+
+	/**
+	 * @param list<int> $itemIds
+	 */
+	private function assertDeleted(array $itemIds): void {
+		$this->assertCount(1, $this->dispatched);
+		$this->assertInstanceOf(ItemDeletedEvent::class, $this->dispatched[0]);
+		$this->assertSame($itemIds, $this->dispatched[0]->getItemIds());
 	}
 }

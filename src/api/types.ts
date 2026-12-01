@@ -613,6 +613,26 @@ export interface ShoppingUndoResult {
   skipped: ShoppingUndoSkip[]
 }
 
+/** One of the account's Nextcloud Tasks lists a checklist can sync into. */
+export interface TaskList {
+  id: number
+  name: string
+  color: string | null
+  /** Shared with the account by someone else. */
+  shared: boolean
+}
+
+/** Which items a Tasks sync covers: every item, or only those with a schedule. */
+export type TaskSyncScope = 'all' | 'scheduled'
+
+/** The current account's Tasks sync for one checklist. */
+export interface TaskSync {
+  enabled: boolean
+  /** Null when sync is off, or the task list is gone or no longer writable. */
+  taskList: TaskList | null
+  scope: TaskSyncScope | null
+}
+
 /** The moment a reminder surfaces during a trip. */
 export type ShoppingReminderMoment = 'on_start' | 'on_store_advance' | 'on_close'
 

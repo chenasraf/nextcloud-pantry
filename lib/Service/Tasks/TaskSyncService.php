@@ -1,0 +1,280 @@
+<?php
+
+declare(strict_types=1);
+
+// SPDX-FileCopyrightText: Chen Asraf <contact@casraf.dev>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+namespace OCA\Pantry\Service\Tasks;
+
+use OCA\Pantry\Db\CategoryMapper;
+use OCA\Pantry\Db\Checklist;
+use OCA\Pantry\Db\ChecklistItem;
+use OCA\Pantry\Db\ChecklistItemMapper;
+use OCA\Pantry\Db\TaskLink;
+use OCA\Pantry\Db\TaskLinkMapper;
+use OCA\Pantry\Db\TaskSync;
+use OCA\Pantry\Db\TaskSyncMapper;
+use OCA\Pantry\Service\RecurrenceService;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
+
+/**
+ * Keeps each opted-in member's task list in step with a checklist's items.
+ *
+ * @psalm-import-type TaskListInfo from TaskCalendar
+ */
+class TaskSyncService {
+	/** @var array<int, list<TaskSync>> Syncs per list id, memoized for the request. */
+	private array $syncsByList = [];
+	/** @var array<int, string|null> Category names per id, memoized for the request. */
+	private array $categoryNames = [];
+
+	public function __construct(
+		private TaskSyncMapper $syncs,
+		private TaskLinkMapper $links,
+		private TaskCalendar $calendar,
+		private ChecklistItemMapper $items,
+		private CategoryMapper $categories,
+		private RecurrenceService $recurrence,
+		private ITimeFactory $time,
+	) {
+	}
+
+	/**
+	 * @return list<TaskListInfo>
+	 */
+	public function taskLists(string $uid): array {
+		return $this->calendar->writableTaskLists($uid);
+	}
+
+	public function find(int $listId, string $uid): ?TaskSync {
+		return $this->syncs->findForListAndUser($listId, $uid);
+	}
+
+	/**
+	 * @return TaskListInfo|null
+	 */
+	public function taskListOf(TaskSync $sync): ?array {
+		return $this->calendar->findWritable($sync->getUserId(), $sync->getCalendarId());
+	}
+
+	/**
+	 * Start syncing a checklist into one of the member's task lists, or change
+	 * where and what an existing sync covers.
+	 *
+	 * @param int|null $taskListId An existing task list, or null to create one.
+	 * @param string|null $newTaskListName Name for the created task list; defaults to the checklist's name.
+	 * @throws \InvalidArgumentException
+	 */
+	public function enable(Checklist $list, string $uid, ?int $taskListId, ?string $newTaskListName, string $scope): TaskSync {
+		if (!$list->isChecklist()) {
+			throw new \InvalidArgumentException('Only checklists can sync with Tasks');
+		}
+		if (!in_array($scope, TaskSync::SCOPES, true)) {
+			throw new \InvalidArgumentException('Unknown scope');
+		}
+		if ($taskListId !== null && $this->calendar->findWritable($uid, $taskListId) === null) {
+			throw new \InvalidArgumentException('Task list not found');
+		}
+
+		$listId = (int)$list->getId();
+		$existing = $this->syncs->findForListAndUser($listId, $uid);
+		if ($existing !== null && $taskListId !== null && $existing->getCalendarId() === $taskListId) {
+			$existing->setScope($scope);
+			$this->syncs->update($existing);
+			unset($this->syncsByList[$listId]);
+			$this->syncAll($existing);
+			return $existing;
+		}
+		if ($existing !== null) {
+			$this->disable($listId, $uid);
+		}
+
+		$ownsCalendar = $taskListId === null;
+		if ($taskListId === null) {
+			$name = trim($newTaskListName ?? '');
+			$taskListId = $this->calendar->createTaskList($uid, $name !== '' ? $name : $list->getName());
+		}
+
+		$sync = new TaskSync();
+		$sync->setHouseId($list->getHouseId());
+		$sync->setListId($listId);
+		$sync->setUserId($uid);
+		$sync->setCalendarId($taskListId);
+		$sync->setOwnsCalendar($ownsCalendar);
+		$sync->setScope($scope);
+		$sync->setCreatedAt($this->time->getTime());
+		$sync = $this->syncs->insert($sync);
+		unset($this->syncsByList[$listId]);
+
+		$this->syncAll($sync);
+		return $sync;
+	}
+
+	/**
+	 * Stop syncing a checklist for a member and remove the tasks it made,
+	 * along with the task list itself when Pantry created it and it's now empty.
+	 */
+	public function disable(int $listId, string $uid): void {
+		$sync = $this->syncs->findForListAndUser($listId, $uid);
+		if ($sync === null) {
+			return;
+		}
+		foreach ($this->links->findBySync((int)$sync->getId()) as $link) {
+			$this->calendar->deleteTask($link->getCalendarId(), $link->getObjectUri());
+		}
+		$this->links->deleteBySync((int)$sync->getId());
+		$this->syncs->delete($sync);
+		unset($this->syncsByList[$listId]);
+
+		if ($sync->ownsCalendar() && $this->syncs->countForCalendar($sync->getCalendarId()) === 0) {
+			$this->calendar->deleteTaskListIfEmpty($sync->getCalendarId());
+		}
+	}
+
+	/**
+	 * Bring every task of one sync up to date with its checklist.
+	 */
+	private function syncAll(TaskSync $sync): void {
+		$linksByItem = [];
+		foreach ($this->links->findBySync((int)$sync->getId()) as $link) {
+			$linksByItem[$link->getItemId()] = $link;
+		}
+		foreach ($this->items->findByList($sync->getListId()) as $item) {
+			$id = (int)$item->getId();
+			$this->push($sync, $item, $linksByItem[$id] ?? null);
+			unset($linksByItem[$id]);
+		}
+		// Links left over point at items no longer on the list in a syncable state.
+		foreach ($linksByItem as $link) {
+			$this->removeLink($link);
+		}
+	}
+
+	/**
+	 * An item was created or changed: update its task in every task list that
+	 * syncs its checklist, and drop tasks left behind on a list it moved off.
+	 */
+	public function itemWritten(ChecklistItem $item): void {
+		$listId = $item->getListId();
+		$syncs = $this->syncsForList($listId);
+		$links = $this->links->findByItem((int)$item->getId());
+		if ($syncs === [] && $links === []) {
+			return;
+		}
+
+		$linksBySync = [];
+		$syncIds = [];
+		foreach ($syncs as $sync) {
+			$syncIds[(int)$sync->getId()] = true;
+		}
+		foreach ($links as $link) {
+			if (isset($syncIds[$link->getSyncId()])) {
+				$linksBySync[$link->getSyncId()] = $link;
+			} else {
+				$this->removeLink($link);
+			}
+		}
+		foreach ($syncs as $sync) {
+			$this->push($sync, $item, $linksBySync[(int)$sync->getId()] ?? null);
+		}
+	}
+
+	/**
+	 * Items were deleted for good: remove their tasks.
+	 *
+	 * @param list<int> $itemIds
+	 */
+	public function itemsDeleted(array $itemIds): void {
+		foreach ($itemIds as $itemId) {
+			foreach ($this->links->findByItem($itemId) as $link) {
+				$this->removeLink($link);
+			}
+		}
+	}
+
+	private function push(TaskSync $sync, ChecklistItem $item, ?TaskLink $link): void {
+		if (!$this->inScope($sync, $item)) {
+			if ($link !== null) {
+				$this->removeLink($link);
+			}
+			return;
+		}
+
+		$fields = TaskVTodo::fields($item, $this->categoryName($item->getCategoryId()), $this->dueHasTime($item));
+		if ($link !== null && $link->snapshotFields() === $fields) {
+			return;
+		}
+
+		$now = $this->time->getTime();
+		$isNew = $link === null;
+		if ($link === null) {
+			$link = new TaskLink();
+			$link->setSyncId((int)$sync->getId());
+			$link->setItemId((int)$item->getId());
+			$link->setCalendarId($sync->getCalendarId());
+			$link->setObjectUri(self::objectUri($sync, $item));
+		}
+		$ics = TaskVTodo::render(self::taskUid($sync, $item), (int)$item->getId(), $fields, $now);
+		$link->setEtag($this->calendar->putTask($link->getCalendarId(), $link->getObjectUri(), $ics));
+		$link->setSnapshotFields($fields);
+		$link->setUpdatedAt($now);
+		if ($isNew) {
+			$this->links->insert($link);
+		} else {
+			$this->links->update($link);
+		}
+	}
+
+	private function removeLink(TaskLink $link): void {
+		$this->calendar->deleteTask($link->getCalendarId(), $link->getObjectUri());
+		$this->links->delete($link);
+	}
+
+	private function inScope(TaskSync $sync, ChecklistItem $item): bool {
+		if ($item->getListId() !== $sync->getListId() || $item->getDeletedAt() !== null || $item->getArchivedAt() !== null) {
+			return false;
+		}
+		return $sync->getScope() !== TaskSync::SCOPE_SCHEDULED || $item->getRrule() !== null;
+	}
+
+	/**
+	 * The UID carries the sync id as well as the item id: two members syncing
+	 * the same checklist into one shared task list each get their own task, and
+	 * a calendar rejects two objects with the same UID.
+	 */
+	private static function taskUid(TaskSync $sync, ChecklistItem $item): string {
+		return sprintf('pantry-%d-%d', (int)$item->getId(), (int)$sync->getId());
+	}
+
+	private static function objectUri(TaskSync $sync, ChecklistItem $item): string {
+		return self::taskUid($sync, $item) . '.ics';
+	}
+
+	private function dueHasTime(ChecklistItem $item): bool {
+		$rrule = $item->getRrule();
+		return $rrule !== null && $this->recurrence->isSubDaily($rrule);
+	}
+
+	private function categoryName(?int $categoryId): ?string {
+		if ($categoryId === null) {
+			return null;
+		}
+		if (!array_key_exists($categoryId, $this->categoryNames)) {
+			try {
+				$this->categoryNames[$categoryId] = $this->categories->findById($categoryId)->getName();
+			} catch (DoesNotExistException) {
+				$this->categoryNames[$categoryId] = null;
+			}
+		}
+		return $this->categoryNames[$categoryId];
+	}
+
+	/**
+	 * @return list<TaskSync>
+	 */
+	private function syncsForList(int $listId): array {
+		return $this->syncsByList[$listId] ??= array_values($this->syncs->findByList($listId));
+	}
+}

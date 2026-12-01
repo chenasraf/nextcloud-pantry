@@ -8,21 +8,54 @@ declare(strict_types=1);
 namespace OCA\Pantry\Db;
 
 use OCA\Pantry\AppInfo\Application;
+use OCA\Pantry\Event\ItemDeletedEvent;
+use OCA\Pantry\Event\ItemWrittenEvent;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\Entity;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IDBConnection;
 
 /**
+ * Item writes come from dozens of code paths (editing, ticking, restock,
+ * recurrence, moves), so this mapper announces every one of them with
+ * {@see ItemWrittenEvent} / {@see ItemDeletedEvent} for anything that mirrors
+ * items elsewhere.
+ *
  * @template-extends QBMapper<ChecklistItem>
  */
 class ChecklistItemMapper extends QBMapper {
 	/** @var array<string, true>|null Cache of DB column names the entity declares. */
 	private ?array $knownColumns = null;
 
-	public function __construct(IDBConnection $db) {
+	public function __construct(
+		IDBConnection $db,
+		private IEventDispatcher $dispatcher,
+	) {
 		parent::__construct($db, Application::tableName('list_items'), ChecklistItem::class);
+	}
+
+	/**
+	 * @param ChecklistItem $entity
+	 * @return ChecklistItem
+	 */
+	#[\Override]
+	public function insert(Entity $entity): Entity {
+		$item = parent::insert($entity);
+		$this->dispatcher->dispatchTyped(new ItemWrittenEvent($item));
+		return $item;
+	}
+
+	/**
+	 * @param ChecklistItem $entity
+	 * @return ChecklistItem
+	 */
+	#[\Override]
+	public function update(Entity $entity): Entity {
+		$item = parent::update($entity);
+		$this->dispatcher->dispatchTyped(new ItemWrittenEvent($item));
+		return $item;
 	}
 
 	/**
@@ -577,27 +610,37 @@ class ChecklistItemMapper extends QBMapper {
 	#[\Override]
 	public function delete(Entity $entity): Entity {
 		$this->clearLinksTo([(int)$entity->getId()]);
-		return parent::delete($entity);
+		$deleted = parent::delete($entity);
+		$this->dispatcher->dispatchTyped(new ItemDeletedEvent([(int)$entity->getId()]));
+		return $deleted;
 	}
 
 	public function deleteByList(int $listId): void {
-		$this->clearLinksTo($this->findIdsByList($listId, trashedOnly: false));
+		$ids = $this->findIdsByList($listId, trashedOnly: false);
+		$this->clearLinksTo($ids);
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->getTableName())
 			->where($qb->expr()->eq('list_id', $qb->createNamedParameter($listId, IQueryBuilder::PARAM_INT)));
 		$qb->executeStatement();
+		if ($ids !== []) {
+			$this->dispatcher->dispatchTyped(new ItemDeletedEvent($ids));
+		}
 	}
 
 	/**
 	 * Hard-delete every soft-deleted item in the list.
 	 */
 	public function emptyTrashForList(int $listId): void {
-		$this->clearLinksTo($this->findIdsByList($listId, trashedOnly: true));
+		$ids = $this->findIdsByList($listId, trashedOnly: true);
+		$this->clearLinksTo($ids);
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->getTableName())
 			->where($qb->expr()->eq('list_id', $qb->createNamedParameter($listId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->isNotNull('deleted_at'));
 		$qb->executeStatement();
+		if ($ids !== []) {
+			$this->dispatcher->dispatchTyped(new ItemDeletedEvent($ids));
+		}
 	}
 
 	/**

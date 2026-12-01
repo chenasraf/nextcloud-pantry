@@ -1,0 +1,284 @@
+<?php
+
+declare(strict_types=1);
+
+// SPDX-FileCopyrightText: Chen Asraf <contact@casraf.dev>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+namespace OCA\Pantry\Tests\Unit\Service\Tasks;
+
+use OCA\Pantry\Db\Category;
+use OCA\Pantry\Db\CategoryMapper;
+use OCA\Pantry\Db\Checklist;
+use OCA\Pantry\Db\ChecklistItem;
+use OCA\Pantry\Db\ChecklistItemMapper;
+use OCA\Pantry\Db\TaskLink;
+use OCA\Pantry\Db\TaskLinkMapper;
+use OCA\Pantry\Db\TaskSync;
+use OCA\Pantry\Db\TaskSyncMapper;
+use OCA\Pantry\Service\RecurrenceService;
+use OCA\Pantry\Service\Tasks\TaskCalendar;
+use OCA\Pantry\Service\Tasks\TaskSyncService;
+use OCA\Pantry\Service\Tasks\TaskVTodo;
+use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+use Sabre\VObject\Reader;
+
+class TaskSyncServiceTest extends TestCase {
+	private TaskSyncMapper&MockObject $syncs;
+	private TaskLinkMapper&MockObject $links;
+	private TaskCalendar&MockObject $calendar;
+	private ChecklistItemMapper&MockObject $items;
+	private CategoryMapper&MockObject $categories;
+	private TaskSyncService $service;
+
+	/** @var list<array{0: int, 1: string, 2: string}> putTask calls: calendar id, object uri, ics. */
+	private array $puts = [];
+	/** @var list<array{0: int, 1: string}> deleteTask calls. */
+	private array $deletes = [];
+	/** @var list<TaskLink> */
+	private array $insertedLinks = [];
+
+	protected function setUp(): void {
+		$this->syncs = $this->createMock(TaskSyncMapper::class);
+		$this->links = $this->createMock(TaskLinkMapper::class);
+		$this->calendar = $this->createMock(TaskCalendar::class);
+		$this->items = $this->createMock(ChecklistItemMapper::class);
+		$this->categories = $this->createMock(CategoryMapper::class);
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('getTime')->willReturn(1_000);
+
+		$this->calendar->method('putTask')->willReturnCallback(function (int $cal, string $uri, string $ics): string {
+			$this->puts[] = [$cal, $uri, $ics];
+			return '"etag"';
+		});
+		$this->calendar->method('deleteTask')->willReturnCallback(function (int $cal, string $uri): void {
+			$this->deletes[] = [$cal, $uri];
+		});
+		$this->calendar->method('findWritable')->willReturnCallback(
+			static fn (string $uid, int $id): ?array => $id === 50 ? ['id' => 50, 'name' => 'Personal', 'color' => null, 'shared' => false] : null,
+		);
+		$this->links->method('insert')->willReturnCallback(function (TaskLink $link): TaskLink {
+			$link->setId(count($this->insertedLinks) + 1);
+			$this->insertedLinks[] = $link;
+			return $link;
+		});
+		$this->syncs->method('insert')->willReturnCallback(static function (TaskSync $sync): TaskSync {
+			$sync->setId(9);
+			return $sync;
+		});
+		$category = new Category();
+		$category->setName('Dairy');
+		$this->categories->method('findById')->willReturn($category);
+
+		$recurrence = $this->createMock(RecurrenceService::class);
+		$recurrence->method('isSubDaily')->willReturn(false);
+
+		$this->service = new TaskSyncService($this->syncs, $this->links, $this->calendar, $this->items, $this->categories, $recurrence, $time);
+	}
+
+	private function list(string $kind = Checklist::KIND_CHECKLIST): Checklist {
+		$list = new Checklist();
+		$list->setId(3);
+		$list->setHouseId(1);
+		$list->setName('Groceries');
+		if ($kind !== Checklist::KIND_CHECKLIST) {
+			$list->setKind($kind);
+		}
+		return $list;
+	}
+
+	private function item(int $id, array $props = []): ChecklistItem {
+		$item = new ChecklistItem();
+		$item->setId($id);
+		$item->setListId($props['listId'] ?? 3);
+		$item->setName($props['name'] ?? 'Milk');
+		$item->setQuantity($props['quantity'] ?? null);
+		$item->setCategoryId($props['categoryId'] ?? null);
+		$item->setRrule($props['rrule'] ?? null);
+		$item->setDeletedAt($props['deletedAt'] ?? null);
+		return $item;
+	}
+
+	private function sync(string $scope = TaskSync::SCOPE_ALL, bool $owns = false): TaskSync {
+		$sync = new TaskSync();
+		$sync->setId(9);
+		$sync->setListId(3);
+		$sync->setUserId('alice');
+		$sync->setCalendarId(50);
+		$sync->setScope($scope);
+		$sync->setOwnsCalendar($owns);
+		return $sync;
+	}
+
+	private function linkFor(ChecklistItem $item, TaskSync $sync, ?array $snapshot = null): TaskLink {
+		$link = new TaskLink();
+		$link->setId(77);
+		$link->setSyncId((int)$sync->getId());
+		$link->setItemId((int)$item->getId());
+		$link->setCalendarId($sync->getCalendarId());
+		$link->setObjectUri(sprintf('pantry-%d-%d.ics', (int)$item->getId(), (int)$sync->getId()));
+		if ($snapshot !== null) {
+			$link->setSnapshotFields($snapshot);
+		}
+		return $link;
+	}
+
+	public function testEnableIntoANewTaskListPushesEveryItem(): void {
+		$this->syncs->method('findForListAndUser')->willReturn(null);
+		$this->links->method('findBySync')->willReturn([]);
+		$this->items->method('findByList')->willReturn([
+			$this->item(11, ['quantity' => '2 L', 'categoryId' => 4]),
+			$this->item(12, ['name' => 'Bread']),
+		]);
+		$this->calendar->expects($this->once())->method('createTaskList')->with('alice', 'Groceries')->willReturn(60);
+
+		$sync = $this->service->enable($this->list(), 'alice', null, '  ', TaskSync::SCOPE_ALL);
+
+		$this->assertSame(60, $sync->getCalendarId());
+		$this->assertTrue($sync->ownsCalendar());
+		$this->assertCount(2, $this->puts);
+		[$calendarId, $uri, $ics] = $this->puts[0];
+		$this->assertSame(60, $calendarId);
+		$this->assertSame('pantry-11-9.ics', $uri);
+		$todo = Reader::read($ics)->VTODO;
+		$this->assertSame('Milk (2 L)', (string)$todo->SUMMARY);
+		$this->assertSame('Dairy', (string)$todo->CATEGORIES);
+		$this->assertCount(2, $this->insertedLinks);
+		$this->assertSame('Milk (2 L)', $this->insertedLinks[0]->snapshotFields()['summary'] ?? null);
+	}
+
+	public function testEnableOnlyScheduledItems(): void {
+		$this->syncs->method('findForListAndUser')->willReturn(null);
+		$this->links->method('findBySync')->willReturn([]);
+		$this->items->method('findByList')->willReturn([
+			$this->item(11),
+			$this->item(12, ['name' => 'Water filter', 'rrule' => 'FREQ=WEEKLY']),
+		]);
+
+		$this->service->enable($this->list(), 'alice', 50, null, TaskSync::SCOPE_SCHEDULED);
+
+		$this->assertCount(1, $this->puts);
+		$this->assertSame('pantry-12-9.ics', $this->puts[0][1]);
+	}
+
+	public function testEnableRejectsInventories(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service->enable($this->list(Checklist::KIND_INVENTORY), 'alice', 50, null, TaskSync::SCOPE_ALL);
+	}
+
+	public function testEnableRejectsATaskListTheAccountCannotWriteTo(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service->enable($this->list(), 'alice', 999, null, TaskSync::SCOPE_ALL);
+	}
+
+	public function testUnchangedItemIsNotRewritten(): void {
+		$sync = $this->sync();
+		$item = $this->item(11);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([
+			$this->linkFor($item, $sync, TaskVTodo::fields($item, null, false)),
+		]);
+
+		$this->service->itemWritten($item);
+
+		$this->assertSame([], $this->puts);
+	}
+
+	public function testChangedItemUpdatesItsTask(): void {
+		$sync = $this->sync();
+		$before = $this->item(11);
+		$after = $this->item(11, ['name' => 'Oat milk']);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([
+			$this->linkFor($before, $sync, TaskVTodo::fields($before, null, false)),
+		]);
+		$this->links->expects($this->once())->method('update')
+			->with($this->callback(static fn (TaskLink $link): bool => ($link->snapshotFields()['summary'] ?? null) === 'Oat milk'));
+
+		$this->service->itemWritten($after);
+
+		$this->assertCount(1, $this->puts);
+		$this->assertSame('pantry-11-9.ics', $this->puts[0][1]);
+	}
+
+	public function testItemOnAnUnsyncedListDoesNothing(): void {
+		$this->syncs->method('findByList')->willReturn([]);
+		$this->links->method('findByItem')->willReturn([]);
+
+		$this->service->itemWritten($this->item(11));
+
+		$this->assertSame([], $this->puts);
+		$this->assertSame([], $this->deletes);
+	}
+
+	public function testTrashedItemLosesItsTask(): void {
+		$sync = $this->sync();
+		$item = $this->item(11, ['deletedAt' => 500]);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([$this->linkFor($item, $sync, [])]);
+		$this->links->expects($this->once())->method('delete');
+
+		$this->service->itemWritten($item);
+
+		$this->assertSame([[50, 'pantry-11-9.ics']], $this->deletes);
+		$this->assertSame([], $this->puts);
+	}
+
+	public function testItemMovedOffASyncedListLosesItsTask(): void {
+		$sync = $this->sync();
+		$item = $this->item(11, ['listId' => 4]);
+		$this->syncs->method('findByList')->willReturn([]);
+		$this->links->method('findByItem')->willReturn([$this->linkFor($item, $sync, [])]);
+
+		$this->service->itemWritten($item);
+
+		$this->assertSame([[50, 'pantry-11-9.ics']], $this->deletes);
+	}
+
+	public function testItemLosingItsScheduleLeavesAScheduledOnlySync(): void {
+		$sync = $this->sync(TaskSync::SCOPE_SCHEDULED);
+		$item = $this->item(11);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([$this->linkFor($item, $sync, [])]);
+
+		$this->service->itemWritten($item);
+
+		$this->assertSame([[50, 'pantry-11-9.ics']], $this->deletes);
+	}
+
+	public function testDisableRemovesTasksAndTheTaskListPantryCreated(): void {
+		$sync = $this->sync(owns: true);
+		$this->syncs->method('findForListAndUser')->willReturn($sync);
+		$this->links->method('findBySync')->willReturn([$this->linkFor($this->item(11), $sync), $this->linkFor($this->item(12), $sync)]);
+		$this->links->expects($this->once())->method('deleteBySync')->with(9);
+		$this->syncs->expects($this->once())->method('delete')->with($sync);
+		$this->syncs->method('countForCalendar')->willReturn(0);
+		$this->calendar->expects($this->once())->method('deleteTaskListIfEmpty')->with(50);
+
+		$this->service->disable(3, 'alice');
+
+		$this->assertSame([[50, 'pantry-11-9.ics'], [50, 'pantry-12-9.ics']], $this->deletes);
+	}
+
+	public function testDisableKeepsATaskListAnotherSyncStillUses(): void {
+		$sync = $this->sync(owns: true);
+		$this->syncs->method('findForListAndUser')->willReturn($sync);
+		$this->links->method('findBySync')->willReturn([]);
+		$this->syncs->method('countForCalendar')->willReturn(1);
+		$this->calendar->expects($this->never())->method('deleteTaskListIfEmpty');
+
+		$this->service->disable(3, 'alice');
+	}
+
+	public function testDisableKeepsATaskListTheMemberPicked(): void {
+		$sync = $this->sync(owns: false);
+		$this->syncs->method('findForListAndUser')->willReturn($sync);
+		$this->links->method('findBySync')->willReturn([]);
+		$this->syncs->method('countForCalendar')->willReturn(0);
+		$this->calendar->expects($this->never())->method('deleteTaskListIfEmpty');
+
+		$this->service->disable(3, 'alice');
+	}
+}

@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+// SPDX-FileCopyrightText: Chen Asraf <contact@casraf.dev>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+namespace OCA\Pantry\Db;
+
+use OCA\Pantry\AppInfo\Application;
+use OCP\AppFramework\Db\QBMapper;
+use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\IDBConnection;
+
+/**
+ * @template-extends QBMapper<TaskLink>
+ */
+class TaskLinkMapper extends QBMapper {
+	public function __construct(IDBConnection $db) {
+		parent::__construct($db, Application::tableName('task_links'), TaskLink::class);
+	}
+
+	/**
+	 * @return TaskLink[]
+	 */
+	public function findBySync(int $syncId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('sync_id', $qb->createNamedParameter($syncId, IQueryBuilder::PARAM_INT)));
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * @return TaskLink[]
+	 */
+	public function findByItem(int $itemId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('item_id', $qb->createNamedParameter($itemId, IQueryBuilder::PARAM_INT)));
+		return $this->findEntities($qb);
+	}
+
+	public function deleteBySync(int $syncId): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete($this->getTableName())
+			->where($qb->expr()->eq('sync_id', $qb->createNamedParameter($syncId, IQueryBuilder::PARAM_INT)));
+		$qb->executeStatement();
+	}
+}

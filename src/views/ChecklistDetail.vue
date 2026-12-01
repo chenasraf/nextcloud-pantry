@@ -488,6 +488,14 @@
       @saved="(updated) => (list = updated)"
     />
 
+    <TasksSyncDialog
+      v-if="list && isChecklist"
+      :open="syncingTasks"
+      :house-id="houseIdNum"
+      :list="list"
+      @update:open="(v) => (syncingTasks = v)"
+    />
+
     <ChecklistDuplicateDialog
       :open="duplicatingList"
       :list="list"
@@ -863,6 +871,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import ArrowLeftIcon from '@icons/ArrowLeft.vue'
 import ChevronDownIcon from '@icons/ChevronDown.vue'
 import ArrowRightIcon from '@icons/ArrowRight.vue'
+import CalendarSyncOutlineIcon from '@icons/CalendarSyncOutline.vue'
 import CartIcon from '@icons/Cart.vue'
 import CogOutlineIcon from '@icons/CogOutline.vue'
 import ContentCopyIcon from '@icons/ContentCopy.vue'
@@ -913,6 +922,7 @@ import { CustomFieldManagerDialog } from '@/components/CustomFieldManager'
 import { LabelManagerDialog } from '@/components/LabelManager'
 import { StoreManagerDialog, StoreViewDialog } from '@/components/StoreManager'
 import { MarkdownExportDialog } from '@/components/MarkdownExportDialog'
+import { TasksSyncDialog } from '@/components/TasksSyncDialog'
 import { MarkdownImportDialog } from '@/components/MarkdownImportDialog'
 import CategoryPicker, { categoryIconComponent } from '@/components/CategoryPicker'
 import StoreMultiPicker from '@/components/StoreMultiPicker'
@@ -2300,6 +2310,7 @@ function openItemDefaults() {
 }
 
 const duplicatingList = ref(false)
+const syncingTasks = ref(false)
 const duplicatingInFlight = ref(false)
 
 async function submitDuplicateList(data: { name: string; resetDone: boolean; kind: ListKind }) {
@@ -3238,6 +3249,8 @@ const strings = {
   itemDefaults: t('pantry', 'Item defaults'),
   inventorySettings: t('pantry', 'Inventory settings'),
   duplicateList: kindStrings.duplicateTitle,
+  // TRANSLATORS: Menu item that opens the settings for syncing this list to the Nextcloud Tasks app.
+  syncWithTasks: t('pantry', 'Sync with Tasks …'),
   // TRANSLATORS: Menu entry on a template: copy its items into a checklist or inventory.
   applyToList: t('pantry', 'Apply to list'),
   // TRANSLATORS: Menu entry on a checklist or inventory: copy a template's items into it.
@@ -3395,6 +3408,15 @@ const toolbarActions = computed<ToolbarAction[]>(() => {
         icon: PlaylistPlusIcon,
         alwaysCollapsed: true,
         onClick: () => (applyingTemplate.value = true),
+      })
+    }
+    if (list.value && isChecklist.value) {
+      actions.push({
+        key: 'tasks-sync',
+        label: strings.syncWithTasks,
+        icon: CalendarSyncOutlineIcon,
+        alwaysCollapsed: true,
+        onClick: () => (syncingTasks.value = true),
       })
     }
     if (list.value && can.value.canCreateLists) {
