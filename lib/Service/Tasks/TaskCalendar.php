@@ -85,6 +85,14 @@ class TaskCalendar {
 	}
 
 	/**
+	 * Whether the calendar still exists outside the trash, whoever can write it.
+	 */
+	public function exists(int $calendarId): bool {
+		$calendar = $this->backend()->getCalendarById($calendarId);
+		return is_array($calendar) && empty($calendar[self::PROP_DELETED_AT]);
+	}
+
+	/**
 	 * @param array<string, mixed> $calendar
 	 */
 	private function isWritableTaskList(array $calendar): bool {

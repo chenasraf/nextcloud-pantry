@@ -17,6 +17,7 @@ use OCA\Pantry\Db\TaskLink;
 use OCA\Pantry\Db\TaskLinkMapper;
 use OCA\Pantry\Db\TaskSync;
 use OCA\Pantry\Db\TaskSyncMapper;
+use OCA\Pantry\Service\NotificationService;
 use OCA\Pantry\Service\PermissionService;
 use OCA\Pantry\Service\RecurrenceService;
 use OCA\Pantry\Service\Tasks\TaskCalendar;
@@ -37,6 +38,9 @@ class TaskSyncServiceTest extends TestCase {
 	private ChecklistMapper&MockObject $lists;
 	/** The synced checklist as the list mapper returns it. */
 	private Checklist $listRow;
+	/** @var list<int> Task lists the member can write to. */
+	private array $writableTaskLists = [50, 60];
+	private NotificationService&MockObject $notifications;
 	private TaskSyncService $service;
 
 	/** @var list<array{0: int, 1: string, 2: string}> putTask calls: calendar id, object uri, ics. */
@@ -68,7 +72,7 @@ class TaskSyncServiceTest extends TestCase {
 			}
 		});
 		$this->calendar->method('findWritable')->willReturnCallback(
-			static fn (string $uid, int $id): ?array => $id === 50 ? ['id' => 50, 'name' => 'Personal', 'color' => null, 'shared' => false] : null,
+			fn (string $uid, int $id): ?array => in_array($id, $this->writableTaskLists, true) ? ['id' => $id, 'name' => 'Personal', 'color' => null, 'shared' => false] : null,
 		);
 		$this->links->method('insert')->willReturnCallback(function (TaskLink $link): TaskLink {
 			$link->setId(count($this->insertedLinks) + 1);
@@ -90,7 +94,8 @@ class TaskSyncServiceTest extends TestCase {
 		$this->lists = $this->createMock(ChecklistMapper::class);
 		$this->lists->method('findById')->willReturnCallback(fn (): Checklist => $this->listRow);
 		$this->listRow = $this->list();
-		$this->service = new TaskSyncService($this->syncs, $this->links, $this->calendar, $this->items, $this->lists, $this->categories, $recurrence, $this->permissions, $time);
+		$this->notifications = $this->createMock(NotificationService::class);
+		$this->service = new TaskSyncService($this->syncs, $this->links, $this->calendar, $this->items, $this->lists, $this->categories, $recurrence, $this->permissions, $this->notifications, $time);
 	}
 
 	private function list(string $kind = Checklist::KIND_CHECKLIST): Checklist {
@@ -410,6 +415,57 @@ class TaskSyncServiceTest extends TestCase {
 		$this->calendar->expects($this->once())->method('deleteTaskListIfEmpty')->with(50);
 
 		$this->service->listDeleted(3);
+	}
+
+	public function testDeletedTaskListStopsTheSyncAndTellsTheMember(): void {
+		$sync = $this->sync();
+		$sync->setHouseId(1);
+		$this->writableTaskLists = [];
+		$this->syncs->method('findByCalendar')->with(50)->willReturn([$sync]);
+		$this->links->expects($this->once())->method('deleteBySync')->with(9);
+		$this->syncs->expects($this->once())->method('delete')->with($sync);
+		$this->notifications->expects($this->once())->method('notifyTaskSyncStopped')->with(1, 'alice', 3, 'Groceries');
+
+		$this->service->taskListChanged(50);
+
+		$this->assertSame([], $this->deletes);
+		$this->assertSame([], $this->puts);
+	}
+
+	public function testLosingWriteAccessToASharedTaskListRemovesThatMembersTasks(): void {
+		$sync = $this->sync();
+		$sync->setHouseId(1);
+		$this->writableTaskLists = [];
+		$this->calendar->method('exists')->with(50)->willReturn(true);
+		$this->syncs->method('findByCalendar')->willReturn([$sync]);
+		$this->links->method('findBySync')->willReturn([$this->linkFor($this->item(11), $sync)]);
+		$this->notifications->expects($this->once())->method('notifyTaskSyncStopped');
+
+		$this->service->taskListChanged(50);
+
+		$this->assertSame([[50, 'pantry-11-9.ics']], $this->deletes);
+	}
+
+	public function testSharingChangeLeavesSyncsThatCanStillWrite(): void {
+		$this->syncs->method('findByCalendar')->willReturn([$this->sync()]);
+		$this->syncs->expects($this->never())->method('delete');
+		$this->notifications->expects($this->never())->method('notifyTaskSyncStopped');
+
+		$this->service->taskListChanged(50);
+	}
+
+	public function testWritingIntoAGoneTaskListStopsTheSyncOnce(): void {
+		$sync = $this->sync();
+		$this->writableTaskLists = [];
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findBySync')->willReturn([]);
+		$this->items->method('findByList')->willReturn([$this->item(11), $this->item(12, ['name' => 'Bread'])]);
+		$this->syncs->expects($this->once())->method('delete')->with($sync);
+		$this->notifications->expects($this->once())->method('notifyTaskSyncStopped');
+
+		$this->service->listStateChanged(3);
+
+		$this->assertSame([], $this->puts);
 	}
 
 	public function testItemOnAnUnsyncedListDoesNothing(): void {

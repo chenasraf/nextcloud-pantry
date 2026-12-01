@@ -50,6 +50,17 @@ class CalendarObjectUpdatedEvent extends \OCP\EventDispatcher\Event {
 class CalendarObjectMovedToTrashEvent extends CalendarObjectUpdatedEvent {
 }
 
+/** The DAV app's calendar-level events. */
+class CalendarMovedToTrashEvent extends \OCP\EventDispatcher\Event {
+	public function getCalendarId(): int {}
+}
+
+class CalendarDeletedEvent extends CalendarMovedToTrashEvent {
+}
+
+class CalendarShareUpdatedEvent extends CalendarMovedToTrashEvent {
+}
+
 class CalendarObjectDeletedEvent extends CalendarObjectUpdatedEvent {
 }
 

@@ -7,10 +7,13 @@ declare(strict_types=1);
 
 namespace OCA\Pantry\AppInfo;
 
+use OCA\DAV\Events\CalendarDeletedEvent;
+use OCA\DAV\Events\CalendarMovedToTrashEvent;
 use OCA\DAV\Events\CalendarObjectDeletedEvent as DavCalendarObjectDeletedEvent;
 use OCA\DAV\Events\CalendarObjectMovedToTrashEvent as DavCalendarObjectMovedToTrashEvent;
 use OCA\DAV\Events\CalendarObjectRestoredEvent as DavCalendarObjectRestoredEvent;
 use OCA\DAV\Events\CalendarObjectUpdatedEvent as DavCalendarObjectUpdatedEvent;
+use OCA\DAV\Events\CalendarShareUpdatedEvent;
 use OCA\Pantry\Capabilities;
 use OCA\Pantry\Config\ConfigLexicon;
 use OCA\Pantry\Event\HouseAccessChangedEvent;
@@ -24,6 +27,7 @@ use OCA\Pantry\Listener\ItemTaskSyncListener;
 use OCA\Pantry\Listener\NoteFileSyncListener;
 use OCA\Pantry\Listener\TaskAccessListener;
 use OCA\Pantry\Listener\TaskChangeListener;
+use OCA\Pantry\Listener\TaskListChangeListener;
 use OCA\Pantry\Listener\TaskRemovedListener;
 use OCA\Pantry\Listener\TaskRestoredListener;
 use OCA\Pantry\Middleware\PermissionMiddleware;
@@ -66,6 +70,9 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(ListStateChangedEvent::class, ItemTaskSyncListener::class);
 		$context->registerEventListener(ListDeletedEvent::class, ItemTaskSyncListener::class);
 		$context->registerEventListener(HouseAccessChangedEvent::class, TaskAccessListener::class);
+		$context->registerEventListener(CalendarMovedToTrashEvent::class, TaskListChangeListener::class);
+		$context->registerEventListener(CalendarDeletedEvent::class, TaskListChangeListener::class);
+		$context->registerEventListener(CalendarShareUpdatedEvent::class, TaskListChangeListener::class);
 		// Servers with the OCP calendar events also fire the DAV app's older
 		// ones for every change; listening to both would apply each edit twice.
 		$ocpCalendarEvents = class_exists(CalendarObjectUpdatedEvent::class)

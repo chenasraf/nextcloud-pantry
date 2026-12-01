@@ -16,6 +16,7 @@ use OCA\Pantry\Db\TaskLink;
 use OCA\Pantry\Db\TaskLinkMapper;
 use OCA\Pantry\Db\TaskSync;
 use OCA\Pantry\Db\TaskSyncMapper;
+use OCA\Pantry\Service\NotificationService;
 use OCA\Pantry\Service\PermissionService;
 use OCA\Pantry\Service\RecurrenceService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -37,6 +38,10 @@ class TaskSyncService {
 	private array $held = [];
 	/** @var array<int, bool> Whether each list is out of the trash and the archive, memoized for the request. */
 	private array $listLive = [];
+	/** @var array<int, bool> Whether each sync's task list can still be written, memoized for the request. */
+	private array $usable = [];
+	/** @var array<int, true> Syncs turned off in this request because their task list is gone. */
+	private array $stopped = [];
 
 	public function __construct(
 		private TaskSyncMapper $syncs,
@@ -47,6 +52,7 @@ class TaskSyncService {
 		private CategoryMapper $categories,
 		private RecurrenceService $recurrence,
 		private PermissionService $permissions,
+		private NotificationService $notifications,
 		private ITimeFactory $time,
 	) {
 	}
@@ -193,6 +199,53 @@ class TaskSyncService {
 	}
 
 	/**
+	 * A task list was deleted, or its sharing changed: stop every sync into it
+	 * whose member can no longer write to it, and tell them why.
+	 */
+	public function taskListChanged(int $calendarId): void {
+		foreach ($this->syncs->findByCalendar($calendarId) as $sync) {
+			unset($this->usable[(int)$sync->getId()]);
+			if (!$this->taskListUsable($sync)) {
+				$this->taskListGone($sync);
+			}
+		}
+	}
+
+	private function taskListUsable(TaskSync $sync): bool {
+		$id = (int)$sync->getId();
+		return $this->usable[$id] ??= $this->calendar->findWritable($sync->getUserId(), $sync->getCalendarId()) !== null;
+	}
+
+	/**
+	 * The member's task list is gone or no longer theirs to write, and the
+	 * sync turns off. A deleted task list is left as it is in the trash; one
+	 * that still exists for others (a share made read-only or taken away)
+	 * loses the tasks Pantry made there for this member, so its owner isn't
+	 * left with copies nobody updates.
+	 */
+	private function taskListGone(TaskSync $sync): void {
+		$id = (int)$sync->getId();
+		if (isset($this->stopped[$id])) {
+			return;
+		}
+		$this->stopped[$id] = true;
+		if ($this->calendar->exists($sync->getCalendarId())) {
+			foreach ($this->links->findBySync($id) as $link) {
+				$this->whileWriting($link, fn () => $this->calendar->deleteTask($link->getCalendarId(), $link->getObjectUri()));
+			}
+		}
+		$this->links->deleteBySync($id);
+		$this->syncs->delete($sync);
+		unset($this->syncsByList[$sync->getListId()]);
+		try {
+			$listName = $this->lists->findById($sync->getListId(), true)->getName();
+		} catch (DoesNotExistException) {
+			return;
+		}
+		$this->notifications->notifyTaskSyncStopped($sync->getHouseId(), $sync->getUserId(), $sync->getListId(), $listName);
+	}
+
+	/**
 	 * A list went into or came out of the trash or the archive: its tasks are
 	 * removed or brought back for every member who syncs it.
 	 */
@@ -269,6 +322,13 @@ class TaskSyncService {
 		}
 		$fields = TaskVTodo::fields($item, $this->categoryName($item->getCategoryId()), $this->dueHasTime($item));
 		if ($link !== null && $link->snapshotFields() === $fields) {
+			return;
+		}
+		if (isset($this->stopped[(int)$sync->getId()])) {
+			return;
+		}
+		if (!$this->taskListUsable($sync)) {
+			$this->taskListGone($sync);
 			return;
 		}
 
