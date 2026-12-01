@@ -42,6 +42,16 @@ class TaskLinkMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	public function findByObject(int $calendarId, string $objectUri): ?TaskLink {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('calendar_id', $qb->createNamedParameter($calendarId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('object_uri', $qb->createNamedParameter($objectUri)));
+		$rows = $this->findEntities($qb);
+		return $rows[0] ?? null;
+	}
+
 	public function deleteBySync(int $syncId): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->getTableName())

@@ -853,6 +853,10 @@ class ChecklistService {
 			&& (array_key_exists('rrule', $patch) || array_key_exists('repeatFromCompletion', $patch))) {
 			$item->setNextDueAt($this->computeNextDueAt($item, time())?->getTimestamp());
 		}
+		// Only a repeating item has a due date to move.
+		if (array_key_exists('nextDueAt', $patch) && $item->getRrule() !== null) {
+			$item->setNextDueAt($this->intOrNull($patch['nextDueAt']));
+		}
 		if (isset($patch['listId'])) {
 			$targetListId = (int)$patch['listId'];
 			$this->assertSameKind($item->getListId(), $targetListId);

@@ -29,6 +29,10 @@ class TaskSyncService {
 	private array $syncsByList = [];
 	/** @var array<int, string|null> Category names per id, memoized for the request. */
 	private array $categoryNames = [];
+	/** @var array<string, true> Tasks Pantry is writing right now, keyed "calendarId/objectUri". */
+	private array $writing = [];
+	/** @var array<string, true> Tasks not to write while an edit from them is applied, keyed like $writing. */
+	private array $held = [];
 
 	public function __construct(
 		private TaskSyncMapper $syncs,
@@ -122,7 +126,7 @@ class TaskSyncService {
 			return;
 		}
 		foreach ($this->links->findBySync((int)$sync->getId()) as $link) {
-			$this->calendar->deleteTask($link->getCalendarId(), $link->getObjectUri());
+			$this->whileWriting($link, fn () => $this->calendar->deleteTask($link->getCalendarId(), $link->getObjectUri()));
 		}
 		$this->links->deleteBySync((int)$sync->getId());
 		$this->syncs->delete($sync);
@@ -202,6 +206,9 @@ class TaskSyncService {
 			return;
 		}
 
+		if ($link !== null && isset($this->held[self::objectKey($link->getCalendarId(), $link->getObjectUri())])) {
+			return;
+		}
 		$fields = TaskVTodo::fields($item, $this->categoryName($item->getCategoryId()), $this->dueHasTime($item));
 		if ($link !== null && $link->snapshotFields() === $fields) {
 			return;
@@ -217,7 +224,10 @@ class TaskSyncService {
 			$link->setObjectUri(self::objectUri($sync, $item));
 		}
 		$ics = TaskVTodo::render(self::taskUid($sync, $item), (int)$item->getId(), $fields, $now);
-		$link->setEtag($this->calendar->putTask($link->getCalendarId(), $link->getObjectUri(), $ics));
+		$link->setEtag($this->whileWriting(
+			$link,
+			fn (): ?string => $this->calendar->putTask($link->getCalendarId(), $link->getObjectUri(), $ics),
+		));
 		$link->setSnapshotFields($fields);
 		$link->setUpdatedAt($now);
 		if ($isNew) {
@@ -228,8 +238,61 @@ class TaskSyncService {
 	}
 
 	private function removeLink(TaskLink $link): void {
-		$this->calendar->deleteTask($link->getCalendarId(), $link->getObjectUri());
+		$this->whileWriting($link, fn () => $this->calendar->deleteTask($link->getCalendarId(), $link->getObjectUri()));
 		$this->links->delete($link);
+	}
+
+	/**
+	 * Calendar writes fire the same events as a member's edit in Tasks.
+	 * Marking the task while Pantry writes it lets those events be told apart.
+	 *
+	 * @template T
+	 * @param callable(): T $write
+	 * @return T
+	 */
+	private function whileWriting(TaskLink $link, callable $write): mixed {
+		$key = self::objectKey($link->getCalendarId(), $link->getObjectUri());
+		$this->writing[$key] = true;
+		try {
+			return $write();
+		} finally {
+			unset($this->writing[$key]);
+		}
+	}
+
+	/**
+	 * Apply an edit that came from a task without writing that task midway:
+	 * one edit can take several item writes (a rename, then a tick), and the
+	 * task would briefly be overwritten with the half-applied state. The task
+	 * is brought up to date once, after the edit lands.
+	 *
+	 * @param callable(): void $apply
+	 */
+	public function holding(TaskLink $link, callable $apply): void {
+		$key = self::objectKey($link->getCalendarId(), $link->getObjectUri());
+		$this->held[$key] = true;
+		try {
+			$apply();
+		} finally {
+			unset($this->held[$key]);
+		}
+		try {
+			$item = $this->items->findById($link->getItemId(), true);
+		} catch (DoesNotExistException) {
+			return;
+		}
+		$this->itemWritten($item);
+	}
+
+	/**
+	 * Whether a calendar event for this task comes from Pantry's own write.
+	 */
+	public function isWriting(int $calendarId, string $objectUri): bool {
+		return isset($this->writing[self::objectKey($calendarId, $objectUri)]);
+	}
+
+	private static function objectKey(int $calendarId, string $objectUri): string {
+		return $calendarId . '/' . $objectUri;
 	}
 
 	private function inScope(TaskSync $sync, ChecklistItem $item): bool {

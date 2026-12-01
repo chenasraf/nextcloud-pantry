@@ -10,6 +10,10 @@ namespace OCA\Pantry\Service\Tasks;
 use OCA\Pantry\Db\ChecklistItem;
 use Sabre\VObject\Component;
 use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\ParseException;
+use Sabre\VObject\Property;
+use Sabre\VObject\Property\ICalendar\DateTime as DateTimeProperty;
+use Sabre\VObject\Reader;
 
 /**
  * The task a synced item becomes. {@see fields()} is also the snapshot Pantry
@@ -43,6 +47,106 @@ final class TaskVTodo {
 	public static function summary(string $name, ?string $quantity): string {
 		$quantity = $quantity === null ? '' : trim($quantity);
 		return $quantity === '' ? $name : sprintf('%s (%s)', $name, $quantity);
+	}
+
+	/**
+	 * The item name a task title edited in Tasks stands for. The quantity
+	 * suffix Pantry wrote is dropped only when it's still exactly as written;
+	 * otherwise the whole title is the name and the quantity stays as it is.
+	 */
+	public static function nameFromSummary(string $summary, ?string $quantity): string {
+		$summary = trim($summary);
+		$quantity = $quantity === null ? '' : trim($quantity);
+		$suffix = sprintf(' (%s)', $quantity);
+		if ($quantity !== '' && str_ends_with($summary, $suffix)) {
+			return trim(substr($summary, 0, -strlen($suffix)));
+		}
+		return $summary;
+	}
+
+	/**
+	 * Read a task back into the same field set {@see fields()} produces, so the
+	 * two can be compared field by field.
+	 *
+	 * @return TaskFieldSet|null Null when the data holds no readable task.
+	 */
+	public static function parse(string $ics): ?array {
+		try {
+			$calendar = Reader::read($ics);
+		} catch (ParseException) {
+			return null;
+		}
+		$todo = $calendar instanceof VCalendar ? ($calendar->select('VTODO')[0] ?? null) : null;
+		if (!$todo instanceof Component) {
+			return null;
+		}
+
+		$description = self::text(self::prop($todo, 'DESCRIPTION'));
+		$completed = self::utc(self::prop($todo, 'COMPLETED'));
+		$status = strtoupper(self::text(self::prop($todo, 'STATUS')) ?? '');
+		$categories = [];
+		$categoryProp = self::prop($todo, 'CATEGORIES');
+		if ($categoryProp instanceof Property) {
+			foreach ($categoryProp->getParts() as $part) {
+				$part = trim((string)$part);
+				if ($part !== '') {
+					$categories[] = $part;
+				}
+			}
+		}
+		$done = $status === 'COMPLETED' || ($status === '' && $completed !== null);
+		return [
+			'summary' => self::text(self::prop($todo, 'SUMMARY')) ?? '',
+			'description' => $description === null || trim($description) === '' ? null : $description,
+			'due' => self::due(self::prop($todo, 'DUE')),
+			'done' => $done,
+			'completed' => $done ? $completed : null,
+			'categories' => $categories,
+		];
+	}
+
+	/**
+	 * The timestamp a due value from {@see fields()} or {@see parse()} stands
+	 * for: a day starts at midnight in the server's timezone.
+	 */
+	public static function dueTimestamp(?string $due): ?int {
+		if ($due === null) {
+			return null;
+		}
+		$parsed = strlen($due) === 8
+			? \DateTimeImmutable::createFromFormat('!Ymd', $due)
+			: \DateTimeImmutable::createFromFormat('Ymd\THis\Z', $due, new \DateTimeZone('UTC'));
+		return $parsed === false ? null : $parsed->getTimestamp();
+	}
+
+	private static function prop(Component $component, string $name): ?Property {
+		$found = $component->select($name)[0] ?? null;
+		return $found instanceof Property ? $found : null;
+	}
+
+	private static function text(mixed $property): ?string {
+		return $property instanceof Property ? (string)$property->getValue() : null;
+	}
+
+	private static function utc(mixed $property): ?string {
+		if (!$property instanceof DateTimeProperty) {
+			return null;
+		}
+		return $property->getDateTime()->setTimezone(new \DateTimeZone('UTC'))->format('Ymd\THis\Z');
+	}
+
+	/**
+	 * A day stays a day; a time (in whatever timezone the client wrote it) is
+	 * normalized to UTC, the form {@see fields()} writes.
+	 */
+	private static function due(mixed $property): ?string {
+		if (!$property instanceof DateTimeProperty) {
+			return null;
+		}
+		if (!$property->hasTime()) {
+			return $property->getDateTime()->format('Ymd');
+		}
+		return self::utc($property);
 	}
 
 	/**
