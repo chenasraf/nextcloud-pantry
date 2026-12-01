@@ -12,6 +12,7 @@ use OCA\Pantry\Db\CategoryMapper;
 use OCA\Pantry\Db\Checklist;
 use OCA\Pantry\Db\ChecklistItem;
 use OCA\Pantry\Db\ChecklistItemMapper;
+use OCA\Pantry\Db\ChecklistMapper;
 use OCA\Pantry\Db\TaskLink;
 use OCA\Pantry\Db\TaskLinkMapper;
 use OCA\Pantry\Db\TaskSync;
@@ -33,6 +34,9 @@ class TaskSyncServiceTest extends TestCase {
 	private ChecklistItemMapper&MockObject $items;
 	private CategoryMapper&MockObject $categories;
 	private PermissionService&MockObject $permissions;
+	private ChecklistMapper&MockObject $lists;
+	/** The synced checklist as the list mapper returns it. */
+	private Checklist $listRow;
 	private TaskSyncService $service;
 
 	/** @var list<array{0: int, 1: string, 2: string}> putTask calls: calendar id, object uri, ics. */
@@ -83,7 +87,10 @@ class TaskSyncServiceTest extends TestCase {
 		$recurrence->method('isSubDaily')->willReturn(false);
 
 		$this->permissions = $this->createMock(PermissionService::class);
-		$this->service = new TaskSyncService($this->syncs, $this->links, $this->calendar, $this->items, $this->categories, $recurrence, $this->permissions, $time);
+		$this->lists = $this->createMock(ChecklistMapper::class);
+		$this->lists->method('findById')->willReturnCallback(fn (): Checklist => $this->listRow);
+		$this->listRow = $this->list();
+		$this->service = new TaskSyncService($this->syncs, $this->links, $this->calendar, $this->items, $this->lists, $this->categories, $recurrence, $this->permissions, $time);
 	}
 
 	private function list(string $kind = Checklist::KIND_CHECKLIST): Checklist {
@@ -333,6 +340,76 @@ class TaskSyncServiceTest extends TestCase {
 		$this->service->itemWritten($item);
 
 		$this->assertFalse($link->isUnlinked());
+	}
+
+	public function testArchivingTheListRemovesItsTasksButKeepsUnlinks(): void {
+		$sync = $this->sync();
+		$milk = $this->item(11);
+		$bread = $this->item(12, ['name' => 'Bread']);
+		$unlinked = $this->linkFor($bread, $sync, TaskVTodo::fields($bread, null, false));
+		$unlinked->setUnlinkedAt(500);
+		$this->listRow->setArchivedAt(900);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findBySync')->willReturn([$this->linkFor($milk, $sync, TaskVTodo::fields($milk, null, false)), $unlinked]);
+		$this->items->method('findByList')->willReturn([$milk, $bread]);
+		$this->links->expects($this->once())->method('delete');
+		$this->syncs->expects($this->never())->method('delete');
+
+		$this->service->listStateChanged(3);
+
+		$this->assertSame([[50, 'pantry-11-9.ics']], $this->deletes);
+		$this->assertSame([], $this->puts);
+	}
+
+	public function testRestoringTheListBringsTasksBackExceptUnlinkedOnes(): void {
+		$sync = $this->sync();
+		$bread = $this->item(12, ['name' => 'Bread']);
+		$unlinked = $this->linkFor($bread, $sync, TaskVTodo::fields($bread, null, false));
+		$unlinked->setUnlinkedAt(500);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findBySync')->willReturn([$unlinked]);
+		$this->items->method('findByList')->willReturn([$this->item(11), $bread]);
+
+		$this->service->listStateChanged(3);
+
+		$this->assertCount(1, $this->puts);
+		$this->assertSame('pantry-11-9.ics', $this->puts[0][1]);
+	}
+
+	public function testItemWrittenOnAListInTheTrashStaysOutOfTasks(): void {
+		$sync = $this->sync();
+		$this->listRow->setDeletedAt(900);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([]);
+
+		$this->service->itemWritten($this->item(11));
+
+		$this->assertSame([], $this->puts);
+	}
+
+	public function testTrashingAnUnlinkedItemKeepsItsUnlink(): void {
+		$sync = $this->sync();
+		$item = $this->item(11, ['deletedAt' => 900]);
+		$link = $this->linkFor($item, $sync, TaskVTodo::fields($item, null, false));
+		$link->setUnlinkedAt(500);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([$link]);
+		$this->links->expects($this->never())->method('delete');
+
+		$this->service->itemWritten($item);
+
+		$this->assertSame([], $this->deletes);
+	}
+
+	public function testDeletingTheListForGoodDropsItsSyncs(): void {
+		$sync = $this->sync(owns: true);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findBySync')->willReturn([]);
+		$this->syncs->expects($this->once())->method('delete')->with($sync);
+		$this->syncs->method('countForCalendar')->willReturn(0);
+		$this->calendar->expects($this->once())->method('deleteTaskListIfEmpty')->with(50);
+
+		$this->service->listDeleted(3);
 	}
 
 	public function testItemOnAnUnsyncedListDoesNothing(): void {

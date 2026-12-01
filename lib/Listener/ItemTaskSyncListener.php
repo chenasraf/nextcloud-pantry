@@ -9,17 +9,19 @@ namespace OCA\Pantry\Listener;
 
 use OCA\Pantry\Event\ItemDeletedEvent;
 use OCA\Pantry\Event\ItemWrittenEvent;
+use OCA\Pantry\Event\ListDeletedEvent;
+use OCA\Pantry\Event\ListStateChangedEvent;
 use OCA\Pantry\Service\Tasks\TaskSyncService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Log\LoggerInterface;
 
 /**
- * Mirrors item changes into the task lists of members who sync the item's
- * checklist. A task that can't be written is logged and skipped: the item
- * change itself has already landed and must not fail because of it.
+ * Mirrors item and list changes into the task lists of members who sync the
+ * checklist. A task that can't be written is logged and skipped: the change
+ * itself has already landed and must not fail because of it.
  *
- * @template-implements IEventListener<ItemWrittenEvent|ItemDeletedEvent>
+ * @template-implements IEventListener<ItemWrittenEvent|ItemDeletedEvent|ListStateChangedEvent|ListDeletedEvent>
  */
 class ItemTaskSyncListener implements IEventListener {
 	public function __construct(
@@ -34,6 +36,10 @@ class ItemTaskSyncListener implements IEventListener {
 				$this->tasks->itemWritten($event->getItem());
 			} elseif ($event instanceof ItemDeletedEvent) {
 				$this->tasks->itemsDeleted($event->getItemIds());
+			} elseif ($event instanceof ListStateChangedEvent) {
+				$this->tasks->listStateChanged($event->getListId());
+			} elseif ($event instanceof ListDeletedEvent) {
+				$this->tasks->listDeleted($event->getListId());
 			}
 		} catch (\Throwable $e) {
 			$this->logger->warning('Could not sync an item to Tasks: ' . $e->getMessage(), ['exception' => $e]);

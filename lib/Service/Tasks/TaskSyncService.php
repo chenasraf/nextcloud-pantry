@@ -11,6 +11,7 @@ use OCA\Pantry\Db\CategoryMapper;
 use OCA\Pantry\Db\Checklist;
 use OCA\Pantry\Db\ChecklistItem;
 use OCA\Pantry\Db\ChecklistItemMapper;
+use OCA\Pantry\Db\ChecklistMapper;
 use OCA\Pantry\Db\TaskLink;
 use OCA\Pantry\Db\TaskLinkMapper;
 use OCA\Pantry\Db\TaskSync;
@@ -34,12 +35,15 @@ class TaskSyncService {
 	private array $writing = [];
 	/** @var array<string, true> Tasks not to write while an edit from them is applied, keyed like $writing. */
 	private array $held = [];
+	/** @var array<int, bool> Whether each list is out of the trash and the archive, memoized for the request. */
+	private array $listLive = [];
 
 	public function __construct(
 		private TaskSyncMapper $syncs,
 		private TaskLinkMapper $links,
 		private TaskCalendar $calendar,
 		private ChecklistItemMapper $items,
+		private ChecklistMapper $lists,
 		private CategoryMapper $categories,
 		private RecurrenceService $recurrence,
 		private PermissionService $permissions,
@@ -178,9 +182,35 @@ class TaskSyncService {
 			$this->push($sync, $item, $linksByItem[$id] ?? null);
 			unset($linksByItem[$id]);
 		}
-		// Links left over point at items no longer on the list in a syncable state.
+		// Links left over point at items no longer on the list in a syncable
+		// state. An unlink stays, so the item doesn't return to that member's
+		// Tasks when it comes back.
 		foreach ($linksByItem as $link) {
-			$this->removeLink($link);
+			if (!$link->isUnlinked()) {
+				$this->removeLink($link);
+			}
+		}
+	}
+
+	/**
+	 * A list went into or came out of the trash or the archive: its tasks are
+	 * removed or brought back for every member who syncs it.
+	 */
+	public function listStateChanged(int $listId): void {
+		unset($this->listLive[$listId]);
+		foreach ($this->syncsForList($listId) as $sync) {
+			$this->syncAll($sync);
+		}
+	}
+
+	/**
+	 * A list was deleted for good: every member's sync for it goes, with
+	 * whatever tasks and task lists Pantry made for it.
+	 */
+	public function listDeleted(int $listId): void {
+		unset($this->listLive[$listId]);
+		foreach ($this->syncs->findByList($listId) as $sync) {
+			$this->stop($sync, false);
 		}
 	}
 
@@ -228,7 +258,7 @@ class TaskSyncService {
 
 	private function push(TaskSync $sync, ChecklistItem $item, ?TaskLink $link): void {
 		if (!$this->inScope($sync, $item)) {
-			if ($link !== null) {
+			if ($link !== null && !$link->isUnlinked()) {
 				$this->removeLink($link);
 			}
 			return;
@@ -394,7 +424,26 @@ class TaskSyncService {
 		if ($item->getListId() !== $sync->getListId() || $item->getDeletedAt() !== null || $item->getArchivedAt() !== null) {
 			return false;
 		}
-		return $sync->getScope() !== TaskSync::SCOPE_SCHEDULED || $item->getRrule() !== null;
+		if ($sync->getScope() === TaskSync::SCOPE_SCHEDULED && $item->getRrule() === null) {
+			return false;
+		}
+		return $this->listIsLive($sync->getListId());
+	}
+
+	/**
+	 * Whether a list is neither in the trash nor archived. A list in either
+	 * keeps its syncs, but its items stay out of Tasks until it's back.
+	 */
+	private function listIsLive(int $listId): bool {
+		if (!array_key_exists($listId, $this->listLive)) {
+			try {
+				$list = $this->lists->findById($listId, true);
+				$this->listLive[$listId] = $list->getDeletedAt() === null && $list->getArchivedAt() === null;
+			} catch (DoesNotExistException) {
+				$this->listLive[$listId] = false;
+			}
+		}
+		return $this->listLive[$listId];
 	}
 
 	/**
