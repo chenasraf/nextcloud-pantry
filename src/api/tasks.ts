@@ -24,6 +24,21 @@ export async function enableTaskSync(
   return resp.data
 }
 
+/**
+ * Sync an item the current account unlinked (by deleting its task in Tasks)
+ * back into their task list.
+ */
+export async function relinkTaskItem(
+  houseId: number,
+  listId: number,
+  itemId: number,
+): Promise<TaskSync> {
+  const resp = await ocs.post<TaskSync>(
+    `/houses/${houseId}/lists/${listId}/items/${itemId}/tasks-sync`,
+  )
+  return resp.data
+}
+
 export async function disableTaskSync(houseId: number, listId: number): Promise<TaskSync> {
   const resp = await ocs.delete<TaskSync>(`/houses/${houseId}/lists/${listId}/tasks-sync`)
   return resp.data

@@ -26,6 +26,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setEtag(?string $etag)
  * @method string|null getSnapshot()
  * @method void setSnapshot(?string $snapshot)
+ * @method int|null getUnlinkedAt()
+ * @method void setUnlinkedAt(?int $unlinkedAt)
  * @method int getUpdatedAt()
  * @method void setUpdatedAt(int $updatedAt)
  */
@@ -36,13 +38,23 @@ class TaskLink extends Entity {
 	protected string $objectUri = '';
 	protected ?string $etag = null;
 	protected ?string $snapshot = null;
+	protected ?int $unlinkedAt = null;
 	protected int $updatedAt = 0;
 
 	public function __construct() {
 		$this->addType('syncId', 'integer');
 		$this->addType('itemId', 'integer');
 		$this->addType('calendarId', 'integer');
+		$this->addType('unlinkedAt', 'integer');
 		$this->addType('updatedAt', 'integer');
+	}
+
+	/**
+	 * The member deleted this task in Tasks: the item stays out of their task
+	 * list until they bring it back.
+	 */
+	public function isUnlinked(): bool {
+		return $this->unlinkedAt !== null;
 	}
 
 	/**

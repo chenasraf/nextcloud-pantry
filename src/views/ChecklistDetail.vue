@@ -281,6 +281,10 @@
               @unlink="handleUnlink"
               @auto-link="handleAutoLink"
               @unpin="handleUnpin"
+              :tasks-relinkable="
+                !trashMode && !archiveMode && !isMeta && tasksUnlinked.has(gi.item.id)
+              "
+              @sync-to-tasks="syncItemToTasks"
               @preview="openPreview"
               @drag-start="onItemDragStart"
               @reorder-over="onReorderOver"
@@ -414,6 +418,10 @@
                 @unlink="handleUnlink"
                 @auto-link="handleAutoLink"
                 @unpin="handleUnpin"
+                :tasks-relinkable="
+                  !trashMode && !archiveMode && !isMeta && tasksUnlinked.has(gi.item.id)
+                "
+                @sync-to-tasks="syncItemToTasks"
                 @preview="openPreview"
                 @drag-start="onItemDragStart"
                 @reorder-over="onReorderOver"
@@ -494,6 +502,7 @@
       :house-id="houseIdNum"
       :list="list"
       @update:open="(v) => (syncingTasks = v)"
+      @changed="(sync) => (taskSync = sync)"
     />
 
     <ChecklistDuplicateDialog
@@ -974,7 +983,9 @@ import type {
   ListKind,
   StockLevel,
   StockLinkRow,
+  TaskSync,
 } from '@/api/types'
+import { getTaskSync, relinkTaskItem } from '@/api/tasks'
 import { linkToasts } from '@/components/StockLink'
 import { withRemembered } from '@/utils/itemDefaults'
 import type { ChecklistItemSort, ReuseExistingItems } from '@/api/prefs'
@@ -2311,6 +2322,32 @@ function openItemDefaults() {
 
 const duplicatingList = ref(false)
 const syncingTasks = ref(false)
+/** The current account's Tasks sync for this checklist. */
+const taskSync = ref<TaskSync | null>(null)
+const tasksUnlinked = computed(() => new Set(taskSync.value?.unlinkedItemIds ?? []))
+
+async function loadTaskSync() {
+  taskSync.value = null
+  if (isMeta.value || !isChecklist.value) return
+  const listId = listIdNum.value
+  try {
+    const sync = await getTaskSync(houseIdNum.value, listId)
+    if (listIdNum.value === listId) taskSync.value = sync
+  } catch {
+    // Without it, items just don't offer "Sync to Tasks".
+  }
+}
+watch([houseIdNum, listIdNum, isChecklist], () => void loadTaskSync(), { immediate: true })
+
+async function syncItemToTasks(item: ChecklistItem) {
+  try {
+    taskSync.value = await relinkTaskItem(houseIdNum.value, listIdNum.value, item.id)
+    showSuccess(t('pantry', '"{name}" is back in your Tasks', { name: item.name }))
+  } catch (e) {
+    showError((e as Error).message)
+  }
+}
+
 const duplicatingInFlight = ref(false)
 
 async function submitDuplicateList(data: { name: string; resetDone: boolean; kind: ListKind }) {

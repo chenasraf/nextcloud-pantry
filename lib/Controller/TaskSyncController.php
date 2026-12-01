@@ -134,6 +134,36 @@ final class TaskSyncController extends OCSController {
 		});
 	}
 
+	/**
+	 * Sync an item the current account unlinked back into their Tasks
+	 *
+	 * An item is unlinked for a member when they delete its task in Tasks.
+	 * Syncing it again recreates the task from the item's current state.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Checklist id.
+	 * @param int $itemId Item id.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryTaskSync, array{}>
+	 *
+	 * 200: Item synced again
+	 */
+	#[ApiRoute(verb: 'POST', url: '/api/houses/{houseId}/lists/{listId}/items/{itemId}/tasks-sync', requirements: ['listId' => '\d+', 'itemId' => '\d+'])]
+	#[NoAdminRequired]
+	#[Permission(['canViewLists'])]
+	public function relinkItem(int $houseId, int $listId, int $itemId): DataResponse {
+		return $this->runAction(function () use ($houseId, $listId, $itemId): DataResponse {
+			$uid = $this->requireUid();
+			$this->loadList($houseId, $listId, $uid);
+			$sync = $this->tasks->find($listId, $uid);
+			if ($sync === null || $this->lists->getItem($itemId)->getListId() !== $listId) {
+				throw new NotFoundException('Item not found');
+			}
+			$this->tasks->relinkItem($sync, $itemId);
+			return new DataResponse($this->shape($sync));
+		});
+	}
+
 	private function loadList(int $houseId, int $listId, string $uid): Checklist {
 		$this->auth->requireMember($houseId, $uid);
 		$list = $this->lists->getList($listId, false, Checklist::KIND_CHECKLIST);
@@ -148,10 +178,15 @@ final class TaskSyncController extends OCSController {
 	 */
 	private function shape(?TaskSync $sync): array {
 		if ($sync === null) {
-			return ['enabled' => false, 'taskList' => null, 'scope' => null];
+			return ['enabled' => false, 'taskList' => null, 'scope' => null, 'unlinkedItemIds' => []];
 		}
 		$scope = $sync->getScope() === TaskSync::SCOPE_SCHEDULED ? TaskSync::SCOPE_SCHEDULED : TaskSync::SCOPE_ALL;
-		return ['enabled' => true, 'taskList' => $this->tasks->taskListOf($sync), 'scope' => $scope];
+		return [
+			'enabled' => true,
+			'taskList' => $this->tasks->taskListOf($sync),
+			'scope' => $scope,
+			'unlinkedItemIds' => $this->tasks->unlinkedItemIds($sync),
+		];
 	}
 
 	private function requireUid(): string {

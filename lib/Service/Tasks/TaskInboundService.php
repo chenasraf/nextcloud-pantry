@@ -57,7 +57,7 @@ class TaskInboundService {
 			return;
 		}
 		$link = $this->links->findByObject($calendarId, $objectUri);
-		if ($link === null) {
+		if ($link === null || $link->isUnlinked()) {
 			return;
 		}
 		$snapshot = $link->snapshotFields();

@@ -20,7 +20,9 @@ use OCP\Migration\SimpleMigrationStep;
  * - pantry_task_syncs: one row per member syncing a checklist into one of
  *   their task lists (a VTODO calendar).
  * - pantry_task_links: one row per item synced for that member, naming the
- *   calendar object and holding the fields Pantry last wrote to it.
+ *   calendar object and holding the fields Pantry last wrote to it. A link
+ *   the member unlinked by deleting the task stays, so the task isn't
+ *   recreated.
  */
 class Version58Date20261201000000 extends SimpleMigrationStep {
 	/**
@@ -67,6 +69,7 @@ class Version58Date20261201000000 extends SimpleMigrationStep {
 			$table->addColumn('object_uri', Types::STRING, ['notnull' => true, 'length' => 255]);
 			$table->addColumn('etag', Types::STRING, ['notnull' => false, 'length' => 64]);
 			$table->addColumn('snapshot', Types::TEXT, ['notnull' => false]);
+			$table->addColumn('unlinked_at', Types::BIGINT, ['notnull' => false, 'length' => 20]);
 			$table->addColumn('updated_at', Types::BIGINT, ['notnull' => true, 'default' => 0]);
 			$table->setPrimaryKey(['id']);
 			$table->addUniqueIndex(['sync_id', 'item_id'], 'pantry_tlink_sync_item_uniq');

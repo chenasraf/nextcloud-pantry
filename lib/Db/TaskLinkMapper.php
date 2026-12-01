@@ -42,6 +42,29 @@ class TaskLinkMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/**
+	 * @return list<int>
+	 */
+	public function findUnlinkedItemIds(int $syncId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('item_id')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('sync_id', $qb->createNamedParameter($syncId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNotNull('unlinked_at'))
+			->orderBy('item_id');
+		return IntColumn::read($qb->executeQuery());
+	}
+
+	public function findForSyncAndItem(int $syncId, int $itemId): ?TaskLink {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('sync_id', $qb->createNamedParameter($syncId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('item_id', $qb->createNamedParameter($itemId, IQueryBuilder::PARAM_INT)));
+		$rows = $this->findEntities($qb);
+		return $rows[0] ?? null;
+	}
+
 	public function findByObject(int $calendarId, string $objectUri): ?TaskLink {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')

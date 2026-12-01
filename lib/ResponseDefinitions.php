@@ -566,6 +566,7 @@ namespace OCA\Pantry;
  *     enabled: bool,
  *     taskList: PantryTaskList|null,
  *     scope: 'all'|'scheduled'|null,
+ *     unlinkedItemIds: list<int>,
  * }
  *
  * @psalm-type PantryShoppingUndo = array{

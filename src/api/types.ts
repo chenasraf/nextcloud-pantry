@@ -631,6 +631,8 @@ export interface TaskSync {
   /** Null when sync is off, or the task list is gone or no longer writable. */
   taskList: TaskList | null
   scope: TaskSyncScope | null
+  /** Items the current account took out of their Tasks by deleting the task. */
+  unlinkedItemIds: number[]
 }
 
 /** The moment a reminder surfaces during a trip. */

@@ -47,6 +47,15 @@ class CalendarObjectUpdatedEvent extends \OCP\EventDispatcher\Event {
 	public function getObjectData(): array {}
 }
 
+class CalendarObjectMovedToTrashEvent extends CalendarObjectUpdatedEvent {
+}
+
+class CalendarObjectDeletedEvent extends CalendarObjectUpdatedEvent {
+}
+
+class CalendarObjectRestoredEvent extends CalendarObjectUpdatedEvent {
+}
+
 namespace Sabre\CalDAV\Xml\Property;
 
 class SupportedCalendarComponentSet {

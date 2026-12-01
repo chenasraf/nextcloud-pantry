@@ -206,7 +206,7 @@ class TaskSyncService {
 			return;
 		}
 
-		if ($link !== null && isset($this->held[self::objectKey($link->getCalendarId(), $link->getObjectUri())])) {
+		if ($link !== null && ($link->isUnlinked() || isset($this->held[self::objectKey($link->getCalendarId(), $link->getObjectUri())]))) {
 			return;
 		}
 		$fields = TaskVTodo::fields($item, $this->categoryName($item->getCategoryId()), $this->dueHasTime($item));
@@ -235,6 +235,73 @@ class TaskSyncService {
 		} else {
 			$this->links->update($link);
 		}
+	}
+
+	/**
+	 * Items the member took out of their task list by deleting the task.
+	 *
+	 * @return list<int>
+	 */
+	public function unlinkedItemIds(TaskSync $sync): array {
+		return $this->links->findUnlinkedItemIds((int)$sync->getId());
+	}
+
+	/**
+	 * The member deleted the task: stop syncing that item for them, without
+	 * touching the item or anyone else's task.
+	 */
+	public function taskRemoved(int $calendarId, string $objectUri): void {
+		if ($this->isWriting($calendarId, $objectUri)) {
+			return;
+		}
+		$link = $this->links->findByObject($calendarId, $objectUri);
+		if ($link === null || $link->isUnlinked()) {
+			return;
+		}
+		$link->setUnlinkedAt($this->time->getTime());
+		$link->setEtag(null);
+		$link->setUpdatedAt($this->time->getTime());
+		$this->links->update($link);
+	}
+
+	/**
+	 * The member restored the task from the calendar trash: sync the item
+	 * again, bringing the restored task up to date with it.
+	 */
+	public function taskRestored(int $calendarId, string $objectUri): void {
+		if ($this->isWriting($calendarId, $objectUri)) {
+			return;
+		}
+		$link = $this->links->findByObject($calendarId, $objectUri);
+		if ($link !== null) {
+			$this->relink($link);
+		}
+	}
+
+	/**
+	 * Sync an item the member unlinked back into their task list.
+	 */
+	public function relinkItem(TaskSync $sync, int $itemId): void {
+		$link = $this->links->findForSyncAndItem((int)$sync->getId(), $itemId);
+		if ($link === null || !$link->isUnlinked()) {
+			return;
+		}
+		$this->whileWriting($link, fn () => $this->calendar->deleteTrashedTask($link->getCalendarId(), $link->getObjectUri()));
+		$this->relink($link);
+	}
+
+	private function relink(TaskLink $link): void {
+		// Without a snapshot the next push rewrites the task whatever it holds.
+		$link->setUnlinkedAt(null);
+		$link->setSnapshot(null);
+		$link->setUpdatedAt($this->time->getTime());
+		$this->links->update($link);
+		try {
+			$item = $this->items->findById($link->getItemId(), true);
+		} catch (DoesNotExistException) {
+			return;
+		}
+		$this->itemWritten($item);
 	}
 
 	private function removeLink(TaskLink $link): void {

@@ -39,6 +39,8 @@ class TaskSyncServiceTest extends TestCase {
 	private array $deletes = [];
 	/** @var list<TaskLink> */
 	private array $insertedLinks = [];
+	/** @var (\Closure(int, string): void)|null Runs inside deleteTask, as the calendar's own events do. */
+	private ?\Closure $onDelete = null;
 
 	protected function setUp(): void {
 		$this->syncs = $this->createMock(TaskSyncMapper::class);
@@ -55,6 +57,9 @@ class TaskSyncServiceTest extends TestCase {
 		});
 		$this->calendar->method('deleteTask')->willReturnCallback(function (int $cal, string $uri): void {
 			$this->deletes[] = [$cal, $uri];
+			if ($this->onDelete !== null) {
+				($this->onDelete)($cal, $uri);
+			}
 		});
 		$this->calendar->method('findWritable')->willReturnCallback(
 			static fn (string $uid, int $id): ?array => $id === 50 ? ['id' => 50, 'name' => 'Personal', 'color' => null, 'shared' => false] : null,
@@ -238,6 +243,93 @@ class TaskSyncServiceTest extends TestCase {
 		$this->service->itemWritten($item);
 
 		$this->assertCount(1, $this->puts);
+	}
+
+	public function testDeletingATaskUnlinksTheItemForThatMemberOnly(): void {
+		$sync = $this->sync();
+		$item = $this->item(11);
+		$link = $this->linkFor($item, $sync, TaskVTodo::fields($item, null, false));
+		$this->links->method('findByObject')->with(50, 'pantry-11-9.ics')->willReturn($link);
+		$this->links->expects($this->once())->method('update');
+
+		$this->service->taskRemoved(50, 'pantry-11-9.ics');
+
+		$this->assertTrue($link->isUnlinked());
+		$this->assertSame([], $this->deletes);
+	}
+
+	public function testUnlinkedItemIsNotWrittenBack(): void {
+		$sync = $this->sync();
+		$item = $this->item(11, ['name' => 'Oat milk']);
+		$link = $this->linkFor($item, $sync, TaskVTodo::fields($this->item(11), null, false));
+		$link->setUnlinkedAt(500);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([$link]);
+
+		$this->service->itemWritten($item);
+
+		$this->assertSame([], $this->puts);
+		$this->assertSame([], $this->insertedLinks);
+	}
+
+	public function testRestoringATaskRelinksAndRewritesIt(): void {
+		$sync = $this->sync();
+		$item = $this->item(11, ['name' => 'Oat milk']);
+		$link = $this->linkFor($item, $sync, TaskVTodo::fields($item, null, false));
+		$link->setUnlinkedAt(500);
+		$this->links->method('findByObject')->willReturn($link);
+		$this->links->method('findByItem')->willReturn([$link]);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->items->method('findById')->willReturn($item);
+
+		$this->service->taskRestored(50, 'pantry-11-9.ics');
+
+		$this->assertFalse($link->isUnlinked());
+		$this->assertCount(1, $this->puts);
+		$this->assertSame('Oat milk', (string)Reader::read($this->puts[0][2])->VTODO->SUMMARY);
+	}
+
+	public function testSyncToTasksClearsTheTrashedCopyAndWritesTheTask(): void {
+		$sync = $this->sync();
+		$item = $this->item(11);
+		$link = $this->linkFor($item, $sync, TaskVTodo::fields($item, null, false));
+		$link->setUnlinkedAt(500);
+		$this->links->method('findForSyncAndItem')->with(9, 11)->willReturn($link);
+		$this->links->method('findByItem')->willReturn([$link]);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->items->method('findById')->willReturn($item);
+		$this->calendar->expects($this->once())->method('deleteTrashedTask')->with(50, 'pantry-11-9.ics');
+
+		$this->service->relinkItem($sync, 11);
+
+		$this->assertFalse($link->isUnlinked());
+		$this->assertCount(1, $this->puts);
+	}
+
+	public function testSyncToTasksLeavesALinkedItemAlone(): void {
+		$sync = $this->sync();
+		$item = $this->item(11);
+		$this->links->method('findForSyncAndItem')->willReturn($this->linkFor($item, $sync, TaskVTodo::fields($item, null, false)));
+		$this->calendar->expects($this->never())->method('deleteTrashedTask');
+
+		$this->service->relinkItem($sync, 11);
+
+		$this->assertSame([], $this->puts);
+	}
+
+	public function testPantrysOwnDeleteDoesNotUnlink(): void {
+		$sync = $this->sync();
+		$item = $this->item(11, ['deletedAt' => 400]);
+		$link = $this->linkFor($item, $sync, TaskVTodo::fields($item, null, false));
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([$link]);
+		$this->links->method('findByObject')->willReturn($link);
+		$this->onDelete = fn (int $cal, string $uri) => $this->service->taskRemoved($cal, $uri);
+		$this->links->expects($this->never())->method('update');
+
+		$this->service->itemWritten($item);
+
+		$this->assertFalse($link->isUnlinked());
 	}
 
 	public function testItemOnAnUnsyncedListDoesNothing(): void {

@@ -134,10 +134,39 @@ class TaskCalendar {
 		return is_string($etag) ? $etag : null;
 	}
 
+	/**
+	 * Remove the task for good, along with a copy of it the member moved to
+	 * the calendar trash. Pantry recreates tasks from its items, so a removed
+	 * task left in the trash would only restore stale data.
+	 */
 	public function deleteTask(int $calendarId, string $objectUri): void {
 		$backend = $this->backend();
-		if ($backend->getCalendarObject($calendarId, $objectUri) !== null) {
-			$backend->deleteCalendarObject($calendarId, $objectUri);
+		foreach ([$objectUri, self::trashedUri($objectUri)] as $uri) {
+			if ($backend->getCalendarObject($calendarId, $uri) !== null) {
+				$backend->deleteCalendarObject($calendarId, $uri, CalDavBackend::CALENDAR_TYPE_CALENDAR, true);
+			}
 		}
+	}
+
+	/**
+	 * Remove only the copy of the task in the calendar trash, so a task
+	 * written fresh under the same name can't be shadowed by restoring it.
+	 */
+	public function deleteTrashedTask(int $calendarId, string $objectUri): void {
+		$backend = $this->backend();
+		$uri = self::trashedUri($objectUri);
+		if ($backend->getCalendarObject($calendarId, $uri) !== null) {
+			$backend->deleteCalendarObject($calendarId, $uri, CalDavBackend::CALENDAR_TYPE_CALENDAR, true);
+		}
+	}
+
+	/**
+	 * The calendar trash keeps a deleted object under this name, freeing its
+	 * own name for a new object.
+	 */
+	public static function trashedUri(string $objectUri): string {
+		return str_ends_with($objectUri, '.ics')
+			? substr($objectUri, 0, -4) . '-deleted.ics'
+			: $objectUri . '-deleted';
 	}
 }

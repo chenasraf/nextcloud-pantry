@@ -401,6 +401,16 @@
           {{ strings.copyItem }}
         </NcActionButton>
         <NcActionButton
+          v-if="tasksRelinkable"
+          close-after-click
+          @click="$emit('sync-to-tasks', item)"
+        >
+          <template #icon>
+            <CalendarSyncOutlineIcon :size="20" />
+          </template>
+          {{ strings.syncToTasks }}
+        </NcActionButton>
+        <NcActionButton
           v-if="trashMode && canDeleteItem"
           close-after-click
           @click="$emit('restore', item.id)"
@@ -499,6 +509,7 @@ import ContentCopyIcon from '@icons/ContentCopy.vue'
 import PackageVariantClosedIcon from '@icons/PackageVariantClosed.vue'
 import PinIcon from '@icons/Pin.vue'
 import CalendarRefreshIcon from '@icons/CalendarRefresh.vue'
+import CalendarSyncOutlineIcon from '@icons/CalendarSyncOutline.vue'
 import LinkVariantIcon from '@icons/LinkVariant.vue'
 import LinkOffIcon from '@icons/LinkOff.vue'
 import AlertCircleOutlineIcon from '@icons/AlertCircleOutline.vue'
@@ -641,6 +652,11 @@ const props = withDefaults(
      * more or less than was asked for before checking the item off.
      */
     quantityStepper?: boolean
+    /**
+     * The current account took this item out of their Tasks by deleting its
+     * task; offers "Sync to Tasks", which emits `sync-to-tasks`.
+     */
+    tasksRelinkable?: boolean
   }>(),
   {
     hideCategory: false,
@@ -662,6 +678,7 @@ const props = withDefaults(
     sessionRemovable: false,
     sessionRestorable: false,
     quantityStepper: false,
+    tasksRelinkable: false,
   },
 )
 
@@ -820,6 +837,7 @@ const emit = defineEmits<{
   'auto-link': [item: ChecklistItem, on: boolean]
   unpin: [item: ChecklistItem]
   renew: [item: ChecklistItem]
+  'sync-to-tasks': [item: ChecklistItem]
   'drag-start': [itemId: number, groupKey?: string]
   'reorder-over': [itemId: number, event: MouseEvent, groupKey?: string]
 }>()
@@ -942,6 +960,8 @@ const strings = {
   editItem: t('pantry', 'Edit item'),
   moveItem: t('pantry', 'Move to list'),
   copyItem: t('pantry', 'Copy to list'),
+  // TRANSLATORS: Item menu entry that puts an item back into the account's Nextcloud Tasks after its task was deleted there.
+  syncToTasks: t('pantry', 'Sync to Tasks'),
   removeItem: t('pantry', 'Remove item'),
   // TRANSLATORS: Button that removes an item from the current shopping trip
   // only; it stays on the list and is not marked done.
