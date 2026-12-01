@@ -28,7 +28,7 @@ class HouseMemberRoleMapper extends QBMapper {
 		$qb->select('role_id')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('member_id', $qb->createNamedParameter($memberId, IQueryBuilder::PARAM_INT)));
-		return array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	/**
@@ -44,7 +44,7 @@ class HouseMemberRoleMapper extends QBMapper {
 			->innerJoin('mr', $members, 'm', $qb->expr()->eq('mr.member_id', 'm.id'))
 			->where($qb->expr()->eq('m.user_id', $qb->createNamedParameter($uid, IQueryBuilder::PARAM_STR)))
 			->andWhere($qb->expr()->eq('m.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
-		return array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	/**
@@ -87,7 +87,7 @@ class HouseMemberRoleMapper extends QBMapper {
 		$lookup->select('id')
 			->from($members)
 			->where($lookup->expr()->eq('house_id', $lookup->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
-		$memberIds = array_map('intval', $lookup->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		$memberIds = IntColumn::read($lookup->executeQuery());
 		if ($memberIds === []) {
 			return;
 		}

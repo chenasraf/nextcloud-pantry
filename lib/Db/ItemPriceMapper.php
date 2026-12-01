@@ -118,7 +118,7 @@ class ItemPriceMapper extends QBMapper {
 			->from($items, 'i')
 			->innerJoin('i', $lists, 'l', $lookup->expr()->eq('i.list_id', 'l.id'))
 			->where($lookup->expr()->eq('l.house_id', $lookup->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
-		$itemIds = array_map('intval', $lookup->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		$itemIds = IntColumn::read($lookup->executeQuery());
 		if ($itemIds === []) {
 			return;
 		}

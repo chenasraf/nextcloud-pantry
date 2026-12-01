@@ -371,7 +371,7 @@ class FieldValueMapper extends QBMapper {
 			->from($this->getTableName())
 			->where($qb->expr()->eq('field_id', $qb->createNamedParameter($fieldId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->isNotNull('value_date'));
-		return array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	/**
@@ -388,7 +388,7 @@ class FieldValueMapper extends QBMapper {
 		if ($stopWhenDone !== null) {
 			$qb->andWhere($qb->expr()->eq('fd.stop_when_done', $qb->createNamedParameter($stopWhenDone, IQueryBuilder::PARAM_BOOL)));
 		}
-		return array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	public function deleteByField(int $fieldId): void {
@@ -410,7 +410,7 @@ class FieldValueMapper extends QBMapper {
 			->from($items, 'i')
 			->innerJoin('i', $lists, 'l', $lookup->expr()->eq('i.list_id', 'l.id'))
 			->where($lookup->expr()->eq('l.house_id', $lookup->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
-		$itemIds = array_map('intval', $lookup->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		$itemIds = IntColumn::read($lookup->executeQuery());
 		if ($itemIds === []) {
 			return;
 		}

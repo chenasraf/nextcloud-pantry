@@ -28,7 +28,7 @@ class ItemLabelMapper extends QBMapper {
 		$qb->select('label_id')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('item_id', $qb->createNamedParameter($itemId, IQueryBuilder::PARAM_INT)));
-		return array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	/**
@@ -106,7 +106,7 @@ class ItemLabelMapper extends QBMapper {
 			->from($items)
 			->where($lookup->expr()->in('id', $lookup->createNamedParameter($labeledItemIds, IQueryBuilder::PARAM_INT_ARRAY)))
 			->andWhere($lookup->expr()->neq('list_id', $lookup->createNamedParameter($listId, IQueryBuilder::PARAM_INT)));
-		$toDetach = array_map('intval', $lookup->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		$toDetach = IntColumn::read($lookup->executeQuery());
 		if ($toDetach === []) {
 			return;
 		}
@@ -126,7 +126,7 @@ class ItemLabelMapper extends QBMapper {
 		$qb->select('item_id')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('label_id', $qb->createNamedParameter($labelId, IQueryBuilder::PARAM_INT)));
-		return array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	/**
@@ -141,7 +141,7 @@ class ItemLabelMapper extends QBMapper {
 			->from($items, 'i')
 			->innerJoin('i', $lists, 'l', $lookup->expr()->eq('i.list_id', 'l.id'))
 			->where($lookup->expr()->eq('l.house_id', $lookup->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
-		$itemIds = array_map('intval', $lookup->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		$itemIds = IntColumn::read($lookup->executeQuery());
 		if ($itemIds === []) {
 			return;
 		}

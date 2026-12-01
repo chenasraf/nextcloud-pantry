@@ -76,9 +76,7 @@ class StoreCategoryOrderMapper extends QBMapper {
 		$lookup->select('id')
 			->from(Application::tableName('stores'))
 			->where($lookup->expr()->eq('house_id', $lookup->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
-		$result = $lookup->executeQuery();
-		$storeIds = array_map('intval', $result->fetchAll(\PDO::FETCH_COLUMN));
-		$result->closeCursor();
+		$storeIds = IntColumn::read($lookup->executeQuery());
 		if ($storeIds === []) {
 			return;
 		}

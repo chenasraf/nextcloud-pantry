@@ -31,7 +31,7 @@ class ListRoleMapper extends QBMapper {
 		$qb->select('role_id')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('list_id', $qb->createNamedParameter($listId, IQueryBuilder::PARAM_INT)));
-		return array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	/**

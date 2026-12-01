@@ -89,7 +89,7 @@ class FieldOptionMapper extends QBMapper {
 		$lookup->select('id')
 			->from($defs)
 			->where($lookup->expr()->eq($column, $lookup->createNamedParameter($value, IQueryBuilder::PARAM_INT)));
-		$fieldIds = array_map('intval', $lookup->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		$fieldIds = IntColumn::read($lookup->executeQuery());
 		if ($fieldIds === []) {
 			return;
 		}

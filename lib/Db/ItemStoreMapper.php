@@ -28,7 +28,7 @@ class ItemStoreMapper extends QBMapper {
 		$qb->select('store_id')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('item_id', $qb->createNamedParameter($itemId, IQueryBuilder::PARAM_INT)));
-		return array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	/**
@@ -99,7 +99,7 @@ class ItemStoreMapper extends QBMapper {
 			->from($items, 'i')
 			->innerJoin('i', $lists, 'l', $lookup->expr()->eq('i.list_id', 'l.id'))
 			->where($lookup->expr()->eq('l.house_id', $lookup->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
-		$itemIds = array_map('intval', $lookup->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		$itemIds = IntColumn::read($lookup->executeQuery());
 		if ($itemIds === []) {
 			return;
 		}

@@ -29,7 +29,7 @@ class ShoppingSessionSkipMapper extends QBMapper {
 		$qb->select('item_id')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('session_id', $qb->createNamedParameter($sessionId, IQueryBuilder::PARAM_INT)));
-		return array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	public function findBySessionAndItem(int $sessionId, int $itemId): ?ShoppingSessionSkip {

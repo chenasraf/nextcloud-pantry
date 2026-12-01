@@ -146,10 +146,7 @@ class CategoryMapper extends QBMapper {
 		$qb->select('id')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('list_id', $qb->createNamedParameter($listId, IQueryBuilder::PARAM_INT)));
-		$result = $qb->executeQuery();
-		$ids = array_values(array_map('intval', $result->fetchAll(\PDO::FETCH_COLUMN)));
-		$result->closeCursor();
-		return $ids;
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	/**

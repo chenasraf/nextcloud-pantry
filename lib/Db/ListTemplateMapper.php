@@ -91,7 +91,7 @@ class ListTemplateMapper extends QBMapper {
 			->from($this->getTableName())
 			->where($qb->expr()->eq($whereColumn, $qb->createNamedParameter($value, IQueryBuilder::PARAM_INT)))
 			->orderBy('id', 'ASC');
-		return array_values(array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN)));
+		return IntColumn::read($qb->executeQuery());
 	}
 
 	private function deleteWhere(string $column, int $value): void {

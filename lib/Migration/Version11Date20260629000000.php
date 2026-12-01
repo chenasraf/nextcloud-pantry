@@ -9,6 +9,7 @@ namespace OCA\Pantry\Migration;
 
 use Closure;
 use OCA\Pantry\AppInfo\Application;
+use OCA\Pantry\Db\IntColumn;
 use OCP\DB\ISchemaWrapper;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\DB\Types;
@@ -127,7 +128,7 @@ class Version11Date20260629000000 extends SimpleMigrationStep {
 
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('id')->from($housesTable);
-		$houseIds = array_map('intval', $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+		$houseIds = IntColumn::read($qb->executeQuery());
 
 		foreach ($houseIds as $houseId) {
 			$adminId = $this->insertRole($rolesTable, $houseId, 'Admin', 'admin');
