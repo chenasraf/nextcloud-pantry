@@ -126,7 +126,7 @@ OC.L10N.register(
     "Empty trash?" : "Празнење на корпата?",
     "Clear selection" : "Исчисти ги селектираните",
     "Apply" : "Примени",
-    "Completed" : "Завршено",
+    "Completed" : "Комплетирано",
     "Trash emptied" : "Корпата е испразнета",
     "General" : "Општо",
     "Automation" : "Автоматизација",
