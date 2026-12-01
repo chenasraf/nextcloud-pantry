@@ -59,6 +59,7 @@ class ChecklistServiceTest extends TestCase {
 	/** @var \OCA\Pantry\Service\ItemMemoryService&MockObject */
 	private \OCA\Pantry\Service\ItemMemoryService $memory;
 	private ChecklistService $svc;
+	private House $house;
 
 	protected function setUp(): void {
 		$this->listMapper = $this->createMock(ChecklistMapper::class);
@@ -76,10 +77,10 @@ class ChecklistServiceTest extends TestCase {
 		$this->stockLinks = $this->createMock(\OCA\Pantry\Service\StockLinkService::class);
 		// Houses reopen recurring items at 08:00 (the default) by which
 		// computeNextDueAt snaps the time of day of every non-sub-daily occurrence.
-		$house = new House();
-		$house->setRecurrenceTime(House::DEFAULT_RECURRENCE_TIME);
+		$this->house = new House();
+		$this->house->setRecurrenceTime(House::DEFAULT_RECURRENCE_TIME);
 		$houseMapper = $this->createMock(HouseMapper::class);
-		$houseMapper->method('findById')->willReturn($house);
+		$houseMapper->method('findById')->willReturn($this->house);
 		$this->db = $this->createMock(\OCP\IDBConnection::class);
 		$this->svc = new ChecklistService(
 			$this->listMapper,
@@ -340,6 +341,25 @@ class ChecklistServiceTest extends TestCase {
 		$this->assertCount(1, $reopened);
 		$this->assertFalse($reopened[0]->getDone());
 		$this->assertSame(strtotime('2026-04-09 13:00:00 UTC'), $reopened[0]->getNextDueAt());
+	}
+
+	public function testReopenTimeIsReadInTheHouseTimezone(): void {
+		// 06:00 in Toronto (UTC-4 in April) is 10:00 UTC.
+		$this->house->setRecurrenceTime(360);
+		$this->house->setTimezone('America/Toronto');
+		$item = $this->makeItem([
+			'rrule' => 'FREQ=DAILY',
+			'repeatFromCompletion' => false,
+			'createdAt' => strtotime('2026-04-06 13:00:00 UTC'),
+			'done' => true,
+			'nextDueAt' => strtotime('2026-04-08 13:00:00 UTC'),
+		]);
+		$this->listMapper->method('findById')->willReturn(new Checklist());
+		$this->itemMapper->method('findDueRecurring')->willReturn([$item]);
+		$this->itemMapper->method('update')->willReturn($item);
+
+		$this->assertCount(0, $this->svc->reopenDueItems(strtotime('2026-04-08 09:59:00 UTC')));
+		$this->assertCount(1, $this->svc->reopenDueItems(strtotime('2026-04-08 10:00:00 UTC')));
 	}
 
 	public function testToggleItemCheckingOffClearsEverything(): void {

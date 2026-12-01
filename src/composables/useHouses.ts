@@ -48,6 +48,7 @@ async function update(
     trashRetentionDays?: number
     recurrenceTime?: number
     fieldReminderTime?: number
+    timezone?: string
   },
 ): Promise<House> {
   const updated = await api.updateHouse(id, patch)

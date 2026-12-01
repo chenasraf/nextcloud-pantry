@@ -17,6 +17,7 @@ use OCA\Pantry\ResponseDefinitions;
 use OCA\Pantry\Service\ChecklistService;
 use OCA\Pantry\Service\HouseAuthService;
 use OCA\Pantry\Service\HouseService;
+use OCA\Pantry\Service\HouseTimeZone;
 use OCA\Pantry\Service\PermissionService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
@@ -145,8 +146,9 @@ final class HouseController extends OCSController {
 	 * @param string|null $name New name.
 	 * @param string|null $description New description.
 	 * @param int<0, 3650>|null $trashRetentionDays Days an item stays in the trash before being permanently deleted by the cleanup job. Set to 0 to disable auto-purge.
-	 * @param int<0, 1439>|null $recurrenceTime Time of day (minutes since midnight, server timezone) at which recurring items reopen.
-	 * @param int<0, 1439>|null $fieldReminderTime Time of day (minutes since midnight, server timezone) at which date custom-field reminders are sent.
+	 * @param int<0, 1439>|null $recurrenceTime Time of day (minutes since midnight, house timezone) at which recurring items reopen.
+	 * @param int<0, 1439>|null $fieldReminderTime Time of day (minutes since midnight, house timezone) at which date custom-field reminders are sent.
+	 * @param string|null $timezone IANA timezone name (e.g. "America/Toronto") the house's days and times of day are counted in.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryHouse, array{}>
 	 *
@@ -155,8 +157,8 @@ final class HouseController extends OCSController {
 	#[ApiRoute(verb: 'PATCH', url: '/api/houses/{houseId}')]
 	#[NoAdminRequired]
 	#[Permission(admin: true)]
-	public function update(int $houseId, ?string $name = null, ?string $description = null, ?int $trashRetentionDays = null, ?int $recurrenceTime = null, ?int $fieldReminderTime = null): DataResponse {
-		return $this->runAction(function () use ($houseId, $name, $description, $trashRetentionDays, $recurrenceTime, $fieldReminderTime): DataResponse {
+	public function update(int $houseId, ?string $name = null, ?string $description = null, ?int $trashRetentionDays = null, ?int $recurrenceTime = null, ?int $fieldReminderTime = null, ?string $timezone = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $name, $description, $trashRetentionDays, $recurrenceTime, $fieldReminderTime, $timezone): DataResponse {
 			$uid = $this->requireUid();
 			$member = $this->auth->requireAdmin($houseId, $uid);
 			$patch = [];
@@ -174,6 +176,9 @@ final class HouseController extends OCSController {
 			}
 			if ($fieldReminderTime !== null) {
 				$patch['fieldReminderTime'] = $fieldReminderTime;
+			}
+			if ($timezone !== null) {
+				$patch['timezone'] = $timezone;
 			}
 			$house = $this->houseService->update($houseId, $patch);
 			return new DataResponse($this->serializeHouseWithRole($house, $member->getRole(), $uid));
@@ -400,6 +405,7 @@ final class HouseController extends OCSController {
 			'trashRetentionDays' => $house->getTrashRetentionDays(),
 			'recurrenceTime' => $house->getRecurrenceTime(),
 			'fieldReminderTime' => $house->getFieldReminderTime(),
+			'timezone' => HouseTimeZone::of($house)->getName(),
 			'role' => $role,
 			'isAdmin' => $this->permissions->isAdmin($houseId, $uid),
 			'permissions' => $this->permissions->effectiveCapabilities($houseId, $uid),

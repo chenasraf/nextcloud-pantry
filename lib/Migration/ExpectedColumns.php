@@ -169,6 +169,10 @@ final class ExpectedColumns {
 
 			// task_links — read on every item write while a list syncs to Tasks.
 			self::col('task_links', 'unlinked_at', Types::BIGINT, ['notnull' => false, 'length' => 20]),
+
+			// houses — timezone (Version59). Houses hydrate with SELECT *, and
+			// every reopen and reminder run reads it.
+			self::col('houses', 'timezone', Types::STRING, ['notnull' => false, 'length' => 64, 'default' => null]),
 		];
 	}
 

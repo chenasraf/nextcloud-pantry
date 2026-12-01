@@ -24,6 +24,7 @@ export async function updateHouse(
     trashRetentionDays?: number
     recurrenceTime?: number
     fieldReminderTime?: number
+    timezone?: string
   },
 ): Promise<House> {
   const resp = await ocs.patch<House>(`/houses/${houseId}`, patch)

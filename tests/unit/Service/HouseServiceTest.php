@@ -68,7 +68,23 @@ class HouseServiceTest extends TestCase {
 			$this->listTemplateMapper,
 			$this->memory = $this->createMock(\OCA\Pantry\Service\ItemMemoryService::class),
 			$this->createMock(\OCP\EventDispatcher\IEventDispatcher::class),
+			new \OCA\Pantry\Service\HouseTimeZone($this->createMock(\OCP\IConfig::class)),
 		);
+	}
+
+	public function testUpdateAcceptsAnIanaTimezone(): void {
+		$house = $this->makeHouse();
+		$this->houseMapper->method('findById')->willReturn($house);
+
+		$updated = $this->svc->update(1, ['timezone' => 'America/Toronto']);
+		$this->assertSame('America/Toronto', $updated->getTimezone());
+	}
+
+	public function testUpdateRejectsAnUnknownTimezone(): void {
+		$this->houseMapper->method('findById')->willReturn($this->makeHouse());
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->svc->update(1, ['timezone' => '+02:00']);
 	}
 
 	public function testDeleteClearsTemplateAttachments(): void {

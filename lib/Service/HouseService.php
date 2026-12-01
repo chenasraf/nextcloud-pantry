@@ -60,6 +60,7 @@ class HouseService {
 		private \OCA\Pantry\Db\ListTemplateMapper $listTemplateMapper,
 		private ItemMemoryService $memory,
 		private IEventDispatcher $dispatcher,
+		private HouseTimeZone $timeZones,
 	) {
 	}
 
@@ -92,6 +93,7 @@ class HouseService {
 			$house->setName($name);
 			$house->setDescription($description !== null && $description !== '' ? $description : null);
 			$house->setOwnerUid($uid);
+			$house->setTimezone($this->timeZones->defaultFor($uid));
 			$house->setCreatedAt($now);
 			$house->setUpdatedAt($now);
 			$house = $this->houseMapper->insert($house);
@@ -135,6 +137,13 @@ class HouseService {
 		}
 		if (array_key_exists('fieldReminderTime', $patch)) {
 			$house->setFieldReminderTime($this->normalizeFieldReminderTime($patch['fieldReminderTime']));
+		}
+		if (array_key_exists('timezone', $patch)) {
+			$timezone = $patch['timezone'];
+			if (!is_string($timezone) || !HouseTimeZone::isValid($timezone)) {
+				throw new \InvalidArgumentException('timezone must be an IANA timezone name');
+			}
+			$house->setTimezone($timezone);
 		}
 		$house->setUpdatedAt(time());
 		$this->houseMapper->update($house);

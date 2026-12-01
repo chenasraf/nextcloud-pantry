@@ -31,8 +31,8 @@ class CustomFieldReminderService {
 	public const OBJECT_TYPE = 'cf_reminder';
 	public const SUBJECT = 'field_reminder';
 
-	/** @var array<int, int> Memoized field-reminder send time (minutes) per house. */
-	private array $reminderMinutesByHouse = [];
+	/** @var array<int, House|null> Houses by id, memoized per request. */
+	private array $housesById = [];
 
 	public function __construct(
 		private FieldValueMapper $valueMapper,
@@ -63,8 +63,11 @@ class CustomFieldReminderService {
 			// The window opens on the lead-day; within that day the reminder waits
 			// for the house's configured send time. No upper bound, so an overdue
 			// value still fires once.
-			$windowStart = $due['valueDate'] - $effective['lead'] * 86400;
-			if ($now < $windowStart + $this->reminderMinutesForHouse($due['houseId']) * 60) {
+			$house = $this->house($due['houseId']);
+			$leadDay = HouseTimeZone::dayOfDateValue($due['valueDate'], HouseTimeZone::of($house))
+				->modify(sprintf('-%d days', $effective['lead']));
+			$minutes = $house?->getFieldReminderTime() ?? House::DEFAULT_FIELD_REMINDER_TIME;
+			if ($now < HouseTimeZone::atMinutes($leadDay, $minutes)->getTimestamp()) {
 				continue;
 			}
 
@@ -202,19 +205,15 @@ class CustomFieldReminderService {
 		$this->notificationManager->notify($notification);
 	}
 
-	/**
-	 * The house's date-reminder send time (minutes since midnight), memoized,
-	 * falling back to the default when the house cannot be resolved.
-	 */
-	private function reminderMinutesForHouse(int $houseId): int {
-		if (!array_key_exists($houseId, $this->reminderMinutesByHouse)) {
+	private function house(int $houseId): ?House {
+		if (!array_key_exists($houseId, $this->housesById)) {
 			try {
-				$this->reminderMinutesByHouse[$houseId] = $this->houseMapper->findById($houseId)->getFieldReminderTime();
+				$this->housesById[$houseId] = $this->houseMapper->findById($houseId);
 			} catch (\Throwable) {
-				$this->reminderMinutesByHouse[$houseId] = House::DEFAULT_FIELD_REMINDER_TIME;
+				$this->housesById[$houseId] = null;
 			}
 		}
-		return $this->reminderMinutesByHouse[$houseId];
+		return $this->housesById[$houseId];
 	}
 
 	/**

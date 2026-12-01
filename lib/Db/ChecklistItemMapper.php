@@ -528,7 +528,7 @@ class ChecklistItemMapper extends QBMapper {
 	/**
 	 * Find done recurring items whose occurrence day is today or earlier.
 	 *
-	 * $threshold is midnight (server timezone) of the day after "now", so the
+	 * $threshold bounds the start of tomorrow in every house timezone, so the
 	 * comparison is exclusive: any item due on the current day (at any time) or
 	 * overdue is returned. The caller applies the per-house reopen-time gate.
 	 *

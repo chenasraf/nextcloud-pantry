@@ -35,6 +35,7 @@ class CustomFieldReminderServiceTest extends TestCase {
 	private CustomFieldReminderService $svc;
 	/** Minutes-since-midnight send time the mocked house returns. */
 	private int $houseReminderMinutes = 0;
+	private ?string $houseTimezone = null;
 
 	protected function setUp(): void {
 		$this->valueMapper = $this->createMock(FieldValueMapper::class);
@@ -64,6 +65,7 @@ class CustomFieldReminderServiceTest extends TestCase {
 	private function house(int $fieldReminderTime): House {
 		$h = new House();
 		$h->setFieldReminderTime($fieldReminderTime);
+		$h->setTimezone($this->houseTimezone);
 		return $h;
 	}
 
@@ -94,7 +96,7 @@ class CustomFieldReminderServiceTest extends TestCase {
 		return array_merge([
 			'itemId' => 7,
 			'fieldId' => 3,
-			'valueDate' => 1_700_000_000,
+			'valueDate' => 1_699_920_000,
 			'listId' => 5,
 			'houseId' => 1,
 			'itemName' => 'Oat milk',
@@ -126,9 +128,9 @@ class CustomFieldReminderServiceTest extends TestCase {
 		$this->notifManager->expects($this->once())->method('notify');
 		$this->valueMapper->expects($this->once())
 			->method('stampNotified')
-			->with(7, 3, 1_700_000_000);
+			->with(7, 3, 1_699_920_000);
 
-		$this->assertSame(1, $this->svc->sendDueReminders(1_700_000_000));
+		$this->assertSame(1, $this->svc->sendDueReminders(1_699_920_000));
 	}
 
 	public function testStampsEvenWhenNoRecipients(): void {
@@ -140,7 +142,7 @@ class CustomFieldReminderServiceTest extends TestCase {
 		// Still stamped once so an empty audience does not re-fire every run.
 		$this->valueMapper->expects($this->once())->method('stampNotified');
 
-		$this->assertSame(1, $this->svc->sendDueReminders(1_700_000_000));
+		$this->assertSame(1, $this->svc->sendDueReminders(1_699_920_000));
 	}
 
 	public function testNothingDueSendsNothing(): void {
@@ -148,12 +150,12 @@ class CustomFieldReminderServiceTest extends TestCase {
 		$this->notifManager->expects($this->never())->method('notify');
 		$this->valueMapper->expects($this->never())->method('stampNotified');
 
-		$this->assertSame(0, $this->svc->sendDueReminders(1_700_000_000));
+		$this->assertSame(0, $this->svc->sendDueReminders(1_699_920_000));
 	}
 
 	public function testCandidateNotYetInWindowIsSkipped(): void {
 		// value_date is a full day past `now`, lead 0 → the window has not opened.
-		$now = 1_700_000_000;
+		$now = 1_699_920_000;
 		$this->valueMapper->method('findReminderCandidates')->willReturn([
 			$this->due(['valueDate' => $now + 86400, 'leadDays' => 0]),
 		]);
@@ -167,7 +169,7 @@ class CustomFieldReminderServiceTest extends TestCase {
 		// Window is open (value due today, midnight) but the house sends at 08:00
 		// and it is not yet 08:00 → held.
 		$this->houseReminderMinutes = 480;
-		$midnight = 1_700_000_000;
+		$midnight = 1_699_920_000;
 		$this->valueMapper->method('findReminderCandidates')->willReturn([
 			$this->due(['valueDate' => $midnight, 'leadDays' => 0]),
 		]);
@@ -179,7 +181,7 @@ class CustomFieldReminderServiceTest extends TestCase {
 
 	public function testFiresAtHouseSendTime(): void {
 		$this->houseReminderMinutes = 480;
-		$midnight = 1_700_000_000;
+		$midnight = 1_699_920_000;
 		$this->valueMapper->method('findReminderCandidates')->willReturn([
 			$this->due(['valueDate' => $midnight, 'leadDays' => 0]),
 		]);
@@ -188,6 +190,21 @@ class CustomFieldReminderServiceTest extends TestCase {
 		$this->valueMapper->expects($this->once())->method('stampNotified');
 
 		$this->assertSame(1, $this->svc->sendDueReminders($midnight + 480 * 60));
+	}
+
+	public function testSendTimeIsReadInTheHouseTimezone(): void {
+		// 08:00 in Toronto (UTC-5 in November) is 13:00 UTC.
+		$this->houseReminderMinutes = 480;
+		$this->houseTimezone = 'America/Toronto';
+		$midnight = 1_699_920_000;
+		$this->valueMapper->method('findReminderCandidates')->willReturn([
+			$this->due(['valueDate' => $midnight, 'leadDays' => 0]),
+		]);
+		$this->memberMapper->method('findByHouse')->willReturn([]);
+		$this->notifManager->method('createNotification')->willReturnCallback(fn () => $this->notification());
+
+		$this->assertSame(0, $this->svc->sendDueReminders($midnight + 12 * 3600 + 59 * 60));
+		$this->assertSame(1, $this->svc->sendDueReminders($midnight + 13 * 3600));
 	}
 
 	public function testItemOverrideOffSuppressesFieldDefault(): void {
@@ -203,12 +220,12 @@ class CustomFieldReminderServiceTest extends TestCase {
 		$this->notifManager->expects($this->never())->method('notify');
 		$this->valueMapper->expects($this->never())->method('stampNotified');
 
-		$this->assertSame(0, $this->svc->sendDueReminders(1_700_000_000));
+		$this->assertSame(0, $this->svc->sendDueReminders(1_699_920_000));
 	}
 
 	public function testItemOverrideLeadWidensWindow(): void {
 		// Field lead 0 would not be due yet, but the item's 7-day lead opens it.
-		$now = 1_700_000_000;
+		$now = 1_699_920_000;
 		$this->valueMapper->method('findReminderCandidates')->willReturn([
 			$this->due([
 				'valueDate' => $now + 3 * 86400,

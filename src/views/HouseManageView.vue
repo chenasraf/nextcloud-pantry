@@ -36,6 +36,13 @@
         <h3 class="pantry-card__title">{{ strings.automationSection }}</h3>
         <div class="pantry-form pantry-form--wide">
           <div class="pantry-field">
+            <label class="pantry-field__label" :for="`vs-${timezonePickerId}__combobox`">
+              {{ strings.timezoneLabel }}
+            </label>
+            <NcTimezonePicker v-model="timezone" :uid="timezonePickerId" />
+            <p class="pantry-hint pantry-hint--small">{{ strings.timezoneHint }}</p>
+          </div>
+          <div class="pantry-field">
             <NcDateTimePickerNative
               v-model="recurrenceTimeValue"
               type="time"
@@ -152,6 +159,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcDateTimePickerNative from '@nextcloud/vue/components/NcDateTimePickerNative'
+import NcTimezonePicker from '@nextcloud/vue/components/NcTimezonePicker'
 import BellRingIcon from '@icons/BellRing.vue'
 import AccountMultipleIcon from '@icons/AccountMultiple.vue'
 import ShieldAccountIcon from '@icons/ShieldAccount.vue'
@@ -193,6 +201,8 @@ const trashRetentionInput = ref<string>('30')
 // irrelevant. null means the field was cleared.
 const recurrenceTimeValue = ref<Date | null>(null)
 const fieldReminderTimeValue = ref<Date | null>(null)
+const timezone = ref('UTC')
+const timezonePickerId = 'pantry-house-timezone'
 const saving = ref(false)
 const saved = ref(false)
 
@@ -221,6 +231,7 @@ function syncFromHouse() {
     trashRetentionInput.value = String(house.value.trashRetentionDays ?? 30)
     recurrenceTimeValue.value = minutesToDate(house.value.recurrenceTime ?? 480)
     fieldReminderTimeValue.value = minutesToDate(house.value.fieldReminderTime ?? 480)
+    timezone.value = house.value.timezone ?? 'UTC'
   }
 }
 
@@ -254,7 +265,7 @@ const recurrenceTimeSummary = computed(() => {
   // TRANSLATORS: The placeholder is a time of day, e.g. "08:00".
   return t(
     'pantry',
-    'Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes.',
+    'Recurring items become due again around {time}, in the house timezone. A background job checks every 15 minutes.',
     { time: minutesToHHMM(recurrenceTimeParsed.value) },
   )
 })
@@ -268,7 +279,7 @@ const fieldReminderTimeSummary = computed(() => {
   // TRANSLATORS: The placeholder is a time of day, e.g. "08:00".
   return t(
     'pantry',
-    'Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes.',
+    'Date custom-field reminders are sent around {time}, in the house timezone. A background job checks every 15 minutes.',
     { time: minutesToHHMM(fieldReminderTimeParsed.value) },
   )
 })
@@ -290,7 +301,8 @@ const configDirty = computed(() => {
     (trashRetentionParsed.value !== null && trashRetentionParsed.value !== h.trashRetentionDays) ||
     (recurrenceTimeParsed.value !== null && recurrenceTimeParsed.value !== h.recurrenceTime) ||
     (fieldReminderTimeParsed.value !== null &&
-      fieldReminderTimeParsed.value !== h.fieldReminderTime)
+      fieldReminderTimeParsed.value !== h.fieldReminderTime) ||
+    timezone.value !== h.timezone
   )
 })
 
@@ -306,6 +318,7 @@ async function saveAll() {
       trashRetentionDays: trashRetentionParsed.value!,
       recurrenceTime: recurrenceTimeParsed.value!,
       fieldReminderTime: fieldReminderTimeParsed.value!,
+      timezone: timezone.value,
     })
     await refresh()
     flashSaved()
@@ -383,6 +396,11 @@ const strings = {
     'Auto-delete disabled. Items stay in the trash until removed manually.',
   ),
   trashRetentionInvalid: t('pantry', 'Enter a whole number between 0 and 3650.'),
+  timezoneLabel: t('pantry', 'Timezone:'),
+  timezoneHint: t(
+    'pantry',
+    'The reopen and reminder times below, and when each day starts, follow this timezone.',
+  ),
   recurrenceTimeLabel: t('pantry', 'Recurring items reopen time:'),
   recurrenceTimeInvalid: t('pantry', 'Enter a valid time.'),
   fieldReminderTimeLabel: t('pantry', 'Custom field reminder time:'),

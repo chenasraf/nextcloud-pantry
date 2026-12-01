@@ -6,10 +6,12 @@ export interface House {
   createdAt: number
   updatedAt: number
   trashRetentionDays: number
-  /** Time of day (minutes since midnight, server timezone) at which recurring items reopen. */
+  /** Time of day (minutes since midnight, house timezone) at which recurring items reopen. */
   recurrenceTime: number
-  /** Time of day (minutes since midnight, server timezone) at which date custom-field reminders are sent. */
+  /** Time of day (minutes since midnight, house timezone) at which date custom-field reminders are sent. */
   fieldReminderTime: number
+  /** IANA timezone name the house counts its days and times of day in. */
+  timezone: string
   role: HouseRole
   /** Whether the current user holds an admin role in this house. */
   isAdmin: boolean

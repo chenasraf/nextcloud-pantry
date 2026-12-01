@@ -1318,7 +1318,7 @@ class ChecklistService {
 			$after = (new \DateTimeImmutable())->setTimestamp($now);
 			return $this->recurrence->nextOccurrenceAfter($rrule, $anchor, $after);
 		}
-		$endOfToday = $this->startOfDay($now)->modify('+1 day')->modify('-1 second');
+		$endOfToday = $this->startOfDay($now, $this->zoneForItem($item))->modify('+1 day')->modify('-1 second');
 		return $this->recurrence->nextOccurrenceAfter($rrule, $anchor, $endOfToday);
 	}
 
@@ -1339,15 +1339,14 @@ class ChecklistService {
 		if ($this->recurrence->isSubDaily($rrule)) {
 			return $nextDue <= $now;
 		}
-		$startOfToday = $this->startOfDay($now);
+		$startOfToday = $this->startOfDay($now, $this->zoneForItem($item));
 		$startOfTomorrow = $startOfToday->modify('+1 day')->getTimestamp();
 		if ($nextDue >= $startOfTomorrow) {
 			// The occurrence day has not arrived yet.
 			return false;
 		}
 		$minutes = $this->reopenTimeMinutes($item);
-		$reopenMoment = $startOfToday->setTime(intdiv($minutes, 60), $minutes % 60, 0)->getTimestamp();
-		return $now >= $reopenMoment;
+		return $now >= HouseTimeZone::atMinutes($startOfToday, $minutes)->getTimestamp();
 	}
 
 	/**
@@ -1359,11 +1358,21 @@ class ChecklistService {
 		return $house !== null ? $house->getRecurrenceTime() : House::DEFAULT_RECURRENCE_TIME;
 	}
 
+	private function zoneForItem(ChecklistItem $item): \DateTimeZone {
+		return HouseTimeZone::of($this->houseForItem($item));
+	}
+
+	private function startOfDay(int $timestamp, \DateTimeZone $zone): \DateTimeImmutable {
+		return HouseTimeZone::startOfDay($timestamp, $zone);
+	}
+
 	/**
-	 * Midnight (server timezone) of the day containing $timestamp.
+	 * Tomorrow starts within 25 hours (a daylight-saving day included) in every
+	 * timezone, so this bound covers each house's today; isDueToReopen() then
+	 * checks the item's own house day.
 	 */
-	private function startOfDay(int $timestamp): \DateTimeImmutable {
-		return (new \DateTimeImmutable())->setTimestamp($timestamp)->setTime(0, 0, 0);
+	private function candidateThreshold(int $now): int {
+		return $now + 25 * 3600;
 	}
 
 	/**
@@ -1399,7 +1408,7 @@ class ChecklistService {
 	 */
 	public function reopenDueItems(?int $now = null): array {
 		$now ??= time();
-		$candidates = $this->itemMapper->findDueRecurring($this->startOfDay($now)->modify('+1 day')->getTimestamp());
+		$candidates = $this->itemMapper->findDueRecurring($this->candidateThreshold($now));
 		$reopened = [];
 		foreach ($candidates as $item) {
 			if (!$this->isDueToReopen($item, $now)) {
@@ -1440,7 +1449,7 @@ class ChecklistService {
 	 */
 	public function advanceDueReminders(?int $now = null): array {
 		$now ??= time();
-		$candidates = $this->itemMapper->findDueFixedScheduleUndone($this->startOfDay($now)->modify('+1 day')->getTimestamp());
+		$candidates = $this->itemMapper->findDueFixedScheduleUndone($this->candidateThreshold($now));
 		$advanced = [];
 		foreach ($candidates as $item) {
 			if (!$this->isDueToReopen($item, $now)) {

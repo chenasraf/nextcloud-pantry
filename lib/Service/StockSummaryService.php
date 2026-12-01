@@ -47,13 +47,20 @@ class StockSummaryService {
 	 * @return int How many summaries it sent.
 	 */
 	public function run(int $now): int {
-		$today = (new \DateTimeImmutable())->setTimestamp($now)->setTime(0, 0, 0);
-		$recurrenceTimes = [];
+		/** @var array<int, ?House> $houses */
+		$houses = [];
 		$sent = 0;
-		foreach ($this->listMapper->findInventoriesToSummarize($today->getTimestamp()) as $inventory) {
+		// No house's day starts after now, so this fetches every candidate;
+		// each house's own day is checked below.
+		foreach ($this->listMapper->findInventoriesToSummarize($now + 1) as $inventory) {
 			$houseId = $inventory->getHouseId();
-			$minutes = $recurrenceTimes[$houseId] ??= $this->recurrenceTime($houseId);
-			if ($now < $today->setTime(intdiv($minutes, 60), $minutes % 60)->getTimestamp()) {
+			$house = array_key_exists($houseId, $houses) ? $houses[$houseId] : ($houses[$houseId] = $this->house($houseId));
+			$today = HouseTimeZone::startOfDay($now, HouseTimeZone::of($house));
+			if ($inventory->getSummarizedOn() !== null && $inventory->getSummarizedOn() >= $today->getTimestamp()) {
+				continue;
+			}
+			$minutes = $house?->getRecurrenceTime() ?? House::DEFAULT_RECURRENCE_TIME;
+			if ($now < HouseTimeZone::atMinutes($today, $minutes)->getTimestamp()) {
 				continue;
 			}
 			try {
@@ -116,11 +123,11 @@ class StockSummaryService {
 		return true;
 	}
 
-	private function recurrenceTime(int $houseId): int {
+	private function house(int $houseId): ?House {
 		try {
-			return $this->houses->get($houseId)->getRecurrenceTime();
+			return $this->houses->get($houseId);
 		} catch (\Throwable) {
-			return House::DEFAULT_RECURRENCE_TIME;
+			return null;
 		}
 	}
 }

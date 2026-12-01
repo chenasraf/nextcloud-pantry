@@ -60,8 +60,8 @@ class RestockSyncService {
 
 	/** @var array<int, Checklist|null> Lists by id, trashed ones included, memoized per request. */
 	private array $lists = [];
-	/** @var array<int, int> Each house's recurrence time, in minutes after midnight. */
-	private array $recurrenceTimes = [];
+	/** @var array<int, House|null> Houses by id, memoized per request. */
+	private array $housesById = [];
 	/**
 	 * The day the daily job judges expiry on, while it runs. Everything the job
 	 * syncs judges by the same day, so the row it adds asks for what the job's
@@ -157,8 +157,6 @@ class RestockSyncService {
 	 * @return int How many items it synced.
 	 */
 	public function syncExpiry(int $now): int {
-		$today = (new \DateTimeImmutable())->setTimestamp($now)->setTime(0, 0, 0);
-		$this->judgeDay = $today->getTimestamp();
 		$synced = 0;
 		try {
 			foreach ($this->itemMapper->findExpiryTracked() as $item) {
@@ -166,10 +164,13 @@ class RestockSyncService {
 				if ($inventory === null || !$this->inPlay($item, $inventory)) {
 					continue;
 				}
-				$minutes = $this->recurrenceTime($inventory->getHouseId());
-				if ($now < $today->setTime(intdiv($minutes, 60), $minutes % 60)->getTimestamp()) {
+				$house = $this->house($inventory->getHouseId());
+				$today = HouseTimeZone::startOfDay($now, HouseTimeZone::of($house));
+				$minutes = $house?->getRecurrenceTime() ?? House::DEFAULT_RECURRENCE_TIME;
+				if ($now < HouseTimeZone::atMinutes($today, $minutes)->getTimestamp()) {
 					continue;
 				}
+				$this->judgeDay = $today->getTimestamp();
 				$after = $this->snapshotOf($item);
 				$previous = self::syncedExpiry($item);
 				if ($previous === $after['expiry']) {
@@ -455,15 +456,15 @@ class RestockSyncService {
 		$item->setExpirySyncedStatus($status);
 	}
 
-	private function recurrenceTime(int $houseId): int {
-		if (!array_key_exists($houseId, $this->recurrenceTimes)) {
+	private function house(int $houseId): ?House {
+		if (!array_key_exists($houseId, $this->housesById)) {
 			try {
-				$this->recurrenceTimes[$houseId] = $this->houses->get($houseId)->getRecurrenceTime();
+				$this->housesById[$houseId] = $this->houses->get($houseId);
 			} catch (\Throwable) {
-				$this->recurrenceTimes[$houseId] = House::DEFAULT_RECURRENCE_TIME;
+				$this->housesById[$houseId] = null;
 			}
 		}
-		return $this->recurrenceTimes[$houseId];
+		return $this->housesById[$houseId];
 	}
 
 	private function inPlay(ChecklistItem $item, Checklist $inventory): bool {

@@ -547,6 +547,7 @@
                     "trashRetentionDays",
                     "recurrenceTime",
                     "fieldReminderTime",
+                    "timezone",
                     "role",
                     "isAdmin",
                     "permissions"
@@ -586,6 +587,9 @@
                         "type": "integer",
                         "format": "int64"
                     },
+                    "timezone": {
+                        "type": "string"
+                    },
                     "role": {
                         "type": "string"
                     },
@@ -612,6 +616,7 @@
                     "trashRetentionDays",
                     "recurrenceTime",
                     "fieldReminderTime",
+                    "timezone",
                     "role",
                     "isAdmin",
                     "permissions",
@@ -651,6 +656,9 @@
                     "fieldReminderTime": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "timezone": {
+                        "type": "string"
                     },
                     "role": {
                         "type": "string"
@@ -12754,7 +12762,7 @@
                                         "format": "int64",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Time of day (minutes since midnight, server timezone) at which recurring items reopen.",
+                                        "description": "Time of day (minutes since midnight, house timezone) at which recurring items reopen.",
                                         "minimum": 0,
                                         "maximum": 1439
                                     },
@@ -12763,9 +12771,15 @@
                                         "format": "int64",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Time of day (minutes since midnight, server timezone) at which date custom-field reminders are sent.",
+                                        "description": "Time of day (minutes since midnight, house timezone) at which date custom-field reminders are sent.",
                                         "minimum": 0,
                                         "maximum": 1439
+                                    },
+                                    "timezone": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "default": null,
+                                        "description": "IANA timezone name (e.g. \"America/Toronto\") the house's days and times of day are counted in."
                                     }
                                 }
                             }
