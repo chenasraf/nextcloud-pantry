@@ -13,12 +13,14 @@ use OCA\DAV\Events\CalendarObjectRestoredEvent as DavCalendarObjectRestoredEvent
 use OCA\DAV\Events\CalendarObjectUpdatedEvent as DavCalendarObjectUpdatedEvent;
 use OCA\Pantry\Capabilities;
 use OCA\Pantry\Config\ConfigLexicon;
+use OCA\Pantry\Event\HouseAccessChangedEvent;
 use OCA\Pantry\Event\ItemDeletedEvent;
 use OCA\Pantry\Event\ItemWrittenEvent;
 use OCA\Pantry\Listener\AddMissingColumnsListener;
 use OCA\Pantry\Listener\AddMissingIndicesListener;
 use OCA\Pantry\Listener\ItemTaskSyncListener;
 use OCA\Pantry\Listener\NoteFileSyncListener;
+use OCA\Pantry\Listener\TaskAccessListener;
 use OCA\Pantry\Listener\TaskChangeListener;
 use OCA\Pantry\Listener\TaskRemovedListener;
 use OCA\Pantry\Listener\TaskRestoredListener;
@@ -59,6 +61,7 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(NodeRenamedEvent::class, NoteFileSyncListener::class);
 		$context->registerEventListener(ItemWrittenEvent::class, ItemTaskSyncListener::class);
 		$context->registerEventListener(ItemDeletedEvent::class, ItemTaskSyncListener::class);
+		$context->registerEventListener(HouseAccessChangedEvent::class, TaskAccessListener::class);
 		// Servers with the OCP calendar events also fire the DAV app's older
 		// ones for every change; listening to both would apply each edit twice.
 		$ocpCalendarEvents = class_exists(CalendarObjectUpdatedEvent::class)

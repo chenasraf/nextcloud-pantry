@@ -24,6 +24,7 @@ use Sabre\VObject\Reader;
  */
 final class TaskVTodo {
 	public const PRODID = '-//Nextcloud//Pantry//EN';
+	private const MARKER = 'X-PANTRY-ITEM-ID';
 
 	/**
 	 * @param bool $dueHasTime Whether the item repeats more often than daily, so
@@ -130,6 +131,32 @@ final class TaskVTodo {
 	}
 
 	/**
+	 * The task without the properties that mark it as Pantry's, or null when
+	 * there's nothing to take off.
+	 */
+	public static function withoutMarker(string $ics): ?string {
+		try {
+			$calendar = Reader::read($ics);
+		} catch (ParseException) {
+			return null;
+		}
+		if (!$calendar instanceof VCalendar) {
+			return null;
+		}
+		$changed = false;
+		foreach ($calendar->select('VTODO') as $todo) {
+			if ($todo instanceof Component && self::prop($todo, self::MARKER) !== null) {
+				$todo->remove(self::MARKER);
+				$changed = true;
+			}
+		}
+		if (!$changed) {
+			return null;
+		}
+		return $calendar->serialize();
+	}
+
+	/**
 	 * @return list<Component>|null Null when the data isn't a calendar.
 	 */
 	private static function todos(string $ics): ?array {
@@ -232,7 +259,7 @@ final class TaskVTodo {
 		if ($fields['categories'] !== []) {
 			$todo->add('CATEGORIES', $fields['categories']);
 		}
-		$todo->add('X-PANTRY-ITEM-ID', (string)$itemId);
+		$todo->add(self::MARKER, (string)$itemId);
 		return $calendar->serialize();
 	}
 }

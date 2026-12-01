@@ -16,6 +16,7 @@ use OCA\Pantry\Db\TaskLink;
 use OCA\Pantry\Db\TaskLinkMapper;
 use OCA\Pantry\Db\TaskSync;
 use OCA\Pantry\Db\TaskSyncMapper;
+use OCA\Pantry\Service\PermissionService;
 use OCA\Pantry\Service\RecurrenceService;
 use OCA\Pantry\Service\Tasks\TaskCalendar;
 use OCA\Pantry\Service\Tasks\TaskSyncService;
@@ -31,6 +32,7 @@ class TaskSyncServiceTest extends TestCase {
 	private TaskCalendar&MockObject $calendar;
 	private ChecklistItemMapper&MockObject $items;
 	private CategoryMapper&MockObject $categories;
+	private PermissionService&MockObject $permissions;
 	private TaskSyncService $service;
 
 	/** @var list<array{0: int, 1: string, 2: string}> putTask calls: calendar id, object uri, ics. */
@@ -80,7 +82,8 @@ class TaskSyncServiceTest extends TestCase {
 		$recurrence = $this->createMock(RecurrenceService::class);
 		$recurrence->method('isSubDaily')->willReturn(false);
 
-		$this->service = new TaskSyncService($this->syncs, $this->links, $this->calendar, $this->items, $this->categories, $recurrence, $time);
+		$this->permissions = $this->createMock(PermissionService::class);
+		$this->service = new TaskSyncService($this->syncs, $this->links, $this->calendar, $this->items, $this->categories, $recurrence, $this->permissions, $time);
 	}
 
 	private function list(string $kind = Checklist::KIND_CHECKLIST): Checklist {
@@ -375,6 +378,48 @@ class TaskSyncServiceTest extends TestCase {
 		$this->service->itemWritten($item);
 
 		$this->assertSame([[50, 'pantry-11-9.ics']], $this->deletes);
+	}
+
+	public function testDisableKeepingTasksReleasesThemAndKeepsTheTaskList(): void {
+		$sync = $this->sync(owns: true);
+		$unlinked = $this->linkFor($this->item(12), $sync);
+		$unlinked->setUnlinkedAt(500);
+		$this->syncs->method('findForListAndUser')->willReturn($sync);
+		$this->links->method('findBySync')->willReturn([$this->linkFor($this->item(11), $sync), $unlinked]);
+		$this->links->expects($this->once())->method('deleteBySync')->with(9);
+		$this->calendar->expects($this->once())->method('releaseTask')->with(50, 'pantry-11-9.ics');
+		$this->calendar->expects($this->never())->method('deleteTaskListIfEmpty');
+
+		$this->service->disable(3, 'alice', true);
+
+		$this->assertSame([], $this->deletes);
+	}
+
+	public function testLosingAccessRemovesOnlyThatMembersSync(): void {
+		$kept = $this->sync();
+		$lost = $this->sync();
+		$lost->setId(10);
+		$lost->setUserId('bob');
+		$this->syncs->method('findByHouse')->with(1)->willReturn([$kept, $lost]);
+		$this->permissions->method('can')->willReturnCallback(static fn (int $house, string $uid): bool => $uid === 'alice');
+		$this->permissions->method('canAccessList')->willReturn(true);
+		$this->links->method('findBySync')->willReturnCallback(fn (int $syncId): array => $syncId === 10 ? [$this->linkFor($this->item(11), $lost)] : []);
+		$this->syncs->expects($this->once())->method('delete')->with($lost);
+
+		$this->service->dropLostAccess(1);
+
+		$this->assertSame([[50, 'pantry-11-10.ics']], $this->deletes);
+	}
+
+	public function testLosingAccessToTheListRemovesTheSync(): void {
+		$sync = $this->sync();
+		$this->syncs->method('findByHouse')->willReturn([$sync]);
+		$this->permissions->method('can')->willReturn(true);
+		$this->permissions->method('canAccessList')->with(1, 'alice', 3)->willReturn(false);
+		$this->links->method('findBySync')->willReturn([]);
+		$this->syncs->expects($this->once())->method('delete')->with($sync);
+
+		$this->service->dropLostAccess(1);
 	}
 
 	public function testDisableRemovesTasksAndTheTaskListPantryCreated(): void {

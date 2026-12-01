@@ -12,8 +12,10 @@ use OCA\Pantry\Db\NoteMapper;
 use OCA\Pantry\Db\PhotoMapper;
 use OCA\Pantry\Db\Share;
 use OCA\Pantry\Db\ShareMapper;
+use OCA\Pantry\Event\HouseAccessChangedEvent;
 use OCA\Pantry\Exception\ForbiddenException;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\EventDispatcher\IEventDispatcher;
 
 /**
  * Polymorphic per-user sharing. A share grants a specific house member view or
@@ -35,6 +37,7 @@ class ShareService {
 		private PhotoMapper $photoMapper,
 		private NoteMapper $noteMapper,
 		private HouseMemberMapper $memberMapper,
+		private IEventDispatcher $dispatcher,
 	) {
 	}
 
@@ -159,6 +162,9 @@ class ShareService {
 			}
 		}
 		$this->shareMapper->setSharesForEntity($houseId, $type, $entityId, $uid, $entries);
+		if ($type === Share::TYPE_CHECKLIST) {
+			$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($houseId));
+		}
 	}
 
 	/**

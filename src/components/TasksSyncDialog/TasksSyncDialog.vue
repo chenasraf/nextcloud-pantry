@@ -9,6 +9,26 @@
     <div v-if="loading" class="tasks-sync__loading">
       <NcLoadingIcon :size="32" />
     </div>
+    <form
+      v-else-if="turningOff"
+      :id="offFormId"
+      class="tasks-sync"
+      autocomplete="off"
+      @submit.prevent="turnOff"
+    >
+      <fieldset class="tasks-sync__scope">
+        <legend>{{ strings.offQuestion }}</legend>
+        <NcCheckboxRadioSwitch v-model="keepTasks" :value="false" :name="offName" type="radio">
+          {{ strings.removeTasks }}
+        </NcCheckboxRadioSwitch>
+        <NcCheckboxRadioSwitch v-model="keepTasks" :value="true" :name="offName" type="radio">
+          {{ strings.keepTasks }}
+        </NcCheckboxRadioSwitch>
+      </fieldset>
+      <p class="tasks-sync__hint">
+        {{ keepTasks ? strings.keepTasksHint : strings.removeTasksHint }}
+      </p>
+    </form>
     <form v-else :id="formId" class="tasks-sync" autocomplete="off" @submit.prevent="save">
       <p class="tasks-sync__hint">{{ strings.hint }}</p>
       <NcNoteCard v-if="current?.enabled && !current.taskList" type="warning">
@@ -38,13 +58,20 @@
         </NcCheckboxRadioSwitch>
       </fieldset>
     </form>
-    <template #actions>
+    <template v-if="turningOff" #actions>
+      <NcButton :disabled="busy" @click="turningOff = false">{{ strings.back }}</NcButton>
+      <NcButton :form="offFormId" type="submit" variant="error" :disabled="busy">
+        <template v-if="busy" #icon><NcLoadingIcon :size="20" /></template>
+        {{ strings.turnOff }}
+      </NcButton>
+    </template>
+    <template v-else #actions>
       <NcButton
         v-if="current?.enabled"
         variant="error"
         :disabled="busy"
         class="tasks-sync__off"
-        @click="turnOff"
+        @click="turningOff = true"
       >
         {{ strings.turnOff }}
       </NcButton>
@@ -117,6 +144,18 @@ const strings = {
   cancel: t('pantry', 'Cancel'),
   // TRANSLATORS: Button that stops syncing this list to Nextcloud Tasks.
   turnOff: t('pantry', 'Turn off'),
+  back: t('pantry', 'Back'),
+  offQuestion: t('pantry', 'What should happen to the synced tasks?'),
+  removeTasks: t('pantry', 'Remove the synced tasks'),
+  keepTasks: t('pantry', 'Keep them as normal tasks'),
+  removeTasksHint: t(
+    'pantry',
+    'The tasks are removed from Tasks. A task list Pantry created is removed too once it is empty.',
+  ),
+  keepTasksHint: t(
+    'pantry',
+    'The tasks stay in Tasks as your own. Changes in Pantry no longer reach them, and changes to them no longer reach Pantry.',
+  ),
   turnedOn: t('pantry', 'Tasks sync is on'),
   turnedOff: t('pantry', 'Tasks sync is off'),
   loadFailed: t('pantry', 'Could not load your task lists'),
@@ -125,9 +164,13 @@ const strings = {
 
 const formId = 'pantry-tasks-sync-dialog'
 const scopeName = 'pantry-tasks-sync-scope'
+const offFormId = 'pantry-tasks-sync-off'
+const offName = 'pantry-tasks-sync-keep'
 
 const loading = ref(false)
 const busy = ref(false)
+const turningOff = ref(false)
+const keepTasks = ref(false)
 const current = ref<TaskSync | null>(null)
 const taskLists = ref<TaskList[]>([])
 const newName = ref('')
@@ -149,6 +192,8 @@ watch(
   () => props.open,
   async (open) => {
     if (!open) return
+    turningOff.value = false
+    keepTasks.value = false
     loading.value = true
     newName.value = props.list.name
     try {
@@ -200,7 +245,7 @@ async function turnOff() {
   if (busy.value) return
   busy.value = true
   try {
-    const sync = await disableTaskSync(props.houseId, props.list.id)
+    const sync = await disableTaskSync(props.houseId, props.list.id, keepTasks.value)
     emit('changed', sync)
     showSuccess(strings.turnedOff)
     close()

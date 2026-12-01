@@ -30452,7 +30452,7 @@
             "delete": {
                 "operationId": "task_sync-disable",
                 "summary": "Turn off the current account's Tasks sync for a checklist",
-                "description": "Removes the synced tasks, and the task list too when Pantry created it and nothing else is left in it.",
+                "description": "By default removes the synced tasks, and the task list too when Pantry created it and nothing else is left in it. With `keepTasks` they stay in Tasks as the account's own tasks, which Pantry no longer changes.",
                 "tags": [
                     "task_sync"
                 ],
@@ -30483,6 +30483,15 @@
                         "schema": {
                             "type": "integer",
                             "format": "int64"
+                        }
+                    },
+                    {
+                        "name": "keepTasks",
+                        "in": "query",
+                        "description": "Keep the synced tasks as normal tasks instead of removing them.",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
                         }
                     },
                     {

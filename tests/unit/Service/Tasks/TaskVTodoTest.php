@@ -127,6 +127,17 @@ class TaskVTodoTest extends TestCase {
 		$this->assertFalse(TaskVTodo::repeats('not a calendar'));
 	}
 
+	public function testWithoutMarker(): void {
+		$ics = TaskVTodo::render('pantry-7-3', 7, TaskVTodo::fields($this->item([]), null, false), 0);
+
+		$released = TaskVTodo::withoutMarker($ics);
+
+		$this->assertNotNull($released);
+		$this->assertStringNotContainsString('X-PANTRY-ITEM-ID', $released);
+		$this->assertStringContainsString('SUMMARY:', $released);
+		$this->assertNull(TaskVTodo::withoutMarker($released));
+	}
+
 	public function testParseRejectsGarbage(): void {
 		$this->assertNull(TaskVTodo::parse('not a calendar'));
 		$this->assertNull(TaskVTodo::parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n"));

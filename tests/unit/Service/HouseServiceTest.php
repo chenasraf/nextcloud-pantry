@@ -67,6 +67,7 @@ class HouseServiceTest extends TestCase {
 			$this->createMock(IUserManager::class),
 			$this->listTemplateMapper,
 			$this->memory = $this->createMock(\OCA\Pantry\Service\ItemMemoryService::class),
+			$this->createMock(\OCP\EventDispatcher\IEventDispatcher::class),
 		);
 	}
 

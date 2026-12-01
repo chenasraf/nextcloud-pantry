@@ -112,11 +112,13 @@ final class TaskSyncController extends OCSController {
 	/**
 	 * Turn off the current account's Tasks sync for a checklist
 	 *
-	 * Removes the synced tasks, and the task list too when Pantry created it
-	 * and nothing else is left in it.
+	 * By default removes the synced tasks, and the task list too when Pantry
+	 * created it and nothing else is left in it. With `keepTasks` they stay in
+	 * Tasks as the account's own tasks, which Pantry no longer changes.
 	 *
 	 * @param int $houseId House id.
 	 * @param int $listId Checklist id.
+	 * @param bool $keepTasks Keep the synced tasks as normal tasks instead of removing them.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryTaskSync, array{}>
 	 *
@@ -125,11 +127,11 @@ final class TaskSyncController extends OCSController {
 	#[ApiRoute(verb: 'DELETE', url: '/api/houses/{houseId}/lists/{listId}/tasks-sync', requirements: ['listId' => '\d+'])]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function disable(int $houseId, int $listId): DataResponse {
-		return $this->runAction(function () use ($houseId, $listId): DataResponse {
+	public function disable(int $houseId, int $listId, bool $keepTasks = false): DataResponse {
+		return $this->runAction(function () use ($houseId, $listId, $keepTasks): DataResponse {
 			$uid = $this->requireUid();
 			$this->loadList($houseId, $listId, $uid);
-			$this->tasks->disable($listId, $uid);
+			$this->tasks->disable($listId, $uid, $keepTasks);
 			return new DataResponse($this->shape(null));
 		});
 	}

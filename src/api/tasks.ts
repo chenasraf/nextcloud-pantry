@@ -39,7 +39,17 @@ export async function relinkTaskItem(
   return resp.data
 }
 
-export async function disableTaskSync(houseId: number, listId: number): Promise<TaskSync> {
-  const resp = await ocs.delete<TaskSync>(`/houses/${houseId}/lists/${listId}/tasks-sync`)
+/**
+ * Turn off the current account's Tasks sync for a checklist. The synced tasks
+ * are removed, or with `keepTasks` left in Tasks as the account's own.
+ */
+export async function disableTaskSync(
+  houseId: number,
+  listId: number,
+  keepTasks = false,
+): Promise<TaskSync> {
+  const resp = await ocs.delete<TaskSync>(`/houses/${houseId}/lists/${listId}/tasks-sync`, {
+    params: { keepTasks },
+  })
   return resp.data
 }

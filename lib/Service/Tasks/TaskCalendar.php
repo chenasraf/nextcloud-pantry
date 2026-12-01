@@ -149,6 +149,23 @@ class TaskCalendar {
 	}
 
 	/**
+	 * Leave the task with the member as one of their own: Pantry's marker is
+	 * taken off, and Pantry has no record of it any more once its link is gone.
+	 */
+	public function releaseTask(int $calendarId, string $objectUri): void {
+		$backend = $this->backend();
+		$object = $backend->getCalendarObject($calendarId, $objectUri);
+		$data = is_array($object) ? ($object['calendardata'] ?? null) : null;
+		if (!is_string($data)) {
+			return;
+		}
+		$released = TaskVTodo::withoutMarker($data);
+		if ($released !== null) {
+			$backend->updateCalendarObject($calendarId, $objectUri, $released);
+		}
+	}
+
+	/**
 	 * Remove only the copy of the task in the calendar trash, so a task
 	 * written fresh under the same name can't be shadowed by restoring it.
 	 */

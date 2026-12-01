@@ -31,6 +31,17 @@ class TaskSyncMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/**
+	 * @return TaskSync[]
+	 */
+	public function findByHouse(int $houseId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
+		return $this->findEntities($qb);
+	}
+
 	public function findForListAndUser(int $listId, string $uid): ?TaskSync {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')

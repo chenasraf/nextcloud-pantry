@@ -15,6 +15,7 @@ use OCA\Pantry\Db\TaskLink;
 use OCA\Pantry\Db\TaskLinkMapper;
 use OCA\Pantry\Db\TaskSync;
 use OCA\Pantry\Db\TaskSyncMapper;
+use OCA\Pantry\Service\PermissionService;
 use OCA\Pantry\Service\RecurrenceService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -41,6 +42,7 @@ class TaskSyncService {
 		private ChecklistItemMapper $items,
 		private CategoryMapper $categories,
 		private RecurrenceService $recurrence,
+		private PermissionService $permissions,
 		private ITimeFactory $time,
 	) {
 	}
@@ -117,22 +119,48 @@ class TaskSyncService {
 	}
 
 	/**
-	 * Stop syncing a checklist for a member and remove the tasks it made,
-	 * along with the task list itself when Pantry created it and it's now empty.
+	 * Stop syncing a checklist for a member. Its tasks are removed, along with
+	 * the task list itself when Pantry created it and it's now empty; or, with
+	 * $keepTasks, they stay behind as the member's own tasks that Pantry no
+	 * longer touches.
 	 */
-	public function disable(int $listId, string $uid): void {
+	public function disable(int $listId, string $uid, bool $keepTasks = false): void {
 		$sync = $this->syncs->findForListAndUser($listId, $uid);
-		if ($sync === null) {
-			return;
+		if ($sync !== null) {
+			$this->stop($sync, $keepTasks);
 		}
+	}
+
+	/**
+	 * Stop every sync in a house whose member can no longer see its list:
+	 * they left or were removed, their roles or the list's access changed, or
+	 * the house is gone. Their synced tasks are removed.
+	 */
+	public function dropLostAccess(int $houseId): void {
+		foreach ($this->syncs->findByHouse($houseId) as $sync) {
+			$uid = $sync->getUserId();
+			if (!$this->permissions->can($houseId, $uid, 'canViewLists')
+				|| !$this->permissions->canAccessList($houseId, $uid, $sync->getListId())) {
+				$this->stop($sync, false);
+			}
+		}
+	}
+
+	private function stop(TaskSync $sync, bool $keepTasks): void {
 		foreach ($this->links->findBySync((int)$sync->getId()) as $link) {
-			$this->whileWriting($link, fn () => $this->calendar->deleteTask($link->getCalendarId(), $link->getObjectUri()));
+			if ($keepTasks) {
+				if (!$link->isUnlinked()) {
+					$this->whileWriting($link, fn () => $this->calendar->releaseTask($link->getCalendarId(), $link->getObjectUri()));
+				}
+			} else {
+				$this->whileWriting($link, fn () => $this->calendar->deleteTask($link->getCalendarId(), $link->getObjectUri()));
+			}
 		}
 		$this->links->deleteBySync((int)$sync->getId());
 		$this->syncs->delete($sync);
-		unset($this->syncsByList[$listId]);
+		unset($this->syncsByList[$sync->getListId()]);
 
-		if ($sync->ownsCalendar() && $this->syncs->countForCalendar($sync->getCalendarId()) === 0) {
+		if (!$keepTasks && $sync->ownsCalendar() && $this->syncs->countForCalendar($sync->getCalendarId()) === 0) {
 			$this->calendar->deleteTaskListIfEmpty($sync->getCalendarId());
 		}
 	}
