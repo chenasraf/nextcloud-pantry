@@ -91,6 +91,13 @@ vi.mock('@nextcloud/vue/components/NcSelect', () => ({
     template: '<div class="nc-select" />',
   }),
 }))
+vi.mock('@nextcloud/vue/components/NcTimezonePicker', () => ({
+  default: defineComponent({
+    props: ['modelValue', 'uid'],
+    emits: ['update:modelValue'],
+    template: '<div class="nc-timezone-picker" />',
+  }),
+}))
 vi.mock('@nextcloud/vue/components/NcDateTime', () => ({
   default: defineComponent({ props: ['timestamp'], template: '<time />' }),
 }))
@@ -161,6 +168,7 @@ function makeHouse(overrides: Partial<House> = {}): House {
     trashRetentionDays: 30,
     recurrenceTime: 480,
     fieldReminderTime: 480,
+    timezone: 'UTC',
     isAdmin: true,
     permissions: FULL_CAPS,
     ...overrides,
@@ -236,6 +244,7 @@ describe('HouseManageView', () => {
       trashRetentionDays: 30,
       recurrenceTime: 480,
       fieldReminderTime: 480,
+      timezone: 'UTC',
     })
     expect(refreshSpy).toHaveBeenCalled()
   })
