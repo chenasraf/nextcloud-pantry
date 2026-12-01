@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Pantry\AppInfo;
 
 use OCA\Pantry\Capabilities;
+use OCA\Pantry\Capabilities\ShoppingListCapability;
 use OCA\Pantry\Config\ConfigLexicon;
 use OCA\Pantry\Listener\AddMissingColumnsListener;
 use OCA\Pantry\Listener\AddMissingIndicesListener;
@@ -38,6 +39,7 @@ class Application extends App implements IBootstrap {
 	public function register(IRegistrationContext $context): void {
 		$context->registerNotifierService(Notifier::class);
 		$context->registerCapability(Capabilities::class);
+		$context->registerCapability(ShoppingListCapability::class);
 		$context->registerMiddleware(PermissionMiddleware::class);
 		$context->registerEventListener(AddMissingColumnsEvent::class, AddMissingColumnsListener::class);
 		$context->registerEventListener(AddMissingIndicesEvent::class, AddMissingIndicesListener::class);
