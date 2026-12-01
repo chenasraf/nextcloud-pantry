@@ -33,6 +33,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 class TaskInboundService {
 	/** Fields an edit in Tasks may change on the item. Categories and repeat rules stay Pantry's. */
 	private const MERGED = ['summary', 'description', 'due', 'done'];
+	private const REPEATS = 'clientRepeats';
 
 	public function __construct(
 		private TaskSyncService $sync,
@@ -66,8 +67,19 @@ class TaskInboundService {
 		}
 
 		$changed = self::changedFields($snapshot, $incoming);
+		// Recorded in the snapshot because the task does hold it; Pantry never
+		// writes the key, so the write-back after this edit always replaces the task.
+		$repeats = TaskVTodo::repeats($ics);
+		unset($snapshot[self::REPEATS]);
+		if ($repeats) {
+			$snapshot[self::REPEATS] = true;
+		}
 		if ($changed === []) {
 			$this->pin($link, $snapshot, $etag);
+			if ($repeats) {
+				$this->sync->holding($link, static function (): void {
+				});
+			}
 			return;
 		}
 

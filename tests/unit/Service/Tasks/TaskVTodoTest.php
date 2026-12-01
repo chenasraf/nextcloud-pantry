@@ -111,6 +111,22 @@ class TaskVTodoTest extends TestCase {
 		$this->assertTrue(TaskVTodo::parse($ics)['done'] ?? false);
 	}
 
+	public function testParseReadsTheTaskNotAnOccurrenceAClientStored(): void {
+		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\n"
+			. "BEGIN:VTODO\r\nUID:x\r\nRECURRENCE-ID:20261208T000000Z\r\nSUMMARY:Filter\r\nSTATUS:COMPLETED\r\nEND:VTODO\r\n"
+			. "BEGIN:VTODO\r\nUID:x\r\nSUMMARY:Filter\r\nRRULE:FREQ=WEEKLY\r\nSTATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n";
+
+		$this->assertFalse(TaskVTodo::parse($ics)['done'] ?? true);
+	}
+
+	public function testRepeats(): void {
+		$fields = TaskVTodo::fields($this->item([]), null, false);
+		$ics = TaskVTodo::render('pantry-7-3', 7, $fields, 0);
+		$this->assertFalse(TaskVTodo::repeats($ics));
+		$this->assertTrue(TaskVTodo::repeats(str_replace('END:VTODO', "RRULE:FREQ=WEEKLY\r\nEND:VTODO", $ics)));
+		$this->assertFalse(TaskVTodo::repeats('not a calendar'));
+	}
+
 	public function testParseRejectsGarbage(): void {
 		$this->assertNull(TaskVTodo::parse('not a calendar'));
 		$this->assertNull(TaskVTodo::parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n"));

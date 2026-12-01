@@ -183,6 +183,16 @@ class TaskInboundServiceTest extends TestCase {
 		$this->changed($this->edited(['categories' => ['Snacks']]));
 	}
 
+	public function testARepeatRuleAddedInTasksIsWrittenOver(): void {
+		$this->links->method('findByObject')->willReturn($this->link);
+		$this->sync->expects($this->once())->method('holding');
+		$this->checklists->expects($this->never())->method('updateItem');
+
+		$this->changed(str_replace('END:VTODO', "RRULE:FREQ=DAILY\r\nEND:VTODO", $this->edited([])));
+
+		$this->assertTrue($this->link->snapshotFields()['clientRepeats'] ?? false);
+	}
+
 	public function testChangedFields(): void {
 		$base = TaskVTodo::fields($this->item, null, false);
 		$this->assertSame([], TaskInboundService::changedFields($base, $base));

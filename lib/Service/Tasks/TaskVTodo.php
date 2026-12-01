@@ -71,13 +71,20 @@ final class TaskVTodo {
 	 * @return TaskFieldSet|null Null when the data holds no readable task.
 	 */
 	public static function parse(string $ics): ?array {
-		try {
-			$calendar = Reader::read($ics);
-		} catch (ParseException) {
+		$todos = self::todos($ics);
+		if ($todos === null) {
 			return null;
 		}
-		$todo = $calendar instanceof VCalendar ? ($calendar->select('VTODO')[0] ?? null) : null;
-		if (!$todo instanceof Component) {
+		// A client that adds a repeat rule may also store single occurrences next
+		// to the task; the task itself is the one without a RECURRENCE-ID.
+		$todo = null;
+		foreach ($todos as $candidate) {
+			if (self::prop($candidate, 'RECURRENCE-ID') === null) {
+				$todo = $candidate;
+				break;
+			}
+		}
+		if ($todo === null) {
 			return null;
 		}
 
@@ -103,6 +110,44 @@ final class TaskVTodo {
 			'completed' => $done ? $completed : null,
 			'categories' => $categories,
 		];
+	}
+
+	/**
+	 * Whether a client gave the task a repeat schedule of its own. Pantry's
+	 * item already repeats on its own schedule, and some clients complete a
+	 * repeating task by creating the next one, so Pantry writes the task back
+	 * without it.
+	 */
+	public static function repeats(string $ics): bool {
+		foreach (self::todos($ics) ?? [] as $todo) {
+			foreach (['RRULE', 'RDATE', 'EXDATE', 'RECURRENCE-ID'] as $name) {
+				if (self::prop($todo, $name) !== null) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * @return list<Component>|null Null when the data isn't a calendar.
+	 */
+	private static function todos(string $ics): ?array {
+		try {
+			$calendar = Reader::read($ics);
+		} catch (ParseException) {
+			return null;
+		}
+		if (!$calendar instanceof VCalendar) {
+			return null;
+		}
+		$todos = [];
+		foreach ($calendar->select('VTODO') as $todo) {
+			if ($todo instanceof Component) {
+				$todos[] = $todo;
+			}
+		}
+		return $todos;
 	}
 
 	/**

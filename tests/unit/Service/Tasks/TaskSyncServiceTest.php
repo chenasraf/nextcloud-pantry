@@ -203,6 +203,43 @@ class TaskSyncServiceTest extends TestCase {
 		$this->assertSame('pantry-11-9.ics', $this->puts[0][1]);
 	}
 
+	public function testReopenedRepeatingItemReopensItsTaskWithTheNextDueDate(): void {
+		$sync = $this->sync();
+		$done = $this->item(11, ['name' => 'Water filter', 'rrule' => 'FREQ=WEEKLY']);
+		$done->setDone(true);
+		$done->setDoneAt(gmmktime(9, 0, 0, 11, 30, 2026));
+		$done->setNextDueAt(gmmktime(12, 0, 0, 12, 7, 2026));
+		$reopened = $this->item(11, ['name' => 'Water filter', 'rrule' => 'FREQ=WEEKLY']);
+		$reopened->setNextDueAt(gmmktime(12, 0, 0, 12, 14, 2026));
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([
+			$this->linkFor($done, $sync, TaskVTodo::fields($done, null, false)),
+		]);
+
+		$this->service->itemWritten($reopened);
+
+		$this->assertCount(1, $this->puts);
+		$todo = Reader::read($this->puts[0][2])->VTODO;
+		$this->assertSame('NEEDS-ACTION', (string)$todo->STATUS);
+		$this->assertSame('20261214', (string)$todo->DUE);
+		$this->assertNull($todo->COMPLETED);
+		$this->assertNull($todo->{'PERCENT-COMPLETE'});
+		$this->assertNull($todo->RRULE);
+	}
+
+	public function testTaskHoldingMoreThanPantryWroteIsRewritten(): void {
+		$sync = $this->sync();
+		$item = $this->item(11);
+		$this->syncs->method('findByList')->willReturn([$sync]);
+		$this->links->method('findByItem')->willReturn([
+			$this->linkFor($item, $sync, TaskVTodo::fields($item, null, false) + ['clientRepeats' => true]),
+		]);
+
+		$this->service->itemWritten($item);
+
+		$this->assertCount(1, $this->puts);
+	}
+
 	public function testItemOnAnUnsyncedListDoesNothing(): void {
 		$this->syncs->method('findByList')->willReturn([]);
 		$this->links->method('findByItem')->willReturn([]);
