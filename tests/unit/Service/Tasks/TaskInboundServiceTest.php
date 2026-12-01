@@ -101,14 +101,14 @@ class TaskInboundServiceTest extends TestCase {
 		$this->sync->method('isWriting')->willReturn(true);
 		$this->links->expects($this->never())->method('findByObject');
 
-		$this->changed($this->edited(['summary' => 'Oat milk (2 L)']));
+		$this->changed($this->edited(['summary' => 'Oat milk [2 L]']));
 	}
 
 	public function testIgnoresTasksPantryDoesNotSync(): void {
 		$this->links->method('findByObject')->willReturn(null);
 		$this->checklists->expects($this->never())->method('updateItem');
 
-		$this->changed($this->edited(['summary' => 'Oat milk (2 L)']));
+		$this->changed($this->edited(['summary' => 'Oat milk [2 L]']));
 	}
 
 	public function testUnchangedTaskOnlyRecordsItsNewEtag(): void {
@@ -127,16 +127,16 @@ class TaskInboundServiceTest extends TestCase {
 		$this->checklists->expects($this->once())->method('updateItem')->with(11, ['name' => 'Oat milk']);
 		$this->activity->expects($this->once())->method('publishItemUpdated');
 
-		$this->changed($this->edited(['summary' => 'Oat milk (2 L)']));
+		$this->changed($this->edited(['summary' => 'Oat milk [2 L]']));
 
-		$this->assertSame('Oat milk (2 L)', $this->link->snapshotFields()['summary'] ?? null);
+		$this->assertSame('Oat milk [2 L]', $this->link->snapshotFields()['summary'] ?? null);
 	}
 
 	public function testQuantityEditChangesTheQuantity(): void {
 		$this->links->method('findByObject')->willReturn($this->link);
 		$this->checklists->expects($this->once())->method('updateItem')->with(11, ['quantity' => '3 L']);
 
-		$this->changed($this->edited(['summary' => 'Milk (3 L)']));
+		$this->changed($this->edited(['summary' => 'Milk [3 L]']));
 	}
 
 	public function testRemovingTheBracketsClearsTheQuantity(): void {
@@ -150,7 +150,7 @@ class TaskInboundServiceTest extends TestCase {
 		$this->links->method('findByObject')->willReturn($this->link);
 		$this->checklists->expects($this->once())->method('updateItem')->with(11, ['name' => 'Oat milk', 'quantity' => '1 L']);
 
-		$this->changed($this->edited(['summary' => 'Oat milk (1 L)']));
+		$this->changed($this->edited(['summary' => 'Oat milk [1 L]']));
 	}
 
 	public function testTickRunsTheSameTickAsPantry(): void {
@@ -177,7 +177,7 @@ class TaskInboundServiceTest extends TestCase {
 		$this->restock->expects($this->never())->method('toggle');
 		$this->checklists->expects($this->once())->method('updateItem')->with(11, ['name' => 'Oat milk']);
 
-		$this->changed($this->edited(['summary' => 'Oat milk (2 L)']));
+		$this->changed($this->edited(['summary' => 'Oat milk [2 L]']));
 	}
 
 	public function testDueDateIsIgnoredOnAnItemThatDoesNotRepeat(): void {

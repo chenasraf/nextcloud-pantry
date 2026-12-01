@@ -47,30 +47,31 @@ final class TaskVTodo {
 
 	public static function summary(string $name, ?string $quantity): string {
 		$quantity = $quantity === null ? '' : trim($quantity);
-		return $quantity === '' ? $name : sprintf('%s (%s)', $name, $quantity);
+		return $quantity === '' ? $name : sprintf('%s [%s]', $name, $quantity);
 	}
 
 	/**
 	 * Split a task title back into the item's name and quantity, the reverse
-	 * of {@see summary()}. The brackets that close the title hold the quantity
-	 * and everything before them is the name, so "Tea (green) (2 boxes)" is
-	 * "Tea (green)" × "2 boxes". A title without closing brackets is all name
-	 * and no quantity.
+	 * of {@see summary()}. The square brackets that close the title hold the
+	 * quantity and everything before them is the name, so "Tea [green] [2
+	 * boxes]" is "Tea [green]" × "2 boxes". Square brackets, unlike round
+	 * ones, hardly ever appear in item names. A title without closing square
+	 * brackets is all name and no quantity.
 	 *
 	 * @return array{name: string, quantity: string|null}
 	 */
 	public static function splitSummary(string $summary): array {
 		$summary = trim($summary);
-		if (!str_ends_with($summary, ')')) {
+		if (!str_ends_with($summary, ']')) {
 			return ['name' => $summary, 'quantity' => null];
 		}
 		// Walk back to the bracket that opens the closing pair, so a quantity
 		// with brackets of its own stays whole.
 		$depth = 0;
 		for ($i = strlen($summary) - 1; $i >= 0; $i--) {
-			if ($summary[$i] === ')') {
+			if ($summary[$i] === ']') {
 				$depth++;
-			} elseif ($summary[$i] === '(' && --$depth === 0) {
+			} elseif ($summary[$i] === '[' && --$depth === 0) {
 				break;
 			}
 		}

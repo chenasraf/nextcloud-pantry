@@ -26,7 +26,7 @@ class TaskVTodoTest extends TestCase {
 	}
 
 	public function testSummaryAddsQuantityInBrackets(): void {
-		$this->assertSame('Milk (2 L)', TaskVTodo::summary('Milk', '2 L'));
+		$this->assertSame('Milk [2 L]', TaskVTodo::summary('Milk', '2 L'));
 		$this->assertSame('Milk', TaskVTodo::summary('Milk', null));
 		$this->assertSame('Milk', TaskVTodo::summary('Milk', '  '));
 	}
@@ -34,7 +34,7 @@ class TaskVTodoTest extends TestCase {
 	public function testFieldsForAnOpenUnscheduledItem(): void {
 		$fields = TaskVTodo::fields($this->item(['quantity' => '2 L', 'description' => '  ']), 'Dairy', false);
 		$this->assertSame([
-			'summary' => 'Milk (2 L)',
+			'summary' => 'Milk [2 L]',
 			'description' => null,
 			'due' => null,
 			'done' => false,
@@ -68,7 +68,7 @@ class TaskVTodoTest extends TestCase {
 		$todo = Reader::read(TaskVTodo::render('pantry-7-3', 7, $fields, 0))->VTODO;
 
 		$this->assertSame('pantry-7-3', (string)$todo->UID);
-		$this->assertSame('Milk (2 L)', (string)$todo->SUMMARY);
+		$this->assertSame('Milk [2 L]', (string)$todo->SUMMARY);
 		$this->assertSame("Oat, not soy;\nthe blue one", (string)$todo->DESCRIPTION);
 		$this->assertSame('NEEDS-ACTION', (string)$todo->STATUS);
 		$this->assertSame('20261205', (string)$todo->DUE);
@@ -84,14 +84,16 @@ class TaskVTodoTest extends TestCase {
 	 */
 	public static function summaries(): array {
 		return [
-			'name and quantity' => ['Oat milk (2 L)', 'Oat milk', '2 L'],
+			'name and quantity' => ['Oat milk [2 L]', 'Oat milk', '2 L'],
 			'name only' => [' Milk ', 'Milk', null],
-			'last brackets are the quantity' => ['Tea (green) (2 boxes)', 'Tea (green)', '2 boxes'],
-			'brackets inside the quantity' => ['Eggs (12 (free range))', 'Eggs', '12 (free range)'],
-			'brackets not at the end' => ['Tea (green) leaves', 'Tea (green) leaves', null],
-			'empty brackets' => ['Milk ()', 'Milk', null],
-			'nothing before the brackets' => ['(2 L)', '(2 L)', null],
-			'unbalanced' => ['Milk 2)', 'Milk 2)', null],
+			'round brackets are part of the name' => ['Tea (green)', 'Tea (green)', null],
+			'round brackets before the quantity' => ['Batteries (AA) [4]', 'Batteries (AA)', '4'],
+			'last brackets are the quantity' => ['Tea [green] [2 boxes]', 'Tea [green]', '2 boxes'],
+			'brackets inside the quantity' => ['Eggs [12 [free range]]', 'Eggs', '12 [free range]'],
+			'brackets not at the end' => ['Tea [green] leaves', 'Tea [green] leaves', null],
+			'empty brackets' => ['Milk []', 'Milk', null],
+			'nothing before the brackets' => ['[2 L]', '[2 L]', null],
+			'unbalanced' => ['Milk 2]', 'Milk 2]', null],
 		];
 	}
 

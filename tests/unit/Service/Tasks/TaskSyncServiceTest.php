@@ -163,10 +163,10 @@ class TaskSyncServiceTest extends TestCase {
 		$this->assertSame(60, $calendarId);
 		$this->assertSame('pantry-11-9.ics', $uri);
 		$todo = Reader::read($ics)->VTODO;
-		$this->assertSame('Milk (2 L)', (string)$todo->SUMMARY);
+		$this->assertSame('Milk [2 L]', (string)$todo->SUMMARY);
 		$this->assertSame('Dairy', (string)$todo->CATEGORIES);
 		$this->assertCount(2, $this->insertedLinks);
-		$this->assertSame('Milk (2 L)', $this->insertedLinks[0]->snapshotFields()['summary'] ?? null);
+		$this->assertSame('Milk [2 L]', $this->insertedLinks[0]->snapshotFields()['summary'] ?? null);
 	}
 
 	public function testEnableOnlyScheduledItems(): void {
