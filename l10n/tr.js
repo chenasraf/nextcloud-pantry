@@ -871,8 +871,6 @@ OC.L10N.register(
     "House not found" : "Ev bulunamadı",
     "This house does not exist or you no longer have access." : "Bu ev bulunamadı ya da artık erişiminiz yok.",
     "Items in the trash are permanently deleted after {n} day(s)." : "Çöp kutusundaki ögeler {n} gün sonra silinir.",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "Yinelenen ögelerin zamanı, sunucu saat dilimine göre {time} sürede dolar. Bir arka plan işlemi bunları 15 dakikada bir denetler.",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "Tarih özel alan anımsatıcıları sunucu saat diliminde {time} civarında gönderilir. Bir arka plan işlemi her 15 dakikada bir denetler.",
     "Manage house" : "Ev yönetimi",
     "You have unsaved changes. Leave without saving?" : "Kaydedilmemiş değişiklikleriniz var. Kaydedilmeden ayrılınsın mı?",
     "General" : "Genel",

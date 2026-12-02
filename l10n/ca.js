@@ -583,8 +583,6 @@ OC.L10N.register(
     "House not found" : "No s'ha trobat la llar",
     "This house does not exist or you no longer have access." : "Aquesta llar no existeix o ja no hi teniu accés.",
     "Items in the trash are permanently deleted after {n} day(s)." : "Els elements de la paperera s'eliminen permanentment després de {n} dia(s).",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "Els elements recurrents tornen a vèncer cap a les {time}, en la zona horària del servidor. Una tasca en segon pla comprova cada 15 minuts.",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "Els recordatoris de camps personalitzats de data s'envien cap a les {time}, en la zona horària del servidor. Una tasca en segon pla comprova cada 15 minuts.",
     "Manage house" : "Gestiona la llar",
     "You have unsaved changes. Leave without saving?" : "Teniu canvis no desats. Voleu sortir sense desar?",
     "General" : "General",

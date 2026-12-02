@@ -93,6 +93,7 @@ OC.L10N.register(
     "Checked" : "Aangevinkt",
     "Join" : "Deelnemen",
     "New label" : "Nieuwe tekst",
+    "Edit label" : "Label bewerken",
     "Rich text" : "Rijke tekst",
     "Export to Markdown" : "Exporteren naar Markdown",
     "Close" : "Sluit",
@@ -184,6 +185,7 @@ OC.L10N.register(
     "Load more" : "Laad meer",
     "An item" : "Een object",
     "OK" : "OK",
-    "Finish" : "Afronden"
+    "Finish" : "Afronden",
+    "Choose an image" : "Kies een afbeelding"
 },
 "nplurals=2; plural=(n != 1);");

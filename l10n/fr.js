@@ -854,8 +854,6 @@ OC.L10N.register(
     "House not found" : "Foyer introuvable",
     "This house does not exist or you no longer have access." : "Ce foyer n’existe pas ou vous n’y avez plus accès.",
     "Items in the trash are permanently deleted after {n} day(s)." : "Les articles de la corbeille sont définitivement supprimés après {n} jour(s).",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "Les articles récurrents réapparaissent vers {time}, selon le fuseau horaire du serveur. Une tâche d’arrière-plan effectue une vérification toutes les 15 minutes.",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "Les rappels des champs personnalisés de type date sont envoyés vers {time}, selon le fuseau horaire du serveur. Une tâche d'arrière-plan effectue une vérification toutes les 15 minutes.",
     "Manage house" : "Gérer le foyer",
     "You have unsaved changes. Leave without saving?" : "Vous avez des modifications non enregistrées. Quitter sans enregistrer ?",
     "General" : "Général",

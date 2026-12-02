@@ -869,8 +869,6 @@
     "House not found" : "House not found",
     "This house does not exist or you no longer have access." : "This house does not exist or you no longer have access.",
     "Items in the trash are permanently deleted after {n} day(s)." : "Items in the trash are permanently deleted after {n} day(s).",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes.",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes.",
     "Manage house" : "Manage house",
     "You have unsaved changes. Leave without saving?" : "You have unsaved changes. Leave without saving?",
     "General" : "General",

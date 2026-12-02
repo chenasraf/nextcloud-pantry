@@ -850,8 +850,6 @@ OC.L10N.register(
     "House not found" : "Lar não encontrado",
     "This house does not exist or you no longer have access." : "Este lar não existe ou você não tem mais acesso nele.",
     "Items in the trash are permanently deleted after {n} day(s)." : "Os itens na lixeira serão excluídos definitivamente após {n} dia(s).",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "Os itens recorrentes voltam a vencer por volta de {time}, no fuso horário do servidor. Uma tarefa em segundo plano verifica a cada 15 minutos.",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "Os lembretes dos campos personalizados de data são enviados por volta das {time}, no fuso horário do servidor. Uma tarefa em segundo plano verifica a cada 15 minutos.",
     "Manage house" : "Gerenciar lar",
     "You have unsaved changes. Leave without saving?" : "Você tem alterações não salvas. Deseja sair sem salvar?",
     "General" : "Geral",

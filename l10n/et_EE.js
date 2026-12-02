@@ -668,8 +668,6 @@ OC.L10N.register(
     "House not found" : "Majapidamist ei leidu",
     "This house does not exist or you no longer have access." : "Seda majapidamist selles serveris ei leidu või sul puudub õigus seda vaadata.",
     "Items in the trash are permanently deleted after {n} day(s)." : "Prügikastis leiduv kustutatakse automaatselt {n} päeva möödudes.",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "Korduvad ülesanded muutuvad uuesti täitmisele kuuluvaks umbes kell {time} serveri ajavööndis. Taustaprotsess kontrollib seda iga 15 minuti möödumisel.",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "Sinu lisatud kuupäevaväljaga seotud meeldetuletused saadetakse umbes kell {time} serveri ajavööndis. Taustaprotsess kontrollib seda iga 15 minuti möödumisel.",
     "Manage house" : "Halda majapidamist",
     "You have unsaved changes. Leave without saving?" : "Sul on salvestamata muudatusi. Kas lahkud ilma salvestamata?",
     "General" : "Üldine",

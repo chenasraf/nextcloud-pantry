@@ -837,8 +837,6 @@ OC.L10N.register(
     "House not found" : "Casa nu a fost găsită",
     "This house does not exist or you no longer have access." : "Această casă nu există sau nu mai ai acces la ea.",
     "Items in the trash are permanently deleted after {n} day(s)." : "Articolele din coșul de gunoi sunt șterse definitiv după {n} zi(le).",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "Articolele recurente devin din nou scadente în jurul orei {time}, în fusul orar al serverului. O sarcină în fundal verifică la fiecare 15 minute.",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "Mementourile pentru câmpurile personalizate de tip dată sunt trimise în jurul orei {time}, în fusul orar al serverului. O sarcină în fundal verifică la fiecare 15 minute.",
     "Manage house" : "Gestionează casa",
     "You have unsaved changes. Leave without saving?" : "Ai modificări nesalvate. Pleci fără a salva?",
     "General" : "General",

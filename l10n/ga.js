@@ -871,8 +871,6 @@ OC.L10N.register(
     "House not found" : "Teach gan aimsiú",
     "This house does not exist or you no longer have access." : "Níl an teach seo ann nó níl rochtain agat air a thuilleadh.",
     "Items in the trash are permanently deleted after {n} day(s)." : "Scriostar míreanna sa bhruscar go buan tar éis {n} lá).",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "Bíonn míreanna athfhillteacha dlite arís timpeall {time}, i gcrios ama an fhreastalaí. Déantar seiceáil chúlra gach 15 nóiméad.",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "Seoltar meabhrúcháin maidir le réimsí saincheaptha dáta timpeall {time}, sa chrios ama freastalaí. Déantar seiceáil ar phost cúlra gach 15 nóiméad.",
     "Manage house" : "Bainistigh an teach",
     "You have unsaved changes. Leave without saving?" : "Tá athruithe neamhshábháilte agat. Fág gan sábháil?",
     "General" : "Ginearálta",

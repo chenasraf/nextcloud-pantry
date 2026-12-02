@@ -871,8 +871,6 @@ OC.L10N.register(
     "House not found" : "找不到家庭",
     "This house does not exist or you no longer have access." : "此家庭不存在或你已沒有存取權限。",
     "Items in the trash are permanently deleted after {n} day(s)." : "【待校對】Items in the trash are permanently deleted after {n} day(s).",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "重複項目會按伺服器時區於 {time} 左右再次到期。背景工作每 15 分鐘檢查一次。",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "日期自訂欄位提醒會按伺服器時區於 {time} 左右傳送。背景工作每 15 分鐘檢查一次。",
     "Manage house" : "管理家庭",
     "You have unsaved changes. Leave without saving?" : "你有尚未儲存的變更。要在不儲存的情況下離開嗎？",
     "General" : "一般",

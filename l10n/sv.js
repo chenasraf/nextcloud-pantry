@@ -847,8 +847,6 @@ OC.L10N.register(
     "House not found" : "Hushållet hittades inte",
     "This house does not exist or you no longer have access." : "Det här hushållet finns inte eller så har du inte längre åtkomst till det.",
     "Items in the trash are permanently deleted after {n} day(s)." : "Objekt i papperskorgen tas bort permanent efter {n} dygn.",
-    "Recurring items become due again around {time}, in the server timezone. A background job checks every 15 minutes." : "Återkommande produkter förfaller igen ungefär {time} i serverns tidszon. Ett bakgrundsjobb kontrollerar var 15:e minut.",
-    "Date custom-field reminders are sent around {time}, in the server timezone. A background job checks every 15 minutes." : "Påminnelser för anpassade datumfält skickas ungefär {time} i serverns tidszon. Ett bakgrundsjobb kontrollerar var 15:e minut.",
     "Manage house" : "Hantera hushåll",
     "You have unsaved changes. Leave without saving?" : "Du har osparade ändringar. Lämna utan att spara?",
     "General" : "Allmänt",
