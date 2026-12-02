@@ -38,7 +38,7 @@ final class StockRules {
 	public const MAX_SHELF_LIFE_DAYS = 36500;
 	public const MAX_EXPIRY_LEAD_DAYS = 365;
 
-	private const FIRST_NUMBER = '/\d+(?:\.\d+)?/';
+	private const FIRST_NUMBER = '/\d*\.?\d+/';
 
 	public static function firstNumber(?string $text): ?float {
 		if ($text === null || preg_match(self::FIRST_NUMBER, $text, $match) !== 1) {

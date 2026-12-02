@@ -6,7 +6,7 @@ import type { ExpiryStatus, ItemStock, StockLevel, StockMode, StockStatus } from
  * `expiryStatus` win once it does. Both sides are pinned by the shared vectors
  * in tests/stock-vectors.json.
  */
-const FIRST_NUMBER_RE = /\d+(?:\.\d+)?/
+const FIRST_NUMBER_RE = /\d*\.?\d+/
 
 /** The stored fields the rules read. A count item's `quantity` is on hand. */
 export interface StockInput {

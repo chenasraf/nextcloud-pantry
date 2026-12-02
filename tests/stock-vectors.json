@@ -6,6 +6,10 @@
     { "text": "eggs: 4", "value": 4 },
     { "text": "1.5 kg", "value": 1.5 },
     { "text": "about 12.50 g", "value": 12.5 },
+    { "text": ".5", "value": 0.5 },
+    { "text": ".5 gal", "value": 0.5 },
+    { "text": "0.5", "value": 0.5 },
+    { "text": "3.", "value": 3 },
     { "text": "2 x 1 L", "value": 2 },
     { "text": "-3", "value": 3 },
     { "text": "some", "value": null },
@@ -24,6 +28,30 @@
       },
       "stockStatus": "low",
       "shortfall": "8 eggs"
+    },
+    {
+      "name": "a fractional reorder point without a leading zero",
+      "item": {
+        "stockMode": "count",
+        "stockLevel": null,
+        "quantity": "1.5",
+        "target": "2 gal",
+        "reorderPoint": ".5"
+      },
+      "stockStatus": "ok",
+      "shortfall": null
+    },
+    {
+      "name": "at a fractional reorder point is low",
+      "item": {
+        "stockMode": "count",
+        "stockLevel": null,
+        "quantity": "0.5",
+        "target": "2 gal",
+        "reorderPoint": ".5"
+      },
+      "stockStatus": "low",
+      "shortfall": "1.5 gal"
     },
     {
       "name": "a missing stock mode counts",
