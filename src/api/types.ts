@@ -149,7 +149,25 @@ export interface TemplateLists {
   listIds: number[]
   /** New items typed on the attached lists are added to the template. */
   learnItems: boolean
+  /** Edits to items on the attached lists also update the template's item of the same name. */
+  updateItems: boolean
+  /** The fields those updates leave out. */
+  updateSkipFields: TemplateUpdateField[]
 }
+
+/** An item field a template can keep up to date from its lists. */
+export type TemplateUpdateField =
+  | 'quantity'
+  | 'category'
+  | 'description'
+  | 'stores'
+  | 'prices'
+  | 'labels'
+  | 'barcode'
+  | 'image'
+  | 'customFields'
+  | 'recurrence'
+  | 'stock'
 
 /** A template item offered in an add box, once per name. */
 export interface TemplateSuggestion {
