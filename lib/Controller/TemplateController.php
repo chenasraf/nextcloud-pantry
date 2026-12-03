@@ -429,7 +429,9 @@ final class TemplateController extends ListKindOCSController {
 	 * house, including ones made later; `listIds` are the lists it is attached
 	 * to by name. Archived and trashed lists are left out. `learnItems` adds a
 	 * new item typed on those lists to the template, unless an attached
-	 * template already has an item of that name.
+	 * template already has an item of that name. `updateItems` also carries
+	 * people's edits to an item on those lists to the template's item of the
+	 * same name, for every item field but the ones in `updateSkipFields`.
 	 *
 	 * @param int $houseId House id.
 	 * @param int $listId Template id.
@@ -449,15 +451,19 @@ final class TemplateController extends ListKindOCSController {
 	 * Set the lists a template is attached to
 	 *
 	 * Replaces the template's attachments, its every-list switch and, when
-	 * sent, its learn-items switch. Attachments to lists the caller cannot
-	 * access, or that are archived or trashed, are kept. Templates never
-	 * attach to templates.
+	 * sent, its learn-items and update-items switches and the fields it leaves
+	 * out of updates. Keeping items up to date is part of learning them:
+	 * `updateItems` on switches `learnItems` on, and `learnItems` off switches
+	 * `updateItems` off. Attachments to lists the caller cannot access, or that
+	 * are archived or trashed, are kept. Templates never attach to templates.
 	 *
 	 * @param int $houseId House id.
 	 * @param int $listId Template id.
 	 * @param bool $everyList Whether the template is attached to every checklist and inventory in the house.
 	 * @param list<int> $listIds Ids of checklists and inventories in the same house.
 	 * @param bool|null $learnItems Whether new items typed on the attached lists are added to the template; left as it is when omitted.
+	 * @param bool|null $updateItems Whether people's edits to items on the attached lists update the template's items of the same name; left as it is when omitted.
+	 * @param list<'quantity'|'category'|'description'|'stores'|'prices'|'labels'|'barcode'|'image'|'customFields'|'recurrence'|'stock'>|null $updateSkipFields Item fields the template's items keep as they are; left as they are when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryTemplateLists, array{}>
 	 *
@@ -466,8 +472,16 @@ final class TemplateController extends ListKindOCSController {
 	#[ApiRoute(verb: 'PUT', url: '/api/houses/{houseId}/templates/{listId}/lists', requirements: ['listId' => '\d+'])]
 	#[NoAdminRequired]
 	#[Permission(['canEditLists'])]
-	public function setTemplateLists(int $houseId, int $listId, bool $everyList = false, array $listIds = [], ?bool $learnItems = null): DataResponse {
-		return $this->doSetTemplateLists($houseId, $listId, $everyList, $listIds, $learnItems);
+	public function setTemplateLists(
+		int $houseId,
+		int $listId,
+		bool $everyList = false,
+		array $listIds = [],
+		?bool $learnItems = null,
+		?bool $updateItems = null,
+		?array $updateSkipFields = null,
+	): DataResponse {
+		return $this->doSetTemplateLists($houseId, $listId, $everyList, $listIds, $learnItems, $updateItems, $updateSkipFields);
 	}
 
 	/**

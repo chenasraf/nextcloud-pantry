@@ -210,7 +210,96 @@ class TemplateAttachmentServiceTest extends TestCase {
 		$template = $this->makeList(10, Checklist::KIND_TEMPLATE, learnItems: true);
 		$this->attachments->method('findListIdsForTemplate')->willReturn([]);
 
-		$this->assertSame(['everyList' => false, 'listIds' => [], 'learnItems' => true], $this->svc->forTemplate($template));
+		$this->assertSame(
+			['everyList' => false, 'listIds' => [], 'learnItems' => true, 'updateItems' => false, 'updateSkipFields' => []],
+			$this->svc->forTemplate($template),
+		);
+	}
+
+	public function testSetForTemplateStoresUpdatesAndTheFieldsLeftOut(): void {
+		$template = $this->makeList(10, Checklist::KIND_TEMPLATE);
+		$this->attachments->method('findListIdsForTemplate')->willReturn([]);
+
+		$this->svc->setForTemplate($template, false, [], self::anyone(), null, true, ['stores', 'image', 'stores']);
+
+		$this->assertSame(
+			['everyList' => false, 'listIds' => [], 'learnItems' => true, 'updateItems' => true, 'updateSkipFields' => ['image', 'stores']],
+			$this->svc->forTemplate($template),
+		);
+	}
+
+	public function testTurningLearningOffTurnsUpdatesOff(): void {
+		$template = $this->makeList(10, Checklist::KIND_TEMPLATE);
+		$this->attachments->method('findListIdsForTemplate')->willReturn([]);
+		$this->svc->setForTemplate($template, false, [], self::anyone(), null, true);
+
+		$this->svc->setForTemplate($template, false, [], self::anyone(), false);
+
+		$this->assertFalse($template->learnsItems());
+		$this->assertFalse($template->updatesItems());
+	}
+
+	public function testSetForTemplateRejectsAnUnknownField(): void {
+		$template = $this->makeList(10, Checklist::KIND_TEMPLATE);
+		$this->attachments->expects($this->never())->method('setListsForTemplate');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->svc->setForTemplate($template, false, [], self::anyone(), null, true, ['name']);
+	}
+
+	public function testDuplicateCarriesUpdatesAndTheFieldsLeftOut(): void {
+		$source = $this->makeList(10, Checklist::KIND_TEMPLATE);
+		$source->setUpdateItems(true);
+		$source->setUpdateSkipFields('["image"]');
+		$copy = $this->makeList(11, Checklist::KIND_TEMPLATE);
+		$this->attachments->method('findListIdsForTemplate')->willReturn([]);
+
+		$this->svc->copyAttachments($source, $copy);
+
+		$this->assertTrue($copy->updatesItems());
+		$this->assertSame(['image'], $copy->updateSkipFieldList());
+	}
+
+	private function updatingTemplate(int $id, string $name, bool $everyList = false): Checklist {
+		$template = $this->makeList($id, Checklist::KIND_TEMPLATE, $name, everyList: $everyList, learnItems: true);
+		$template->setUpdateItems(true);
+		return $template;
+	}
+
+	public function testUpdatingEntryPrefersAnExplicitTemplateThenTheLatestEdit(): void {
+		$list = $this->makeList(1, Checklist::KIND_CHECKLIST);
+		$this->updatingTemplate(10, 'Weekly');
+		$this->updatingTemplate(11, 'Party');
+		$this->updatingTemplate(12, 'Staples', everyList: true);
+		$this->attachments->method('findTemplateIdsForList')->willReturn([10, 11]);
+		$newer = $this->makeItem(110, 11, 'milk', 200);
+		$this->itemMapper->method('findByList')->willReturnCallback(fn (int $id): array => match ($id) {
+			10 => [$this->makeItem(100, 10, 'Milk', 100)],
+			11 => [$newer],
+			12 => [$this->makeItem(120, 12, 'Milk', 900)],
+		});
+
+		$entry = $this->svc->updatingEntry($list, ' MILK ', static fn (Checklist $t): bool => true);
+
+		$this->assertSame($newer, $entry['item'] ?? null);
+		$this->assertSame(11, $entry['template']->getId());
+	}
+
+	public function testUpdatingEntrySkipsTemplatesThatDoNotUpdateOrTheCallerCannotEdit(): void {
+		$list = $this->makeList(1, Checklist::KIND_CHECKLIST);
+		$this->makeList(10, Checklist::KIND_TEMPLATE, 'Learns only', everyList: true, learnItems: true);
+		$this->updatingTemplate(11, 'Read only', everyList: true);
+		$this->itemMapper->method('findByList')->willReturn([$this->makeItem(100, 10, 'Milk')]);
+
+		$this->assertNull($this->svc->updatingEntry($list, 'Milk', static fn (Checklist $t): bool => $t->getId() !== 11));
+	}
+
+	public function testUpdatingEntryFindsNothingForANameNoTemplateHas(): void {
+		$list = $this->makeList(1, Checklist::KIND_CHECKLIST);
+		$this->updatingTemplate(10, 'Weekly', everyList: true);
+		$this->itemMapper->method('findByList')->willReturn([$this->makeItem(100, 10, 'Bread')]);
+
+		$this->assertNull($this->svc->updatingEntry($list, 'Milk', static fn (Checklist $t): bool => true));
 	}
 
 	public function testSetForTemplateTurnsLearningOnAndLeavesItWhenOmitted(): void {

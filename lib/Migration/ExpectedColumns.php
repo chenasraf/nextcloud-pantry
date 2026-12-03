@@ -83,6 +83,11 @@ final class ExpectedColumns {
 			// SELECT * hydration as the item defaults above.
 			self::col('lists', 'learn_items', Types::BOOLEAN, ['notnull' => false, 'default' => false]),
 
+			// lists — template keeps its items up to date from its lists
+			// (Version60). Same SELECT * hydration as the item defaults above.
+			self::col('lists', 'update_items', Types::BOOLEAN, ['notnull' => false, 'default' => false]),
+			self::col('lists', 'update_skip_fields', Types::TEXT, ['notnull' => false, 'default' => null]),
+
 			// lists — fill drawn items from item defaults (Version44). Same SELECT *
 			// hydration as the item defaults above.
 			self::col('lists', 'fill_from_defaults', Types::BOOLEAN, ['notnull' => false, 'default' => true]),

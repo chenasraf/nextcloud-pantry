@@ -38,6 +38,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setKind(?string $kind)
  * @method void setEveryList(?bool $everyList)
  * @method void setLearnItems(?bool $learnItems)
+ * @method void setUpdateItems(?bool $updateItems)
+ * @method void setUpdateSkipFields(?string $updateSkipFields)
  * @method void setFillFromDefaults(?bool $fillFromDefaults)
  * @method int|null getExpiryLeadDays()
  * @method void setExpiryLeadDays(?int $expiryLeadDays)
@@ -98,6 +100,10 @@ class Checklist extends Entity implements \JsonSerializable {
 	protected ?bool $everyList = false;
 	/** A template that adds the new items typed on its attached lists to itself. */
 	protected ?bool $learnItems = false;
+	/** A template whose entries take the edits people make to same-name items on its attached lists. */
+	protected ?bool $updateItems = false;
+	/** JSON list of the item fields such a template leaves as they are; see {@see \OCA\Pantry\Service\TemplateUpdateService::FIELDS}. */
+	protected ?string $updateSkipFields = null;
 	/** Whether a template item drawn here fills its empty fields from the item defaults. */
 	protected ?bool $fillFromDefaults = true;
 	/** An inventory's expiry warning, in days before the date; empty reads as {@see DEFAULT_EXPIRY_LEAD_DAYS}. */
@@ -119,6 +125,7 @@ class Checklist extends Entity implements \JsonSerializable {
 		$this->addType('lastCompletedAt', 'integer');
 		$this->addType('everyList', 'boolean');
 		$this->addType('learnItems', 'boolean');
+		$this->addType('updateItems', 'boolean');
 		$this->addType('fillFromDefaults', 'boolean');
 		$this->addType('expiryLeadDays', 'integer');
 		$this->addType('restockChecklistId', 'integer');
@@ -141,6 +148,21 @@ class Checklist extends Entity implements \JsonSerializable {
 
 	public function learnsItems(): bool {
 		return $this->getKind() === self::KIND_TEMPLATE && (bool)$this->learnItems;
+	}
+
+	public function updatesItems(): bool {
+		return $this->getKind() === self::KIND_TEMPLATE && (bool)$this->updateItems;
+	}
+
+	/**
+	 * Stored as the fields left out rather than the ones kept, so a field
+	 * added later starts out kept up to date.
+	 *
+	 * @return list<string>
+	 */
+	public function updateSkipFieldList(): array {
+		$decoded = json_decode($this->updateSkipFields ?? '[]', true);
+		return is_array($decoded) ? array_values(array_filter($decoded, 'is_string')) : [];
 	}
 
 	/** A row from before the column existed fills, like a new list. */

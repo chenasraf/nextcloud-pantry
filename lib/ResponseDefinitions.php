@@ -402,6 +402,8 @@ namespace OCA\Pantry;
  *     everyList: bool,
  *     listIds: list<int>,
  *     learnItems: bool,
+ *     updateItems: bool,
+ *     updateSkipFields: list<string>,
  * }
  *
  * @psalm-type PantryTemplateSource = array{

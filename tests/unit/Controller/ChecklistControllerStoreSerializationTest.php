@@ -85,6 +85,7 @@ class ChecklistControllerStoreSerializationTest extends TestCase {
 			$this->createMock(\OCA\Pantry\Service\RestockSyncService::class),
 			$this->createMock(\OCA\Pantry\Service\RestockService::class),
 			$this->createMock(\OCA\Pantry\Service\ItemMemoryService::class),
+			$this->createMock(\OCA\Pantry\Service\TemplateUpdateService::class),
 		);
 	}
 

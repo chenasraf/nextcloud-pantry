@@ -79,11 +79,11 @@ class TemplateAttachmentService {
 	}
 
 	/**
-	 * The lists a template is attached to, whether it covers every list, and
-	 * whether it learns new items from them. Lists that are archived or
-	 * trashed are left out.
+	 * The lists a template is attached to, whether it covers every list,
+	 * whether it learns new items from them, and whether it keeps its items up
+	 * to date from them. Lists that are archived or trashed are left out.
 	 *
-	 * @return array{everyList: bool, listIds: list<int>, learnItems: bool}
+	 * @return array{everyList: bool, listIds: list<int>, learnItems: bool, updateItems: bool, updateSkipFields: list<string>}
 	 */
 	public function forTemplate(Checklist $template): array {
 		$this->assertTemplate($template);
@@ -96,20 +96,41 @@ class TemplateAttachmentService {
 			'everyList' => $template->isEveryList(),
 			'listIds' => $listIds,
 			'learnItems' => $template->learnsItems(),
+			'updateItems' => $template->updatesItems(),
+			'updateSkipFields' => $template->updateSkipFieldList(),
 		];
 	}
 
 	/**
 	 * Replace the lists a template is attached to, its every-list switch and,
-	 * when given, its learn-items switch.
+	 * when given, its learn-items and update-items switches and the fields it
+	 * leaves out of updates.
+	 *
+	 * Keeping items up to date is part of learning them, so switching updates
+	 * on switches learning on, and switching learning off switches updates off.
 	 *
 	 * Attachments to lists the caller cannot see are kept as they are.
 	 *
 	 * @param int[] $listIds
 	 * @param callable(int $listId): bool $canAccess
+	 * @param list<string>|null $updateSkipFields
 	 */
-	public function setForTemplate(Checklist $template, bool $everyList, array $listIds, callable $canAccess, ?bool $learnItems = null): void {
+	public function setForTemplate(
+		Checklist $template,
+		bool $everyList,
+		array $listIds,
+		callable $canAccess,
+		?bool $learnItems = null,
+		?bool $updateItems = null,
+		?array $updateSkipFields = null,
+	): void {
 		$this->assertTemplate($template);
+		if ($updateSkipFields !== null) {
+			$unknown = array_diff($updateSkipFields, TemplateUpdateService::FIELDS);
+			if ($unknown !== []) {
+				throw new \InvalidArgumentException('Unknown item field: ' . implode(', ', $unknown));
+			}
+		}
 		$houseId = (int)$template->getHouseId();
 		$active = $this->activeAttachableLists($houseId);
 		$wanted = array_values(array_unique(array_map('intval', $listIds)));
@@ -132,9 +153,28 @@ class TemplateAttachmentService {
 			$template->setEveryList($everyList);
 			$changed = true;
 		}
-		if ($learnItems !== null && $template->learnsItems() !== $learnItems) {
-			$template->setLearnItems($learnItems);
+		$learn = $learnItems ?? $template->learnsItems();
+		$update = $updateItems ?? $template->updatesItems();
+		if ($updateItems === true) {
+			$learn = true;
+		} elseif (!$learn) {
+			$update = false;
+		}
+		if ($template->learnsItems() !== $learn) {
+			$template->setLearnItems($learn);
 			$changed = true;
+		}
+		if ($template->updatesItems() !== $update) {
+			$template->setUpdateItems($update);
+			$changed = true;
+		}
+		if ($updateSkipFields !== null) {
+			$skip = array_values(array_unique($updateSkipFields));
+			sort($skip);
+			if ($skip !== $template->updateSkipFieldList()) {
+				$template->setUpdateSkipFields($skip === [] ? null : json_encode($skip, JSON_THROW_ON_ERROR));
+				$changed = true;
+			}
 		}
 		if ($changed) {
 			$template->setUpdatedAt(time());
@@ -240,10 +280,66 @@ class TemplateAttachmentService {
 	}
 
 	/**
+	 * The template entry that a person's edit to an item on a list keeps up to
+	 * date, with its template, or null when none does.
+	 *
+	 * Only one entry takes the edit, so a name in several templates is not
+	 * changed in all of them: among the active templates attached to the list
+	 * that keep their items up to date and that the person can edit, an
+	 * explicitly attached template over an every-list one, then the most
+	 * recently edited entry.
+	 *
+	 * @param callable(Checklist $template): bool $canEdit
+	 * @return array{template: Checklist, item: ChecklistItem}|null
+	 */
+	public function updatingEntry(Checklist $list, string $itemName, callable $canEdit): ?array {
+		if ($list->getKind() === Checklist::KIND_TEMPLATE) {
+			return null;
+		}
+		$explicit = array_flip($this->attachments->findTemplateIdsForList((int)$list->getId()));
+		$key = self::nameKey($itemName);
+		$best = null;
+		$bestExplicit = false;
+		foreach ($this->activeTemplates((int)$list->getHouseId()) as $id => $template) {
+			$isExplicit = isset($explicit[$id]);
+			if ((!$isExplicit && !$template->isEveryList()) || !$template->updatesItems() || !$canEdit($template)) {
+				continue;
+			}
+			foreach ($this->itemMapper->findByList($id) as $item) {
+				if (self::nameKey($item->getName()) !== $key) {
+					continue;
+				}
+				$wins = $best === null || ($isExplicit === $bestExplicit
+					? $item->getUpdatedAt() > $best['item']->getUpdatedAt()
+					: $isExplicit);
+				if ($wins) {
+					$best = ['template' => $template, 'item' => $item];
+					$bestExplicit = $isExplicit;
+				}
+			}
+		}
+		return $best;
+	}
+
+	/**
+	 * Whether any active template in the house keeps its items up to date, so
+	 * an edit can skip the work of looking for one when none does.
+	 */
+	public function anyUpdatesItems(int $houseId): bool {
+		foreach ($this->activeTemplates($houseId) as $template) {
+			if ($template->updatesItems()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Carry a list's attachments onto its duplicate, where they still fit: a
 	 * checklist or inventory keeps its templates, a template keeps its lists,
-	 * its every-list switch and its learn-items switch. Crossing to or from a
-	 * template drops them.
+	 * its every-list switch, its learn-items and update-items switches and the
+	 * fields it leaves out of updates. Crossing to or from a template drops
+	 * them.
 	 */
 	public function copyAttachments(Checklist $source, Checklist $copy): void {
 		$sourceIsTemplate = $source->getKind() === Checklist::KIND_TEMPLATE;
@@ -258,9 +354,12 @@ class TemplateAttachmentService {
 				(int)$copy->getId(),
 				$this->attachments->findListIdsForTemplate((int)$source->getId()),
 			);
-			if ($source->isEveryList() || $source->learnsItems()) {
+			$skip = $source->updateSkipFieldList();
+			if ($source->isEveryList() || $source->learnsItems() || $source->updatesItems() || $skip !== []) {
 				$copy->setEveryList($source->isEveryList());
 				$copy->setLearnItems($source->learnsItems());
+				$copy->setUpdateItems($source->updatesItems());
+				$copy->setUpdateSkipFields($skip === [] ? null : json_encode($skip, JSON_THROW_ON_ERROR));
 				$this->listMapper->update($copy);
 			}
 			return;

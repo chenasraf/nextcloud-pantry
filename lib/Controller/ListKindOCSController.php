@@ -37,6 +37,7 @@ use OCA\Pantry\Service\StockLinkService;
 use OCA\Pantry\Service\StoreService;
 use OCA\Pantry\Service\TemplateAttachmentService;
 use OCA\Pantry\Service\TemplateCopyService;
+use OCA\Pantry\Service\TemplateUpdateService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\OCSController;
@@ -83,6 +84,7 @@ abstract class ListKindOCSController extends OCSController {
 		protected RestockSyncService $restockSync,
 		protected RestockService $restock,
 		protected ItemMemoryService $memory,
+		protected TemplateUpdateService $templateUpdates,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -754,7 +756,9 @@ abstract class ListKindOCSController extends OCSController {
 				$template = $this->attachments->learningTemplate($list, $item->getName(), $this->accessCheck($houseId, $uid));
 				if ($template !== null) {
 					$this->lists->copyItem((int)$item->getId(), (int)$template->getId(), $uid, null, null);
+					return;
 				}
+				$this->templateUpdates->afterCreate($list, $item, $uid, $this->editCheck($houseId, $uid), $this->imageDuplicator($houseId, $uid));
 			});
 			$this->notifications->notifyItemAdded($houseId, $uid, $item->getName(), $list->getName());
 			$this->activity->publishItemAdded(
@@ -875,7 +879,24 @@ abstract class ListKindOCSController extends OCSController {
 				$targetList = $this->loadList($houseId, $targetListId);
 				$patch['listId'] = $targetListId;
 			}
+			$templateBefore = null;
+			if ($targetList === null) {
+				$this->learn(function () use ($list, $before, &$templateBefore): void {
+					$templateBefore = $this->templateUpdates->before($list, $before);
+				});
+			}
 			$updated = $this->afterItemWrite($this->lists->updateItem($itemId, $patch), $before);
+			if ($templateBefore !== null) {
+				$this->learn(fn () => $this->templateUpdates->afterUpdate(
+					$list,
+					$before,
+					$templateBefore,
+					$updated,
+					$uid,
+					$this->editCheck($houseId, $uid),
+					$this->imageDuplicator($houseId, $uid),
+				));
+			}
 			if ($targetList === null) {
 				$this->learn(fn () => $this->memory->learnUpdated(
 					$houseId,
@@ -1213,7 +1234,7 @@ abstract class ListKindOCSController extends OCSController {
 	}
 
 	/**
-	 * @return DataResponse<Http::STATUS_OK, array{everyList: bool, listIds: list<int>, learnItems: bool}, array{}>
+	 * @return DataResponse<Http::STATUS_OK, array{everyList: bool, listIds: list<int>, learnItems: bool, updateItems: bool, updateSkipFields: list<string>}, array{}>
 	 */
 	protected function doTemplateLists(int $houseId, int $listId): DataResponse {
 		return $this->runAction(function () use ($houseId, $listId): DataResponse {
@@ -1226,14 +1247,23 @@ abstract class ListKindOCSController extends OCSController {
 
 	/**
 	 * @param list<int> $listIds
-	 * @return DataResponse<Http::STATUS_OK, array{everyList: bool, listIds: list<int>, learnItems: bool}, array{}>
+	 * @param list<string>|null $updateSkipFields
+	 * @return DataResponse<Http::STATUS_OK, array{everyList: bool, listIds: list<int>, learnItems: bool, updateItems: bool, updateSkipFields: list<string>}, array{}>
 	 */
-	protected function doSetTemplateLists(int $houseId, int $listId, bool $everyList, array $listIds, ?bool $learnItems): DataResponse {
-		return $this->runAction(function () use ($houseId, $listId, $everyList, $listIds, $learnItems): DataResponse {
+	protected function doSetTemplateLists(int $houseId, int $listId, bool $everyList, array $listIds, ?bool $learnItems, ?bool $updateItems = null, ?array $updateSkipFields = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $listId, $everyList, $listIds, $learnItems, $updateItems, $updateSkipFields): DataResponse {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
 			$template = $this->loadList($houseId, $listId);
-			$this->attachments->setForTemplate($template, $everyList, $listIds, $this->accessCheck($houseId, $uid), $learnItems);
+			$this->attachments->setForTemplate(
+				$template,
+				$everyList,
+				$listIds,
+				$this->accessCheck($houseId, $uid),
+				$learnItems,
+				$updateItems,
+				$updateSkipFields === null ? null : array_values(array_map('strval', $updateSkipFields)),
+			);
 			return new DataResponse($this->attachments->forTemplate($template));
 		});
 	}
@@ -1251,6 +1281,13 @@ abstract class ListKindOCSController extends OCSController {
 		return function (int $listId) use ($houseId, $uid, &$cache): bool {
 			return $cache[$listId] ??= $this->permissions->canAccessList($houseId, $uid, $listId);
 		};
+	}
+
+	/**
+	 * @return callable(int $fileId, string $ownerUid): ?int Copies an item image into the caller's storage.
+	 */
+	private function imageDuplicator(int $houseId, string $uid): callable {
+		return fn (int $fileId, string $ownerUid): ?int => $this->images->duplicateItemImage($ownerUid, $fileId, $uid, $houseId);
 	}
 
 	/**

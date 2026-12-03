@@ -41,6 +41,7 @@ use OCA\Pantry\Service\StockRules;
 use OCA\Pantry\Service\StoreService;
 use OCA\Pantry\Service\TemplateAttachmentService;
 use OCA\Pantry\Service\TemplateCopyService;
+use OCA\Pantry\Service\TemplateUpdateService;
 use OCP\AppFramework\OCS\OCSNotFoundException;
 use OCP\IRequest;
 use OCP\IUser;
@@ -72,11 +73,14 @@ class ListKindControllerTest extends TestCase {
 	private NotificationService $notifications;
 	/** @var ItemMemoryService&MockObject */
 	private ItemMemoryService $memory;
+	/** @var TemplateUpdateService&MockObject */
+	private TemplateUpdateService $templateUpdates;
 	/** @var CategoryService&MockObject */
 	private CategoryService $categories;
 
 	protected function setUp(): void {
 		$this->memory = $this->createMock(ItemMemoryService::class);
+		$this->templateUpdates = $this->createMock(TemplateUpdateService::class);
 		$this->categories = $this->createMock(CategoryService::class);
 		$this->activity = $this->createMock(ActivityPublisher::class);
 		$this->stockLinks = $this->createMock(StockLinkService::class);
@@ -138,6 +142,7 @@ class ListKindControllerTest extends TestCase {
 			$this->restockSync,
 			$this->restock,
 			$this->memory,
+			$this->templateUpdates,
 		);
 	}
 
@@ -1100,5 +1105,56 @@ class ListKindControllerTest extends TestCase {
 		$this->memory->expects($this->once())->method('learnCategoryChange')->with(1, $before, $after);
 
 		$this->makeController(ChecklistController::class)->batchSetCategory(1, [3], 12);
+	}
+
+	public function testANewItemOfANameATemplateHasUpdatesThatTemplate(): void {
+		$item = $this->memoryItem(Checklist::KIND_CHECKLIST, null, '2');
+		$this->lists->method('addItem')->willReturn($item);
+		$this->attachments->method('learningTemplate')->willReturn(null);
+		$this->templateUpdates->expects($this->once())->method('afterCreate')
+			->with($this->isInstanceOf(Checklist::class), $item, 'alice');
+
+		$this->makeController(ChecklistController::class)->addItem(1, 7, 'Milk', quantity: '2');
+	}
+
+	public function testANewItemATemplateLearnsDoesNotAlsoUpdateIt(): void {
+		$item = $this->memoryItem(Checklist::KIND_CHECKLIST);
+		$this->lists->method('addItem')->willReturn($item);
+		$this->attachments->method('learningTemplate')->willReturn($this->makeList(Checklist::KIND_TEMPLATE));
+		$this->templateUpdates->expects($this->never())->method('afterCreate');
+
+		$this->makeController(ChecklistController::class)->addItem(1, 7, 'Milk');
+	}
+
+	public function testEditingAnItemUpdatesTheTemplateFromWhatItWasBefore(): void {
+		$before = $this->memoryItem(Checklist::KIND_CHECKLIST, null, '2');
+		$after = clone $before;
+		$after->setQuantity('4');
+		$this->lists->method('updateItem')->willReturn($after);
+		$this->templateUpdates->method('before')->with($this->isInstanceOf(Checklist::class), $before)->willReturn(['quantity' => '2']);
+		$this->templateUpdates->expects($this->once())->method('afterUpdate')
+			->with($this->isInstanceOf(Checklist::class), $before, ['quantity' => '2'], $after, 'alice');
+
+		$this->makeController(ChecklistController::class)->updateItem(1, 7, 3, quantity: '4');
+	}
+
+	public function testMovingAnItemUpdatesNoTemplate(): void {
+		$item = $this->memoryItem(Checklist::KIND_CHECKLIST, 12);
+		$this->lists->method('updateItem')->willReturn($item);
+		$this->templateUpdates->expects($this->never())->method('before');
+		$this->templateUpdates->expects($this->never())->method('afterUpdate');
+
+		$this->makeController(ChecklistController::class)->updateItem(1, 7, 3, targetListId: 8);
+	}
+
+	public function testATemplateUpdateFailureDoesNotFailTheEdit(): void {
+		$before = $this->memoryItem(Checklist::KIND_CHECKLIST);
+		$this->lists->method('updateItem')->willReturn($before);
+		$this->templateUpdates->method('before')->willReturn([]);
+		$this->templateUpdates->method('afterUpdate')->willThrowException(new \RuntimeException('down'));
+
+		$data = $this->makeController(ChecklistController::class)->updateItem(1, 7, 3, quantity: '4')->getData();
+
+		$this->assertSame('Milk', $data['name']);
 	}
 }
