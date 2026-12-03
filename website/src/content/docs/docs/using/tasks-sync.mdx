@@ -16,26 +16,24 @@ own task list. Nobody else in the house sees your tasks, and each member can tur
 same checklist for themselves.
 
 <Aside type="note">
-	Task lists are part of every Nextcloud server. To see them in the browser, your server needs the
-	**Tasks** or **Calendar** app. On a phone or computer, use any to-do app that connects to your
-	Nextcloud account over CalDAV.
+  Task lists are part of every Nextcloud server. To see them in the browser, your server needs the
+  **Tasks** or **Calendar** app. On a phone or computer, use any to-do app that connects to your
+  Nextcloud account over CalDAV.
 </Aside>
 
 ## Turning it on
 
 <Steps>
+  1. Open the checklist and choose **Sync with Tasks …** from its menu.
 
-1. Open the checklist and choose **Sync with Tasks …** from its menu.
+  2. Under **Task list**, pick where the items go: **New task list** (named after the checklist, so
+     you can rename it here), or one of your task lists. Task lists someone shared with you appear too,
+     as long as you can add to them.
 
-2. Under **Task list**, pick where the items go: **New task list** (named after the checklist, so
-   you can rename it here), or one of your task lists. Task lists someone shared with you appear too,
-   as long as you can add to them.
+  3. Under **Items to sync**, choose **All items** or **Only scheduled items** (items with a repeat
+     schedule, such as a weekly water filter change).
 
-3. Under **Items to sync**, choose **All items** or **Only scheduled items** (items with a repeat
-   schedule, such as a weekly water filter change).
-
-4. Choose **Turn on**. The items appear in your task list straight away.
-
+  4. Choose **Turn on**. The items appear in your task list straight away.
 </Steps>
 
 ![The Sync with Tasks dialog with a new task list named after the checklist and All items selected.](/docs/tasks-sync.png)
@@ -47,22 +45,22 @@ Tasks sync is available on checklists; inventories and templates don't sync.
 
 Each item becomes one task, and Pantry keeps it up to date as the item changes.
 
-| In Pantry | In the task | Changes in Tasks come back |
-| --- | --- | --- |
-| Name and quantity | Title, as "Milk [2 L]" | Yes — a new title changes the name, the quantity or both |
-| Description | Description | Yes |
-| Checked off | Completed, with the time it was done | Yes — ticking or unticking checks or unchecks the item |
-| Next due date of a repeating item | Due date | Yes — moves the item's next due date |
-| Category | Tag | No |
+| In Pantry                         | In the task                          | Changes in Tasks come back                               |
+| --------------------------------- | ------------------------------------ | -------------------------------------------------------- |
+| Name and quantity                 | Title, as "Milk \[2 L]"              | Yes — a new title changes the name, the quantity or both |
+| Description                       | Description                          | Yes                                                      |
+| Checked off                       | Completed, with the time it was done | Yes — ticking or unticking checks or unchecks the item   |
+| Next due date of a repeating item | Due date                             | Yes — moves the item's next due date                     |
+| Category                          | Tag                                  | No                                                       |
 
 A few things to know:
 
 - **Ticking a task is the same as checking the item off in Pantry**: it restocks linked inventory
   items, sends the usual notifications, and shows you as the one who checked it.
 - **Editing the title**: the square brackets at the end of the title are the quantity, and
-  everything before them is the name. "Oat milk [1 L]" renames the item to Oat milk and sets its
+  everything before them is the name. "Oat milk \[1 L]" renames the item to Oat milk and sets its
   quantity to 1 L; removing the brackets clears the quantity. Round brackets are part of the name,
-  so "Batteries (AA) [4]" is Batteries (AA), quantity 4.
+  so "Batteries (AA) \[4]" is Batteries (AA), quantity 4.
 - **Items that don't repeat have no due date.** A due date set on one in Tasks is removed.
 - **Category changes in Tasks aren't taken back** to Pantry; the tag follows the item's category.
 - If two people edit the same item, each change is applied on its own: renaming the task doesn't

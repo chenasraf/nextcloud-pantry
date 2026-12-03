@@ -1,0 +1,19 @@
+---
+import type { androidApks } from '@/config'
+
+interface Props {
+	apks: typeof androidApks
+}
+
+const { apks } = Astro.props
+---
+
+<ul>
+	{
+		apks.map((a) => (
+			<li>
+				<a href={a.url}>{a.file}</a> <em>({a.abi} — {a.note})</em>
+			</li>
+		))
+	}
+</ul>

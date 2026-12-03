@@ -7,37 +7,34 @@ sidebar:
 ---
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components'
-import { stores, desktopDownloads, androidApks, wearApks, APP_VERSION, allReleasesUrl } from '@/config'
+import { stores, androidApks, wearApks, APP_VERSION, allReleasesUrl } from '@/config'
+import ApkList from '@/components/ApkList.astro'
+import DesktopDownloads from '@/components/DesktopDownloads.astro'
 
 Pantry has an app for **Android**, **iOS**, **Wear OS** and the **desktop**. It is a companion to the
 Pantry app running on your Nextcloud — the same checklists, inventories, photo board and notes, in
 your pocket and offline. Inventories have a tab of their own next to the lists.
 
 <Aside type="note">
-	The app needs a Nextcloud server with the [Pantry server app](/docs/getting-started/install)
-	enabled. It is a companion, not a standalone app — on its own it has nothing to connect to.
+  The app needs a Nextcloud server with the [Pantry server app](/docs/getting-started/install)
+  enabled. It is a companion, not a standalone app — on its own it has nothing to connect to.
 </Aside>
 
 ## Phone
 
 <Tabs>
-	<TabItem label="Android">
-		Requires Android 8.0 or newer.
+  <TabItem label="Android">
+    Requires Android 8.0 or newer.
 
-		- <a href={stores.googlePlay}>Google Play</a> — the recommended path; updates arrive automatically.
-		- <a href={stores.fdroid}>F-Droid</a> — for a fully open-source distribution.
-		- APK (**v{APP_VERSION}**) — download and sideload directly:
-			<ul>
-				{androidApks.map((a) => (
-					<li>
-						<a href={a.url}>{a.file}</a> <em>({a.abi} — {a.note})</em>
-					</li>
-				))}
-			</ul>
-	</TabItem>
-	<TabItem label="iOS">
-		Install from the <a href={stores.appStore}>App Store</a>.
-	</TabItem>
+    - <a href={stores.googlePlay}>Google Play</a> — the recommended path; updates arrive automatically.
+    - <a href={stores.fdroid}>F-Droid</a> — for a fully open-source distribution.
+    - APK (**v{APP_VERSION}**) — download and sideload directly:
+      <ApkList apks={androidApks} />
+  </TabItem>
+
+  <TabItem label="iOS">
+    Install from the <a href={stores.appStore}>App Store</a>.
+  </TabItem>
 </Tabs>
 
 ## Watch
@@ -49,13 +46,7 @@ have a page of their own, right after the lists.
 - <a href={stores.googlePlay}>Google Play</a> — the same listing as the phone app, so Play offers it
   on the watch once the phone app is installed.
 - APK (**v{APP_VERSION}**) — download and sideload directly:
-	<ul>
-		{wearApks.map((a) => (
-			<li>
-				<a href={a.url}>{a.file}</a> <em>({a.abi} — {a.note})</em>
-			</li>
-		))}
-	</ul>
+  <ApkList apks={wearApks} />
 
 Nothing is typed on the watch. Open Pantry on it and tap **Open on phone**: the phone app comes up
 with the request, and allowing it signs the watch in. **Sign in with QR** draws a code you scan with
@@ -66,36 +57,14 @@ build, where the transport watch pairing needs is unavailable.
 
 Downloads for the current release (**v{APP_VERSION}**):
 
-<ul>
-	{desktopDownloads.map((d) => (
-		<li>
-			<strong>{d.os}</strong>
-			{d.store ? (
-				<ul>
-					<li>
-						<a href={d.store}>App Store</a> — the same universal app as on iPhone and iPad, with
-						automatic updates.
-					</li>
-					<li>
-						<a href={d.url}>{d.file}</a> <em>({d.note})</em> — direct download.
-					</li>
-				</ul>
-			) : (
-				<>
-					{' '}
-					— <a href={d.url}>{d.file}</a> <em>({d.note})</em>
-				</>
-			)}
-		</li>
-	))}
-</ul>
+<DesktopDownloads />
 
 On Linux the download is a **standalone binary** — extract the `.tar.gz` and run it; there is no
 Flatpak or package to install.
 
 <Aside type="tip">
-	Every build, including Android APKs and the Windows and Linux archives, lives on the
-	<a href={allReleasesUrl}>GitHub releases page</a>.
+  Every build, including Android APKs and the Windows and Linux archives, lives on the
+  <a href={allReleasesUrl}>GitHub releases page</a>.
 </Aside>
 
 ## Privacy

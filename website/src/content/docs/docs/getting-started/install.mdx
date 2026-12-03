@@ -15,26 +15,19 @@ built into your Nextcloud — no command line needed.
 ## Install from the App Store
 
 <Steps>
+  1. Sign in to your Nextcloud as an administrator.
 
-1. Sign in to your Nextcloud as an administrator.
+  2. Open your profile menu (top right) and choose **Apps**.
 
-2. Open your profile menu (top right) and choose **Apps**.
+  3. Search for **Pantry**, or find it under the **Organization** category.
 
-3. Search for **Pantry**, or find it under the **Organization** category.
-
-4. Select **Download and enable**.
-
+  4. Select **Download and enable**.
 </Steps>
 
 Nextcloud downloads the app and runs its database migrations for you. Pantry then appears in the
 top navigation, ready to use.
 
-<LinkCard
-	title="Pantry on the Nextcloud App Store"
-	description="View the listing, ratings and release history."
-	href="https://apps.nextcloud.com/apps/pantry"
-	target="_blank"
-/>
+<LinkCard title="Pantry on the Nextcloud App Store" description="View the listing, ratings and release history." href="https://apps.nextcloud.com/apps/pantry" target="_blank" />
 
 ## Fallback: enable from the command line
 
@@ -47,8 +40,8 @@ sudo -u www-data php occ app:enable pantry
 ```
 
 <Aside type="tip">
-	The command line is only a fallback. For most installs, the App Store above is the recommended
-	path — it handles downloading, updating and migrations for you.
+  The command line is only a fallback. For most installs, the App Store above is the recommended
+  path — it handles downloading, updating and migrations for you.
 </Aside>
 
 ## Confirm background jobs

@@ -12,8 +12,8 @@ update in real time. An item can carry a quantity, a price, a category, one or m
 an image, and a repeat schedule.
 
 <Aside type="note">
-	The web interface and the [companion app](/docs/getting-started/pairing) work on the same
-	lists in your Nextcloud. Anything you change in one shows up in the other.
+  The web interface and the [companion app](/docs/getting-started/pairing) work on the same
+  lists in your Nextcloud. Anything you change in one shows up in the other.
 </Aside>
 
 ![A checklist in the Pantry web app, with items grouped under category headers and carrying quantities, prices, stores, labels and a weekly repeat.](/docs/checklists.png)
@@ -21,28 +21,25 @@ an image, and a repeat schedule.
 ## Create a list
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		<Steps>
+  <TabItem label="Web">
+    <Steps>
+      1. Open **Pantry** in Nextcloud and look at the checklists in the left sidebar.
 
-		1. Open **Pantry** in Nextcloud and look at the checklists in the left sidebar.
+      2. Select **New checklist**.
 
-		2. Select **New checklist**.
+      3. Give it a name, and optionally an icon, color and description.
+    </Steps>
+  </TabItem>
 
-		3. Give it a name, and optionally an icon, color and description.
+  <TabItem label="Mobile & desktop">
+    <Steps>
+      1. Open the **Checklists** tab.
 
-		</Steps>
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		<Steps>
+      2. Tap the list name at the top to open the list switcher, then **New list**.
 
-		1. Open the **Checklists** tab.
-
-		2. Tap the list name at the top to open the list switcher, then **New list**.
-
-		3. Give it a name, and optionally an icon, color and description.
-
-		</Steps>
-	</TabItem>
+      3. Give it a name, and optionally an icon, color and description.
+    </Steps>
+  </TabItem>
 </Tabs>
 
 Each list has settings for its name, description, icon, color and access, plus
@@ -62,46 +59,48 @@ Recurrence, Image, Barcode** — so you can set an item's details as you add it.
 ![The checklist composer with chips for category, stores, labels, quantity, price, description, recurrence, image and barcode.](/docs/checklists-composer.png)
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		- The composer sits at the **top** of the list, in a card titled **Add item**. Type a name in
-		  the **Item name** field, set any chips you want, and press **Enter** or **Add**.
-		- Click a row's checkbox to mark it done or undone.
-		- Clicking elsewhere on a row does whatever your **Default item click action** setting says —
-		  out of the box, nothing.
-		- On a touch screen, long-press a row to start selecting several at once.
-		- Each row's menu holds view, edit, copy to list, move to list, archive and trash.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		- The composer is pinned to the **bottom**, labeled **Add to …** with the list's name (or
-		  **Add an item …** on All lists). Type there and tap send to add an item.
-		- Tap a row's checkbox to mark it done or undone.
-		- Tapping elsewhere on a row opens the item by default, and long-pressing starts a
-		  multi-select — both are configurable.
-		- Swipe a row for quick actions — view, edit, move, copy, archive, delete.
-	</TabItem>
+  <TabItem label="Web">
+    - The composer sits at the **top** of the list, in a card titled **Add item**. Type a name in
+      the **Item name** field, set any chips you want, and press **Enter** or **Add**.
+    - Click a row's checkbox to mark it done or undone.
+    - Clicking elsewhere on a row does whatever your **Default item click action** setting says —
+      out of the box, nothing.
+    - On a touch screen, long-press a row to start selecting several at once.
+    - Each row's menu holds view, edit, copy to list, move to list, archive and trash.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    - The composer is pinned to the **bottom**, labeled **Add to …** with the list's name (or
+      **Add an item …** on All lists). Type there and tap send to add an item.
+    - Tap a row's checkbox to mark it done or undone.
+    - Tapping elsewhere on a row opens the item by default, and long-pressing starts a
+      multi-select — both are configurable.
+    - Swipe a row for quick actions — view, edit, move, copy, archive, delete.
+  </TabItem>
 </Tabs>
 
 <Aside type="tip">
-	Checked items never just vanish — they strike through and stay recoverable, so an accidental tap is
-	always undoable.
+  Checked items never just vanish — they strike through and stay recoverable, so an accidental tap is
+  always undoable.
 </Aside>
 
 What a tap or click on a row does is up to you, in **Settings**:
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		- **Default item click action** — Mark as done, View, Edit or None. Default **None**.
+  <TabItem label="Web">
+    - **Default item click action** — Mark as done, View, Edit or None. Default **None**.
 
-		A long-press on a touch screen always begins a multi-select; there are no swipe actions.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		- **Default item tap action** — Mark as done, View, Edit or None. Default **View**.
-		- **Default item long-press action** — the same, plus Multi-select. Default **Multi-select**.
-		- **Swipe actions** — on by default; turn it off to reach the same quick actions from a per-row
-		  menu button instead.
+    A long-press on a touch screen always begins a multi-select; there are no swipe actions.
+  </TabItem>
 
-		The same screen also sets the checkbox side, list density and long-name truncation.
-	</TabItem>
+  <TabItem label="Mobile & desktop">
+    - **Default item tap action** — Mark as done, View, Edit or None. Default **View**.
+    - **Default item long-press action** — the same, plus Multi-select. Default **Multi-select**.
+    - **Swipe actions** — on by default; turn it off to reach the same quick actions from a per-row
+      menu button instead.
+
+    The same screen also sets the checkbox side, list density and long-name truncation.
+  </TabItem>
 </Tabs>
 
 ### Adding something the list already has
@@ -162,16 +161,17 @@ Each guess shows as a chip you can drop before adding:
   to suggest it for that item again.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		Guesses appear under the **Item name** field as chips; click one to drop it. With **Multiple**
-		turned on, each line gets its own row of chips, and so does each item in a Markdown
-		[import](#import-and-export).
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		Guesses fill the composer's **Category** and **Quantity** chips; tap the **×** on a chip to drop
-		it. With **Multiple** turned on, and when reviewing a Markdown import, each line gets its own row
-		of guesses.
-	</TabItem>
+  <TabItem label="Web">
+    Guesses appear under the **Item name** field as chips; click one to drop it. With **Multiple**
+    turned on, each line gets its own row of chips, and so does each item in a Markdown
+    [import](#import-and-export).
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    Guesses fill the composer's **Category** and **Quantity** chips; tap the **×** on a chip to drop
+    it. With **Multiple** turned on, and when reviewing a Markdown import, each line gets its own row
+    of guesses.
+  </TabItem>
 </Tabs>
 
 ![The add item form with "500g rice" typed in, showing chips for the 500 g read from the text and a suggested Dry goods category.](/docs/checklists-smart-input.png)
@@ -215,8 +215,8 @@ item is affected — unless the detail is set to **Remember last**, in which cas
 with your change. In **All checklists**, the composer uses the defaults of the list you pick to add to.
 
 <Aside type="note">
-	Item defaults are shared by everyone in the house. Only people who can edit a list can change
-	its defaults, but anyone who adds items to it updates what **Remember last** remembers.
+  Item defaults are shared by everyone in the house. Only people who can edit a list can change
+  its defaults, but anyone who adds items to it updates what **Remember last** remembers.
 </Aside>
 
 ## Item details
@@ -271,14 +271,15 @@ narrow what you see.
 ![The filter row above a checklist — a text filter and dropdowns for categories, labels, stores and price.](/docs/checklists-filters.png)
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		Combine the filters above the list to focus on one store, category or price range, and sort the
-		list from **Sort by**.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		Tap the **Categories**, **Labels** and **Stores** chips under the list header to filter, and the
-		list / grid toggle to switch layouts.
-	</TabItem>
+  <TabItem label="Web">
+    Combine the filters above the list to focus on one store, category or price range, and sort the
+    list from **Sort by**.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    Tap the **Categories**, **Labels** and **Stores** chips under the list header to filter, and the
+    list / grid toggle to switch layouts.
+  </TabItem>
 </Tabs>
 
 ### Estimated total
@@ -353,6 +354,6 @@ Both cover the whole list rather than only what a filter or search currently sho
 confirmation first, and the message that follows carries an **Undo**.
 
 <Aside type="caution">
-	Emptying the trash or permanently deleting cannot be undone. Everything else — checking off,
-	archiving, trashing — is recoverable.
+  Emptying the trash or permanently deleting cannot be undone. Everything else — checking off,
+  archiving, trashing — is recoverable.
 </Aside>

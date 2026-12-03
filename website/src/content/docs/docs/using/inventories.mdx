@@ -16,38 +16,36 @@ your shopping list. When you tick it off there, the inventory is restocked.
 ## Create an inventory
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		<Steps>
+  <TabItem label="Web">
+    <Steps>
+      1. Open **Pantry** in Nextcloud and look at **Inventories** in the left sidebar.
 
-		1. Open **Pantry** in Nextcloud and look at **Inventories** in the left sidebar.
+      2. Select **New inventory**.
 
-		2. Select **New inventory**.
+      3. Give it a name, and optionally an icon, color and description.
+    </Steps>
+  </TabItem>
 
-		3. Give it a name, and optionally an icon, color and description.
+  <TabItem label="Mobile & desktop">
+    <Steps>
+      1. Open the **Inventories** tab and tap the inventory name at the top to open the list
+         switcher. With no inventory yet, tap **New inventory** on the empty page instead.
 
-		</Steps>
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		<Steps>
+      2. Pick **New inventory**.
 
-		1. Open the **Inventories** tab and tap the inventory name at the top to open the list
-		   switcher. With no inventory yet, tap **New inventory** on the empty page instead.
+      3. Give it a name, a color and an icon, and tap **Create list**.
+    </Steps>
 
-		2. Pick **New inventory**.
+    The **Lists** tab reaches inventories too, from **Inventories** at the top of its switcher, and
+    on a wide window they have their own heading in the side rail. **Settings → Interface → Navigation
+    order** moves or hides the **Inventories** tab.
+  </TabItem>
 
-		3. Give it a name, a color and an icon, and tap **Create list**.
-
-		</Steps>
-
-		The **Lists** tab reaches inventories too, from **Inventories** at the top of its switcher, and
-		on a wide window they have their own heading in the side rail. **Settings → Interface → Navigation
-		order** moves or hides the **Inventories** tab.
-	</TabItem>
-	<TabItem label="Watch">
-		Inventories are made on the web or in the mobile and desktop app. The watch has an
-		**Inventories** page of its own, right after the lists; tap its title to switch inventory. The
-		lists page's switcher lists them too, under their own heading after the checklists.
-	</TabItem>
+  <TabItem label="Watch">
+    Inventories are made on the web or in the mobile and desktop app. The watch has an
+    **Inventories** page of its own, right after the lists; tap its title to switch inventory. The
+    lists page's switcher lists them too, under their own heading after the checklists.
+  </TabItem>
 </Tabs>
 
 Add items with the same composer as a checklist, with two extra chips: **Stock** and **Expiry**.
@@ -63,18 +61,20 @@ single inventory. The **Inventories** filter narrows it to the storages you pick
 asks which inventory a new item goes to.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		**All inventories** is the first entry under **Inventories** in the left sidebar, and the first
-		card on the inventories page.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		**All inventories** heads the list switcher of the **Inventories** tab, and the **Inventories**
-		heading of the side rail on a wide window, once the house has two inventories.
-	</TabItem>
-	<TabItem label="Watch">
-		The **Inventories** page opens on **All inventories** when the house has two or more; tap the
-		page's title to pick a single inventory instead.
-	</TabItem>
+  <TabItem label="Web">
+    **All inventories** is the first entry under **Inventories** in the left sidebar, and the first
+    card on the inventories page.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    **All inventories** heads the list switcher of the **Inventories** tab, and the **Inventories**
+    heading of the side rail on a wide window, once the house has two inventories.
+  </TabItem>
+
+  <TabItem label="Watch">
+    The **Inventories** page opens on **All inventories** when the house has two or more; tap the
+    page's title to pick a single inventory instead.
+  </TabItem>
 </Tabs>
 
 ## Counting stock
@@ -113,48 +113,50 @@ Items that need restocking stay under their category: a status is only ever a fi
 ### Changing stock
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		- On a wide screen, a count item has a **− 4 eggs +** stepper and a level item a **Full / Low /
-		  Out** control at the end of its row.
-		- On a narrow screen, the amount moves into a **4 / 12 eggs** chip and the stepper keeps only
-		  **−** and **+**. A level item has one button naming its level, which opens **Full / Low /
-		  Out**.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		The row picks its layout by how wide the list is, not by the device: a phone held sideways, a
-		tablet in split view or a narrow desktop window each get the layout that fits.
+  <TabItem label="Web">
+    - On a wide screen, a count item has a **− 4 eggs +** stepper and a level item a **Full / Low /
+      Out** control at the end of its row.
+    - On a narrow screen, the amount moves into a **4 / 12 eggs** chip and the stepper keeps only
+      **−** and **+**. A level item has one button naming its level, which opens **Full / Low /
+      Out**.
+  </TabItem>
 
-		- **Wide** (more than 600 points across): a **− 4 eggs +** stepper, or a **Full / Low / Out**
-		  control for a level item.
-		- **Narrow**: the amount moves into a **4 / 12 eggs** chip and the row keeps only **−** and
-		  **+**. A level item has one button naming its level, which opens **Full / Low / Out**.
-		- **Hold −** to empty it, **hold +** to fill it to its target.
-		- **Hold the amount** — the stepper's number, or the **4 / 12 eggs** chip — to type how many
-		  you have.
-		- A run of taps is saved once you stop tapping, as a single change; tapping back to where you
-		  started saves nothing. Leaving the app saves straight away.
-		- Tapping and long-pressing a row follow your **Default item tap action** and **Default item
-		  long-press action**. Since inventory items cannot be checked, **Mark as done** opens the item
-		  instead.
-		- Swipe a row for **View**, **Edit**, **Move**, **Copy**, **Archive** and **Remove**.
-	</TabItem>
-	<TabItem label="Watch">
-		- Each row shows the status icon, the name, and the gauge as a thin line under it. The row in
-		  the middle of the screen also shows its amount and its most urgent chip, plus the category,
-		  store and label chips your chip settings allow.
-		- **Tap a row** to adjust it: **−** and **+** for a count item, **Full / Low / Out** for a level
-		  item. **Hold −** to empty it, **hold +** to fill it.
-		- Nothing is saved while the row is open. Tap **✓**, or scroll the row away with your finger or
-		  the crown, to close it: its change, such as **+3 eggs**, then waits out the undo window on the
-		  row. **Tap the row** before it runs out to take the change back.
-		- Stepping back to where you started saves nothing. Leaving the app saves an open row straight
-		  away, without the undo window.
-		- **Long-press a row** for its details: the amount, every chip, the stock and expiry lines, how
-		  it reaches the shopping list, and **Open on phone**.
+  <TabItem label="Mobile & desktop">
+    The row picks its layout by how wide the list is, not by the device: a phone held sideways, a
+    tablet in split view or a narrow desktop window each get the layout that fits.
 
-		Everything else — the item's stock and expiry fields, links, inventory settings and adding items
-		— is done on the phone or the web.
-	</TabItem>
+    - **Wide** (more than 600 points across): a **− 4 eggs +** stepper, or a **Full / Low / Out**
+      control for a level item.
+    - **Narrow**: the amount moves into a **4 / 12 eggs** chip and the row keeps only **−** and
+      **+**. A level item has one button naming its level, which opens **Full / Low / Out**.
+    - **Hold −** to empty it, **hold +** to fill it to its target.
+    - **Hold the amount** — the stepper's number, or the **4 / 12 eggs** chip — to type how many
+      you have.
+    - A run of taps is saved once you stop tapping, as a single change; tapping back to where you
+      started saves nothing. Leaving the app saves straight away.
+    - Tapping and long-pressing a row follow your **Default item tap action** and **Default item
+      long-press action**. Since inventory items cannot be checked, **Mark as done** opens the item
+      instead.
+    - Swipe a row for **View**, **Edit**, **Move**, **Copy**, **Archive** and **Remove**.
+  </TabItem>
+
+  <TabItem label="Watch">
+    - Each row shows the status icon, the name, and the gauge as a thin line under it. The row in
+      the middle of the screen also shows its amount and its most urgent chip, plus the category,
+      store and label chips your chip settings allow.
+    - **Tap a row** to adjust it: **−** and **+** for a count item, **Full / Low / Out** for a level
+      item. **Hold −** to empty it, **hold +** to fill it.
+    - Nothing is saved while the row is open. Tap **✓**, or scroll the row away with your finger or
+      the crown, to close it: its change, such as **+3 eggs**, then waits out the undo window on the
+      row. **Tap the row** before it runs out to take the change back.
+    - Stepping back to where you started saves nothing. Leaving the app saves an open row straight
+      away, without the undo window.
+    - **Long-press a row** for its details: the amount, every chip, the stock and expiry lines, how
+      it reaches the shopping list, and **Open on phone**.
+
+    Everything else — the item's stock and expiry fields, links, inventory settings and adding items
+    — is done on the phone or the web.
+  </TabItem>
 </Tabs>
 
 ### Finding what needs restocking
@@ -164,19 +166,21 @@ Items that need restocking stay under their category: a status is only ever a fi
   out, expiring or expired), or those **In stock**.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		The count sits beside each inventory in the left sidebar, and **Stock** is one of the filter
-		dropdowns above the list.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		The count is a badge beside each inventory in the list switcher, and in the side rail on a wide
-		window. **Stock** sits in the filter row under the list header, next to **Categories**,
-		**Stores** and **Labels**.
-	</TabItem>
-	<TabItem label="Watch">
-		The count shows beside each inventory in the list switcher. An inventory opens on all its items;
-		the **Needs restock** chip at the top of the list narrows it to those that need restocking.
-	</TabItem>
+  <TabItem label="Web">
+    The count sits beside each inventory in the left sidebar, and **Stock** is one of the filter
+    dropdowns above the list.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    The count is a badge beside each inventory in the list switcher, and in the side rail on a wide
+    window. **Stock** sits in the filter row under the list header, next to **Categories**,
+    **Stores** and **Labels**.
+  </TabItem>
+
+  <TabItem label="Watch">
+    The count shows beside each inventory in the list switcher. An inventory opens on all its items;
+    the **Needs restock** chip at the top of the list narrows it to those that need restocking.
+  </TabItem>
 </Tabs>
 
 ## Expiry dates
@@ -206,15 +210,17 @@ added to it, or put back on it when they are already there. Without one, they ar
 inventory, and the inventory says so above the list.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		**Inventory settings** is in the inventory's toolbar actions.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		Open the inventory's **⋮** menu and tap **Inventory settings** under **Manage**.
-	</TabItem>
-	<TabItem label="Watch">
-		Inventory settings are changed on the phone or the web.
-	</TabItem>
+  <TabItem label="Web">
+    **Inventory settings** is in the inventory's toolbar actions.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    Open the inventory's **⋮** menu and tap **Inventory settings** under **Manage**.
+  </TabItem>
+
+  <TabItem label="Watch">
+    Inventory settings are changed on the phone or the web.
+  </TabItem>
 </Tabs>
 
 ![The Inventory settings dialog for Pantry, with Groceries as the restock checklist, an expiry warning of 2 days and the daily stock summary turned on.](/docs/inventories-settings.png)
@@ -245,21 +251,23 @@ another list. Linking fills in what one side leaves empty from the other, and ch
 side already says.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		On a wide screen, the link button on each row shows the link and opens it. The item dialog's
-		**Shopping list** card does the same at every width.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		- **Wide** rows have a link button that opens a menu: the linked item with **Unlink**, or the
-		  matches to pick from and the **Add to shopping list when low** switch, then **Link by hand**.
-		- **Narrow** rows show a chip instead: the linked list's name, **Not linked · 2 matches, pick
-		  one**, or **Not added to a shopping list**.
-		- **Edit** on an item has the **Shopping list** card at every width.
-	</TabItem>
-	<TabItem label="Watch">
-		An item's details show how it reaches the shopping list. Links are changed on the phone or the
-		web.
-	</TabItem>
+  <TabItem label="Web">
+    On a wide screen, the link button on each row shows the link and opens it. The item dialog's
+    **Shopping list** card does the same at every width.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    - **Wide** rows have a link button that opens a menu: the linked item with **Unlink**, or the
+      matches to pick from and the **Add to shopping list when low** switch, then **Link by hand**.
+    - **Narrow** rows show a chip instead: the linked list's name, **Not linked · 2 matches, pick
+      one**, or **Not added to a shopping list**.
+    - **Edit** on an item has the **Shopping list** card at every width.
+  </TabItem>
+
+  <TabItem label="Watch">
+    An item's details show how it reaches the shopping list. Links are changed on the phone or the
+    web.
+  </TabItem>
 </Tabs>
 
 ![The Shopping list card of the item dialog for Butter: linked to Butter on Groceries, which asks for 4 blocks, with Unlink and Link to a different item buttons.](/docs/inventories-shopping-list.png)
@@ -279,17 +287,19 @@ Turn the switch back on to have it linked again when it is next needed.
 - A message tells you whenever your change added, brought back or updated an item on the list.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		The message shows after each change that touched the shopping list.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		The message shows when the server answers within a few seconds and the inventory is still on
-		screen. Changes made offline and sent later show no message; the shopping list and the daily
-		stock summary still reflect them.
-	</TabItem>
-	<TabItem label="Watch">
-		The watch shows no messages about the shopping list.
-	</TabItem>
+  <TabItem label="Web">
+    The message shows after each change that touched the shopping list.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    The message shows when the server answers within a few seconds and the inventory is still on
+    screen. Changes made offline and sent later show no message; the shopping list and the daily
+    stock summary still reflect them.
+  </TabItem>
+
+  <TabItem label="Watch">
+    The watch shows no messages about the shopping list.
+  </TabItem>
 </Tabs>
 
 ### Changing the amount on the shopping list
@@ -329,9 +339,9 @@ The checked-off item says what it did until it is unchecked:
 ![The checked-off Butter item on Groceries, reading "Restocked Butter (Pantry) +4 · uncheck to undo".](/docs/inventories-restocked.png)
 
 <Aside type="tip">
-	Ticked the wrong thing? **Uncheck it** to take the stock back out and put the old date back. A
-	date someone changed by hand since stays as it is. **Uncheck all** and a repeat schedule
-	reopening an item leave stock alone.
+  Ticked the wrong thing? **Uncheck it** to take the stock back out and put the old date back. A
+  date someone changed by hand since stays as it is. **Uncheck all** and a repeat schedule
+  reopening an item leave stock alone.
 </Aside>
 
 ### Putting a trip away
@@ -353,21 +363,22 @@ was restocks where it is linked. A storage that is still short of its target aft
 list for the rest. Unchecking the item afterwards takes out exactly what you put away.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		**Put away** sits below the grand total, folded into a summary of how many items go to each
-		storage; the review remembers whether you last left it open. Opened, items are grouped under
-		the storage they go to. An item's **⋯** menu moves it, splits it with **Also put some in**, or
-		removes it from that storage. **Fill** stands for an empty amount; click it to type one.
-		Anything going nowhere is listed under **Not put away**; click it to pick a storage.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		**Put away** sits below the grand total, folded into a summary of how many items go to each
-		storage; the review remembers, per house, whether you last left it open. Opened, items are
-		grouped under the storage they go to. An item's **⋯** menu moves it, splits it with **Also put
-		some in**, or removes it from that storage. **Fill** stands for an empty amount; tap it to type
-		one, and typing 0 removes the storage once you leave the field. Anything going nowhere is listed
-		under **Not put away**; tap it to pick a storage.
-	</TabItem>
+  <TabItem label="Web">
+    **Put away** sits below the grand total, folded into a summary of how many items go to each
+    storage; the review remembers whether you last left it open. Opened, items are grouped under
+    the storage they go to. An item's **⋯** menu moves it, splits it with **Also put some in**, or
+    removes it from that storage. **Fill** stands for an empty amount; click it to type one.
+    Anything going nowhere is listed under **Not put away**; click it to pick a storage.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    **Put away** sits below the grand total, folded into a summary of how many items go to each
+    storage; the review remembers, per house, whether you last left it open. Opened, items are
+    grouped under the storage they go to. An item's **⋯** menu moves it, splits it with **Also put
+    some in**, or removes it from that storage. **Fill** stands for an empty amount; tap it to type
+    one, and typing 0 removes the storage once you leave the field. Anything going nowhere is listed
+    under **Not put away**; tap it to pick a storage.
+  </TabItem>
 </Tabs>
 
 ### Raising stock by hand
@@ -378,17 +389,19 @@ and the row offers **Renew expiry →** the renewed date instead. Tap it if you 
 to the item, or leaving the page, puts the offer away.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		The offer is a chip on the row.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		The offer is a chip on the row, and **Renew expiry** also joins the row's swipe actions while it
-		is up.
-	</TabItem>
-	<TabItem label="Watch">
-		The offer rises from the bottom of the screen while the row is open. Tapping it renews the date
-		and closes the row; the renewal goes out with the row's change.
-	</TabItem>
+  <TabItem label="Web">
+    The offer is a chip on the row.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    The offer is a chip on the row, and **Renew expiry** also joins the row's swipe actions while it
+    is up.
+  </TabItem>
+
+  <TabItem label="Watch">
+    The offer rises from the bottom of the screen while the row is open. Tapping it renews the date
+    and closes the row; the renewal goes out with the row's change.
+  </TabItem>
 </Tabs>
 
 ## Working offline in the app
@@ -411,11 +424,12 @@ Everyone who can see the inventory gets it. Turn it off for the whole inventory 
 summary** in **Inventory settings**, or just for yourself with **Daily stock summary**:
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		Under **Personal settings** → **Notifications**.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		Under **Settings** → **Notifications**. Tapping the notification opens the inventory with
-		**Needs restock** picked in the **Stock** filter.
-	</TabItem>
+  <TabItem label="Web">
+    Under **Personal settings** → **Notifications**.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    Under **Settings** → **Notifications**. Tapping the notification opens the inventory with
+    **Needs restock** picked in the **Stock** filter.
+  </TabItem>
 </Tabs>

@@ -13,8 +13,8 @@ list, and it then appears on every item it applies to, ready to fill in. Date fi
 reminder before they come due.
 
 <Aside type="note">
-	The web interface and the [companion app](/docs/getting-started/pairing) work on the same
-	fields and values in your Nextcloud. Anything you change in one shows up in the other.
+  The web interface and the [companion app](/docs/getting-started/pairing) work on the same
+  fields and values in your Nextcloud. Anything you change in one shows up in the other.
 </Aside>
 
 There are two things you do with custom fields: **define** them in the manager, and **fill in their
@@ -27,30 +27,27 @@ controlled by a house permission — a member without it can still fill in value
 manager.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		<Steps>
+  <TabItem label="Web">
+    <Steps>
+      1. Open a list, or the checklists overview.
 
-		1. Open a list, or the checklists overview.
+      2. Open the **…** actions menu and select **Manage custom fields**. It sits alongside
+         **Manage labels** and **Manage stores**.
 
-		2. Open the **…** actions menu and select **Manage custom fields**. It sits alongside
-		   **Manage labels** and **Manage stores**.
+      3. The **Custom fields** dialog opens with your fields grouped by scope.
+    </Steps>
+  </TabItem>
 
-		3. The **Custom fields** dialog opens with your fields grouped by scope.
+  <TabItem label="Mobile & desktop">
+    <Steps>
+      1. Open the **Checklists** screen.
 
-		</Steps>
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		<Steps>
+      2. Tap the **Custom fields** button in the toolbar, or open the **⋮** menu and select **Custom
+         fields**.
 
-		1. Open the **Checklists** screen.
-
-		2. Tap the **Custom fields** button in the toolbar, or open the **⋮** menu and select **Custom
-		   fields**.
-
-		3. The **Custom fields** screen opens with your fields grouped by scope.
-
-		</Steps>
-	</TabItem>
+      3. The **Custom fields** screen opens with your fields grouped by scope.
+    </Steps>
+  </TabItem>
 </Tabs>
 
 ![The Custom fields manager, showing fields grouped under scope headers with a type icon, name and type label on each row.](/docs/custom-fields-manager.png)
@@ -89,22 +86,23 @@ deleted from inside the editor.
 ## The five field types
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		- **Text** — a line of text, or a multi-line area when **Multi-line text area** is turned on.
-		- **Number** — a numeric value.
-		- **Checkbox** — a simple on/off toggle.
-		- **Date** — a calendar date, with optional reminders (see below).
-		- **Select** — a single choice from a list of options you define. Add, rename, remove and drag to
-		  reorder the options; renaming or reordering never disturbs values already chosen.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		- **Text** — a line of text, or a multi-line area when multi-line is turned on.
-		- **Number** — a numeric value.
-		- **Checkbox** — a simple on/off toggle.
-		- **Date** — a calendar date, with optional reminders (see below).
-		- **Select** — a single choice from a list of options you define. Add, rename and remove the
-		  options; a value already chosen follows its option even if you rename it.
-	</TabItem>
+  <TabItem label="Web">
+    - **Text** — a line of text, or a multi-line area when **Multi-line text area** is turned on.
+    - **Number** — a numeric value.
+    - **Checkbox** — a simple on/off toggle.
+    - **Date** — a calendar date, with optional reminders (see below).
+    - **Select** — a single choice from a list of options you define. Add, rename, remove and drag to
+      reorder the options; renaming or reordering never disturbs values already chosen.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    - **Text** — a line of text, or a multi-line area when multi-line is turned on.
+    - **Number** — a numeric value.
+    - **Checkbox** — a simple on/off toggle.
+    - **Date** — a calendar date, with optional reminders (see below).
+    - **Select** — a single choice from a list of options you define. Add, rename and remove the
+      options; a value already chosen follows its option even if you rename it.
+  </TabItem>
 </Tabs>
 
 A **default value** pre-fills the field on newly added items: default text or number, a checkbox that
@@ -120,14 +118,15 @@ Applicable fields appear in a **Custom fields** section when you add or edit an 
 field. Anyone who can add or edit items can fill them in.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		Open an item to edit it, or expand the composer when adding one, and fill in the **Custom fields**
-		section. Each control uses its field's hint as a placeholder while empty.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		Open an item to edit it, or use the **Custom fields** tool in the compose bar when adding one, and
-		fill in the section. An item's detail screen also shows its set values.
-	</TabItem>
+  <TabItem label="Web">
+    Open an item to edit it, or expand the composer when adding one, and fill in the **Custom fields**
+    section. Each control uses its field's hint as a placeholder while empty.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    Open an item to edit it, or use the **Custom fields** tool in the compose bar when adding one, and
+    fill in the section. An item's detail screen also shows its set values.
+  </TabItem>
 </Tabs>
 
 ![The Custom fields section of the item editor, with a control for each applicable field.](/docs/custom-fields-item.png)
@@ -169,14 +168,15 @@ own lead time, with a clear note when an item's reminder differs from the field 
 return to it.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		In an item's date control, turn on **Remind me** and pick a lead time. **Custom reminder for this
-		item** shows when it differs from the field's default; **Use field default** clears the override.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		In an item's date control, turn on **Remind me** and pick a lead time. **Custom reminder for this
-		item** shows when it differs from the field's default; **Use field default** reverts it.
-	</TabItem>
+  <TabItem label="Web">
+    In an item's date control, turn on **Remind me** and pick a lead time. **Custom reminder for this
+    item** shows when it differs from the field's default; **Use field default** clears the override.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    In an item's date control, turn on **Remind me** and pick a lead time. **Custom reminder for this
+    item** shows when it differs from the field's default; **Use field default** reverts it.
+  </TabItem>
 </Tabs>
 
 ![A date field's per-item reminder controls, with a Remind me toggle and a lead-time selector.](/docs/custom-fields-reminder.png)
@@ -186,9 +186,9 @@ notification, so an item with two dates due can send two. Opening a reminder tak
 item it belongs to.
 
 <Aside type="tip">
-	Reminders arrive at a time of day set per house, under **House settings → Custom field reminders**,
-	on the house's clock. A date already past when its reminder is first due still nudges you once, so a
-	missed day is not silently skipped.
+  Reminders arrive at a time of day set per house, under **House settings → Custom field reminders**,
+  on the house's clock. A date already past when its reminder is first due still nudges you once, so a
+  missed day is not silently skipped.
 </Aside>
 
 ## Edit and delete fields

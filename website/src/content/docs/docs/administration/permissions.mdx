@@ -53,16 +53,16 @@ editing the Member role or introducing custom roles.
 | `canDeleteNotes`  | Trashing, restoring, and permanently deleting notes                                               |
 
 <Aside type="note">
-	There is no separate "edit item" or "archive item" capability. Editing an item, reordering,
-	setting its category or stores, changing its image, and **archiving/unarchiving** are all governed
-	by `canEditLists`. Trashing an item is governed separately by `canDeleteItems`.
+  There is no separate "edit item" or "archive item" capability. Editing an item, reordering,
+  setting its category or stores, changing its image, and **archiving/unarchiving** are all governed
+  by `canEditLists`. Trashing an item is governed separately by `canDeleteItems`.
 
-	Managing **categories** and **stores** (creating, editing, deleting them) is likewise governed by
-	`canEditLists`; listing them requires `canViewLists`. Neither has its own capability.
+  Managing **categories** and **stores** (creating, editing, deleting them) is likewise governed by
+  `canEditLists`; listing them requires `canViewLists`. Neither has its own capability.
 
-	`canEditFields` covers custom-field **definitions**, not the values stored on items. Filling in
-	an item's custom-field values travels with the item write itself — `canAddItems` when creating
-	the item, `canEditLists` when editing it.
+  `canEditFields` covers custom-field **definitions**, not the values stored on items. Filling in
+  an item's custom-field values travels with the item write itself — `canAddItems` when creating
+  the item, `canEditLists` when editing it.
 </Aside>
 
 ## How enforcement works
@@ -133,15 +133,15 @@ Columns: **View** = `canViewLists`, **Create** = `canCreateLists`, **Edit** = `c
 
 | Action                                                                 | View | Create | Edit | Delete |
 | ---------------------------------------------------------------------- | :--: | :----: | :--: | :----: |
-| View lists / open a list                                               |  ✅  |        |      |        |
-| View the lists trash                                                   |  ✅  |        |      |        |
-| Create a list                                                          |      |   ✅   |      |        |
-| Edit a list (name, description, icon, color, "delete on done" default) |      |        |  ✅  |        |
-| Reorder lists                                                          |      |        |  ✅  |        |
-| Trash a list                                                           |      |        |      |   ✅   |
-| Restore a list from trash                                              |      |        |      |   ✅   |
-| Permanently delete a list                                              |      |        |      |   ✅   |
-| Empty the lists trash                                                  |      |        |      |   ✅   |
+| View lists / open a list                                               |   ✅  |        |      |        |
+| View the lists trash                                                   |   ✅  |        |      |        |
+| Create a list                                                          |      |    ✅   |      |        |
+| Edit a list (name, description, icon, color, "delete on done" default) |      |        |   ✅  |        |
+| Reorder lists                                                          |      |        |   ✅  |        |
+| Trash a list                                                           |      |        |      |    ✅   |
+| Restore a list from trash                                              |      |        |      |    ✅   |
+| Permanently delete a list                                              |      |        |      |    ✅   |
+| Empty the lists trash                                                  |      |        |      |    ✅   |
 
 <Aside type="note">Restricting a list to specific roles is admin-only.</Aside>
 
@@ -152,24 +152,24 @@ Columns: **View** = `canViewLists`, **Add** = `canAddItems`, **Check** = `canChe
 
 | Action                                              | View | Add | Check | Edit | Copy | Move | Delete |
 | --------------------------------------------------- | :--: | :-: | :---: | :--: | :--: | :--: | :----: |
-| View items                                          |  ✅  |     |       |      |      |      |        |
-| View the items trash                                |  ✅  |     |       |      |      |      |        |
-| View the items archive                              |  ✅  |     |       |      |      |      |        |
-| Add an item                                         |      | ✅  |       |      |      |      |        |
-| Toggle an item done / undone                        |      |     |  ✅   |      |      |      |        |
-| Edit an item                                        |      |     |       |  ✅  |      |      |        |
-| Reorder items                                       |      |     |       |  ✅  |      |      |        |
-| Set / clear an item's category                      |      |     |       |  ✅  |      |      |        |
-| Set / clear an item's stores (incl. in bulk)        |      |     |       |  ✅  |      |      |        |
-| Upload, link or clear an item image                 |      |     |       |  ✅  |      |      |        |
-| Archive an item                                     |      |     |       |  ✅  |      |      |        |
-| Unarchive an item                                   |      |     |       |  ✅  |      |      |        |
-| Copy items to another list                          |      |     |       |      |  ✅  |      |        |
-| Move items to another list                          |      |     |       |      |      |  ✅  |        |
-| Trash an item                                       |      |     |       |      |      |      |   ✅   |
-| Restore an item from trash                          |      |     |       |      |      |      |   ✅   |
-| Permanently delete an item (incl. from the archive) |      |     |       |      |      |      |   ✅   |
-| Empty the items trash                               |      |     |       |      |      |      |   ✅   |
+| View items                                          |   ✅  |     |       |      |      |      |        |
+| View the items trash                                |   ✅  |     |       |      |      |      |        |
+| View the items archive                              |   ✅  |     |       |      |      |      |        |
+| Add an item                                         |      |  ✅  |       |      |      |      |        |
+| Toggle an item done / undone                        |      |     |   ✅   |      |      |      |        |
+| Edit an item                                        |      |     |       |   ✅  |      |      |        |
+| Reorder items                                       |      |     |       |   ✅  |      |      |        |
+| Set / clear an item's category                      |      |     |       |   ✅  |      |      |        |
+| Set / clear an item's stores (incl. in bulk)        |      |     |       |   ✅  |      |      |        |
+| Upload, link or clear an item image                 |      |     |       |   ✅  |      |      |        |
+| Archive an item                                     |      |     |       |   ✅  |      |      |        |
+| Unarchive an item                                   |      |     |       |   ✅  |      |      |        |
+| Copy items to another list                          |      |     |       |      |   ✅  |      |        |
+| Move items to another list                          |      |     |       |      |      |   ✅  |        |
+| Trash an item                                       |      |     |       |      |      |      |    ✅   |
+| Restore an item from trash                          |      |     |       |      |      |      |    ✅   |
+| Permanently delete an item (incl. from the archive) |      |     |       |      |      |      |    ✅   |
+| Empty the items trash                               |      |     |       |      |      |      |    ✅   |
 
 ### Custom fields
 
@@ -177,16 +177,16 @@ Columns: **View** = `canViewLists`, **Manage** = `canEditFields`.
 
 | Action                                                      | View | Manage |
 | ----------------------------------------------------------- | :--: | :----: |
-| List a house's custom-field definitions                     |  ✅  |        |
-| Create a field definition                                   |      |   ✅   |
-| Edit a field definition (name, list scope)                  |      |   ✅   |
-| Reorder field definitions                                   |      |   ✅   |
-| Delete a field definition                                   |      |   ✅   |
-| Delete a `select` option (remapping or clearing its values) |      |   ✅   |
+| List a house's custom-field definitions                     |   ✅  |        |
+| Create a field definition                                   |      |    ✅   |
+| Edit a field definition (name, list scope)                  |      |    ✅   |
+| Reorder field definitions                                   |      |    ✅   |
+| Delete a field definition                                   |      |    ✅   |
+| Delete a `select` option (remapping or clearing its values) |      |    ✅   |
 
 <Aside type="note">
-	Setting custom-field values on an item is not listed here — it is part of the item write and
-	requires `canAddItems` or `canEditLists` accordingly.
+  Setting custom-field values on an item is not listed here — it is part of the item write and
+  requires `canAddItems` or `canEditLists` accordingly.
 </Aside>
 
 ### Photos
@@ -196,20 +196,20 @@ Columns: **View** = `canViewPhotos`, **Upload** = `canUploadPhotos`, **Update** 
 
 | Action                         | View | Upload | Update | Move | Delete |
 | ------------------------------ | :--: | :----: | :----: | :--: | :----: |
-| View photos and folders        |  ✅  |        |        |      |        |
-| View the photos trash          |  ✅  |        |        |      |        |
-| Upload or link a photo         |      |   ✅   |        |      |        |
-| Edit a photo caption           |      |        |   ✅   |      |        |
-| Move a photo to another folder |      |        |        |  ✅  |        |
-| Reorder photos                 |      |        |        |  ✅  |        |
-| Create a folder                |      |        |        |  ✅  |        |
-| Rename a folder                |      |        |        |  ✅  |        |
-| Reorder folders                |      |        |        |  ✅  |        |
-| Delete a folder                |      |        |        |      |   ✅   |
-| Trash a photo                  |      |        |        |      |   ✅   |
-| Restore a photo from trash     |      |        |        |      |   ✅   |
-| Permanently delete a photo     |      |        |        |      |   ✅   |
-| Empty the photos trash         |      |        |        |      |   ✅   |
+| View photos and folders        |   ✅  |        |        |      |        |
+| View the photos trash          |   ✅  |        |        |      |        |
+| Upload or link a photo         |      |    ✅   |        |      |        |
+| Edit a photo caption           |      |        |    ✅   |      |        |
+| Move a photo to another folder |      |        |        |   ✅  |        |
+| Reorder photos                 |      |        |        |   ✅  |        |
+| Create a folder                |      |        |        |   ✅  |        |
+| Rename a folder                |      |        |        |   ✅  |        |
+| Reorder folders                |      |        |        |   ✅  |        |
+| Delete a folder                |      |        |        |      |    ✅   |
+| Trash a photo                  |      |        |        |      |    ✅   |
+| Restore a photo from trash     |      |        |        |      |    ✅   |
+| Permanently delete a photo     |      |        |        |      |    ✅   |
+| Empty the photos trash         |      |        |        |      |    ✅   |
 
 ### Notes
 
@@ -218,13 +218,13 @@ Columns: **View** = `canViewNotes`, **Create** = `canCreateNotes`, **Update** = 
 
 | Action                              | View | Create | Update | Delete |
 | ----------------------------------- | :--: | :----: | :----: | :----: |
-| View notes                          |  ✅  |        |        |        |
-| View the notes trash                |  ✅  |        |        |        |
-| Create a note                       |      |   ✅   |        |        |
-| Edit a note (title, content, color) |      |        |   ✅   |        |
-| Pin / unpin a note                  |      |        |   ✅   |        |
-| Reorder notes                       |      |        |   ✅   |        |
-| Trash a note                        |      |        |        |   ✅   |
-| Restore a note from trash           |      |        |        |   ✅   |
-| Permanently delete a note           |      |        |        |   ✅   |
-| Empty the notes trash               |      |        |        |   ✅   |
+| View notes                          |   ✅  |        |        |        |
+| View the notes trash                |   ✅  |        |        |        |
+| Create a note                       |      |    ✅   |        |        |
+| Edit a note (title, content, color) |      |        |    ✅   |        |
+| Pin / unpin a note                  |      |        |    ✅   |        |
+| Reorder notes                       |      |        |    ✅   |        |
+| Trash a note                        |      |        |        |    ✅   |
+| Restore a note from trash           |      |        |        |    ✅   |
+| Permanently delete a note           |      |        |        |    ✅   |
+| Empty the notes trash               |      |        |        |    ✅   |

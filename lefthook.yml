@@ -9,6 +9,10 @@ pre-commit:
       glob: "*.{scss,vue,ts,md}"
       run: pnpm prettier --write {staged_files}
       stage_fixed: true
+    remark-mdx:
+      glob: "*.mdx"
+      run: pnpm remark {staged_files} --output --quiet --frail
+      stage_fixed: true
     prettier-json:
       glob: "*.json"
       exclude: "openapi.json"

@@ -17,30 +17,27 @@ a name, added one at a time, or applied all at once.
 ## Create a template
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		<Steps>
+  <TabItem label="Web">
+    <Steps>
+      1. Open **Pantry** in Nextcloud and look at **Templates** in the left sidebar.
 
-		1. Open **Pantry** in Nextcloud and look at **Templates** in the left sidebar.
+      2. Select **New template**.
 
-		2. Select **New template**.
+      3. Give it a name, and optionally an icon, color and description.
+    </Steps>
+  </TabItem>
 
-		3. Give it a name, and optionally an icon, color and description.
+  <TabItem label="Mobile & desktop">
+    <Steps>
+      1. Open the **Checklists** tab and tap the list name at the top to open the list switcher.
 
-		</Steps>
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		<Steps>
+      2. Pick **Templates** at the top of the switcher, then **New template**.
 
-		1. Open the **Checklists** tab and tap the list name at the top to open the list switcher.
+      3. Give it a name, a color and an icon, and tap **Create list**.
+    </Steps>
 
-		2. Pick **Templates** at the top of the switcher, then **New template**.
-
-		3. Give it a name, a color and an icon, and tap **Create list**.
-
-		</Steps>
-
-		On a wide window, templates also have their own heading in the side rail.
-	</TabItem>
+    On a wide window, templates also have their own heading in the side rail.
+  </TabItem>
 </Tabs>
 
 Templates stay on the web and the mobile and desktop app; the watch shows only checklists and
@@ -73,15 +70,16 @@ Attach from either side:
   in the house, including ones made later.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		Both fields are in the list's edit dialog: **Edit checklist**, **Edit inventory** or **Edit
-		template**.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		In the list switcher, open the list's **⋮** menu and tap **Edit checklist**, **Edit inventory**
-		or **Edit template**. **Templates:**
-		and **Suggest in:** need a connection, so they are left out of the form while you are offline.
-	</TabItem>
+  <TabItem label="Web">
+    Both fields are in the list's edit dialog: **Edit checklist**, **Edit inventory** or **Edit
+    template**.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    In the list switcher, open the list's **⋮** menu and tap **Edit checklist**, **Edit inventory**
+    or **Edit template**. **Templates:**
+    and **Suggest in:** need a connection, so they are left out of the form while you are offline.
+  </TabItem>
 </Tabs>
 
 ![The Suggest in field of Edit template, with the Every list switch off and Fridge and Groceries picked.](/docs/templates-suggest-in.png)
@@ -109,15 +107,16 @@ default.
   trip, or copied or moved from another list are not learned.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		The switch sits under the **Suggest in:** field of **Edit template**, and saves as soon as you
-		flip it.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		The switch sits under the **Suggest in:** field of **Edit template**, and saves with the rest of
-		the form. Like **Suggest in:**, it needs a connection, so it is left out of the form while you
-		are offline. Items you add from the app are learned the same way as on the web.
-	</TabItem>
+  <TabItem label="Web">
+    The switch sits under the **Suggest in:** field of **Edit template**, and saves as soon as you
+    flip it.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    The switch sits under the **Suggest in:** field of **Edit template**, and saves with the rest of
+    the form. Like **Suggest in:**, it needs a connection, so it is left out of the form while you
+    are offline. Items you add from the app are learned the same way as on the web.
+  </TabItem>
 </Tabs>
 
 ![The Suggest in field of Edit template with Fridge and Groceries picked and Automatically add new items from attached lists turned on.](/docs/templates-learn-items.png)
@@ -135,13 +134,14 @@ never suggested over the list's own copy. Suggestions stay out of the way while 
 items at once with **Multiple**, or while a detail tray is open.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		The panel opens under the **Item name** field.
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		The panel opens just above the add bar at the bottom, or below it when the add bar is set to the
-		top. Template suggestions need a connection: offline, only the list's own items are suggested.
-	</TabItem>
+  <TabItem label="Web">
+    The panel opens under the **Item name** field.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    The panel opens just above the add bar at the bottom, or below it when the add bar is set to the
+    top. Template suggestions need a connection: offline, only the list's own items are suggested.
+  </TabItem>
 </Tabs>
 
 ## Adding an item from a template
@@ -152,9 +152,9 @@ prices, custom fields, image and barcode. On an inventory it also takes the stoc
 reorder point and shelf life, and starts full, keeping its shelf life from today.
 
 <Aside type="tip">
-	If the list already has an item by that name (ignoring capitals and extra spaces, archived items
-	included), Pantry brings that item back instead of adding a second one: unarchived and, on a
-	checklist, unchecked. It keeps its own details.
+  If the list already has an item by that name (ignoring capitals and extra spaces, archived items
+  included), Pantry brings that item back instead of adding a second one: unarchived and, on a
+  checklist, unchecked. It keeps its own details.
 </Aside>
 
 Categories, labels and custom fields that belong only to the template are matched by name on the
@@ -179,34 +179,31 @@ recurrence. Two switches decide whether they do:
 To bring in many items at once — the whole weekly shop, the full packing list — apply the template.
 
 <Tabs syncKey="platform">
-	<TabItem label="Web">
-		<Steps>
+  <TabItem label="Web">
+    <Steps>
+      1. Open the list's **⋯** menu and select **Apply template**. On a template, select **Apply to
+         list** instead.
 
-		1. Open the list's **⋯** menu and select **Apply template**. On a template, select **Apply to
-		   list** instead.
+      2. Pick what to apply: a template under **Attached to this list** or **Other templates**, or,
+         from a template, the checklist or inventory to apply it to.
 
-		2. Pick what to apply: a template under **Attached to this list** or **Other templates**, or,
-		   from a template, the checklist or inventory to apply it to.
+      3. Untick anything you don't need this time, then select **Apply** — the button counts the
+         ticked items.
+    </Steps>
+  </TabItem>
 
-		3. Untick anything you don't need this time, then select **Apply** — the button counts the
-		   ticked items.
+  <TabItem label="Mobile & desktop">
+    <Steps>
+      1. Open the list's **⋮** menu and tap **Apply template**. On a template, tap **Apply to list**
+         instead. Both are also in each list's menu in the list switcher.
 
-		</Steps>
-	</TabItem>
-	<TabItem label="Mobile & desktop">
-		<Steps>
+      2. Pick a template under **Attached to this list** or **Other templates**, or, from a template,
+         a list under **Checklists** or **Inventories**.
 
-		1. Open the list's **⋮** menu and tap **Apply template**. On a template, tap **Apply to list**
-		   instead. Both are also in each list's menu in the list switcher.
-
-		2. Pick a template under **Attached to this list** or **Other templates**, or, from a template,
-		   a list under **Checklists** or **Inventories**.
-
-		3. Untick anything you don't need this time, then tap **Apply** — the button counts the ticked
-		   items. **Back** returns to the choice.
-
-		</Steps>
-	</TabItem>
+      3. Untick anything you don't need this time, then tap **Apply** — the button counts the ticked
+         items. **Back** returns to the choice.
+    </Steps>
+  </TabItem>
 </Tabs>
 
 ![The Apply template dialog copying from Weekly staples into Groceries, with Eggs, Bananas, Tomatoes and Croissants ticked, and Bread, Milk, Butter and Yoghurt unticked and marked Already on list.](/docs/templates-apply.png)
