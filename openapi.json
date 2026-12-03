@@ -28762,7 +28762,7 @@
             "get": {
                 "operationId": "shopping_session-history",
                 "summary": "List closed shopping trips (history)",
-                "description": "Read-only history of finished trips, newest first. `scope=mine` (default) shows the trips the caller started or joined; `scope=house` adds housemates' non-private trips. Each row carries the store-sequence names, checked-item count, and a per-currency grand total collapsed to a single figure.",
+                "description": "Read-only history of finished trips, newest first. `scope=mine` (default) shows the trips the caller started or joined; `scope=house` adds housemates' non-private trips. Each row carries the store-sequence names, checked-item count, and a per-currency grand total collapsed to a single figure. `q` narrows the list to trips where every word of it appears in a store name, the name of an item bought, or the name of someone who shopped, ignoring case, word order, accents and diacritics; `limit` and `offset` then page through the matches.",
                 "tags": [
                     "shopping_session"
                 ],
@@ -28818,6 +28818,15 @@
                             "type": "integer",
                             "format": "int64",
                             "default": 0
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Search text; empty lists every trip.",
+                        "schema": {
+                            "type": "string",
+                            "default": ""
                         }
                     },
                     {

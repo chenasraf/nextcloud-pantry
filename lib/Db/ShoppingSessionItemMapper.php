@@ -37,6 +37,30 @@ class ShoppingSessionItemMapper extends QBMapper {
 	}
 
 	/**
+	 * The item names frozen onto each session's check log, keyed by session id.
+	 *
+	 * @param int[] $sessionIds
+	 * @return array<int, list<string>>
+	 */
+	public function findItemNamesForSessions(array $sessionIds): array {
+		if ($sessionIds === []) {
+			return [];
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('session_id', 'item_name')
+			->from($this->getTableName())
+			->where($qb->expr()->in('session_id', $qb->createNamedParameter($sessionIds, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->isNotNull('item_name'));
+		$result = $qb->executeQuery();
+		$map = [];
+		while ($row = $result->fetch()) {
+			$map[(int)$row['session_id']][] = (string)$row['item_name'];
+		}
+		$result->closeCursor();
+		return $map;
+	}
+
+	/**
 	 * Count of check-log rows for a session (the trip's checked-item count).
 	 */
 	public function countBySession(int $sessionId): int {

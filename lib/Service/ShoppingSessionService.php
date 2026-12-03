@@ -26,6 +26,7 @@ use OCA\Pantry\Db\StoreMapper;
 use OCA\Pantry\Exception\NotFoundException;
 use OCA\Pantry\Exception\ShoppingSessionConflictException;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\IUserManager;
 
 /**
  * Orchestrates the shopping-session aggregate: the session row plus its scope
@@ -56,6 +57,7 @@ class ShoppingSessionService {
 		private ChecklistService $checklists,
 		private StoreMapper $storeMapper,
 		private RestockService $restock,
+		private IUserManager $userManager,
 	) {
 	}
 
@@ -789,39 +791,39 @@ class ShoppingSessionService {
 	 * figure per currency (the ≈X–Y range and no-price count are detail-view
 	 * only, so a row stays glanceable).
 	 *
+	 * A non-empty `$q` keeps only the trips where every word of it turns up in
+	 * a store name, the name of an item bought, or the display name of someone
+	 * who shopped it; `$limit` and `$offset` then page through the matches.
+	 *
 	 * @param 'mine'|'house' $scope
 	 * @return list<array<string, mixed>>
 	 */
-	public function history(int $houseId, string $uid, string $scope, int $limit, int $offset): array {
-		$sessions = $this->sessions->findClosedForHistory($houseId, $uid, $scope, $limit, $offset);
+	public function history(int $houseId, string $uid, string $scope, int $limit, int $offset, string $q = ''): array {
+		$query = new SearchQuery($q);
+		$storeNames = null;
+		if ($query->isEmpty()) {
+			$sessions = $this->sessions->findClosedForHistory($houseId, $uid, $scope, $limit, $offset);
+		} else {
+			$storeNames = $this->storeNamesForHouse($houseId);
+			$sessions = $this->searchHistory($query, $storeNames, $houseId, $uid, $scope, $limit, $offset);
+		}
 		if ($sessions === []) {
 			return [];
 		}
-		$storeNames = $this->storeNamesForHouse($houseId);
-		$joined = $this->sessionMembers->findUserIdsForSessions(array_values(array_map(
-			static fn (ShoppingSession $s): int => (int)$s->getId(),
-			$sessions,
-		)));
+		$storeNames ??= $this->storeNamesForHouse($houseId);
+		$joined = $this->sessionMembers->findUserIdsForSessions(self::sessionIds($sessions));
 		$rows = [];
 		foreach ($sessions as $session) {
 			$sessionId = (int)$session->getId();
-			$names = [];
-			foreach ($this->sessionStores->findBySession($sessionId) as $store) {
-				$name = $storeNames[(int)$store->getStoreId()] ?? null;
-				// A store deleted since the trip drops out of the sequence label.
-				if ($name !== null) {
-					$names[] = $name;
-				}
-			}
 			$rows[] = [
 				'id' => $sessionId,
 				'userId' => $session->getUserId(),
-				'memberIds' => array_values(array_unique([$session->getUserId(), ...($joined[$sessionId] ?? [])])),
+				'memberIds' => $this->historyMemberIds($session, $joined),
 				'createdAt' => $session->getCreatedAt(),
 				'closedAt' => $session->getClosedAt(),
 				'abortedAt' => $session->getAbortedAt(),
 				'undoneAt' => $session->getUndoneAt(),
-				'stores' => $names,
+				'stores' => $this->sequenceStoreNames($sessionId, $storeNames),
 				'itemCount' => $this->sessionItems->countBySession($sessionId),
 				// An undone trip's purchases were walked back, so it no longer
 				// counts towards what was spent.
@@ -831,6 +833,95 @@ class ShoppingSessionService {
 			];
 		}
 		return $rows;
+	}
+
+	/**
+	 * The page of history trips matching a search. Item names live only on each
+	 * trip's check log, so the matching runs here over batches of the unfiltered
+	 * history rather than in the query.
+	 *
+	 * @param array<int, string> $storeNames
+	 * @param 'mine'|'house' $scope
+	 * @return list<ShoppingSession>
+	 */
+	private function searchHistory(SearchQuery $query, array $storeNames, int $houseId, string $uid, string $scope, int $limit, int $offset): array {
+		$batchSize = 200;
+		$skip = $offset;
+		$matches = [];
+		$displayNames = [];
+		for ($from = 0; ; $from += $batchSize) {
+			$batch = $this->sessions->findClosedForHistory($houseId, $uid, $scope, $batchSize, $from);
+			if ($batch === []) {
+				break;
+			}
+			$ids = self::sessionIds($batch);
+			$joined = $this->sessionMembers->findUserIdsForSessions($ids);
+			$itemNames = $this->sessionItems->findItemNamesForSessions($ids);
+			foreach ($batch as $session) {
+				$sessionId = (int)$session->getId();
+				$fields = $this->sequenceStoreNames($sessionId, $storeNames);
+				// A cancelled trip bought nothing, whatever was checked on it.
+				if ($session->getAbortedAt() === null) {
+					array_push($fields, ...($itemNames[$sessionId] ?? []));
+				}
+				foreach ($this->historyMemberIds($session, $joined) as $memberId) {
+					$fields[] = $displayNames[$memberId] ??= ($this->userManager->getDisplayName($memberId) ?? $memberId);
+				}
+				if (!$query->matches($fields)) {
+					continue;
+				}
+				if ($skip > 0) {
+					$skip--;
+					continue;
+				}
+				$matches[] = $session;
+				if (count($matches) >= $limit) {
+					return $matches;
+				}
+			}
+			if (count($batch) < $batchSize) {
+				break;
+			}
+		}
+		return $matches;
+	}
+
+	/**
+	 * @param ShoppingSession[] $sessions
+	 * @return list<int>
+	 */
+	private static function sessionIds(array $sessions): array {
+		return array_values(array_map(
+			static fn (ShoppingSession $s): int => (int)$s->getId(),
+			$sessions,
+		));
+	}
+
+	/**
+	 * Everyone who shopped a trip: its starter first, then whoever joined, even
+	 * if they left before the end.
+	 *
+	 * @param array<int, list<string>> $joined
+	 * @return list<string>
+	 */
+	private function historyMemberIds(ShoppingSession $session, array $joined): array {
+		return array_values(array_unique([$session->getUserId(), ...($joined[(int)$session->getId()] ?? [])]));
+	}
+
+	/**
+	 * @param array<int, string> $storeNames
+	 * @return list<string>
+	 */
+	private function sequenceStoreNames(int $sessionId, array $storeNames): array {
+		$names = [];
+		foreach ($this->sessionStores->findBySession($sessionId) as $store) {
+			$name = $storeNames[(int)$store->getStoreId()] ?? null;
+			// A store deleted since the trip drops out of the sequence label.
+			if ($name !== null) {
+				$names[] = $name;
+			}
+		}
+		return $names;
 	}
 
 	/**

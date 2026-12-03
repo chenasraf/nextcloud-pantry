@@ -573,11 +573,16 @@ final class ShoppingSessionController extends OCSController {
 	 * non-private trips.
 	 * Each row carries the store-sequence names, checked-item count, and a
 	 * per-currency grand total collapsed to a single figure.
+	 * `q` narrows the list to trips where every word of it appears in a store
+	 * name, the name of an item bought, or the name of someone who shopped,
+	 * ignoring case, word order, accents and diacritics; `limit` and `offset`
+	 * then page through the matches.
 	 *
 	 * @param int $houseId House id.
 	 * @param 'mine'|'house' $scope Whose trips to include.
 	 * @param int<1, 100> $limit Page size (default 30).
 	 * @param int $offset Rows to skip.
+	 * @param string $q Search text; empty lists every trip.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryShoppingHistoryRow>, array{}>
 	 *
@@ -586,14 +591,14 @@ final class ShoppingSessionController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/shopping/sessions/history')]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function history(int $houseId, string $scope = 'mine', int $limit = 30, int $offset = 0): DataResponse {
-		return $this->runAction(function () use ($houseId, $scope, $limit, $offset): DataResponse {
+	public function history(int $houseId, string $scope = 'mine', int $limit = 30, int $offset = 0, string $q = ''): DataResponse {
+		return $this->runAction(function () use ($houseId, $scope, $limit, $offset, $q): DataResponse {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
 			$scope = $scope === 'house' ? 'house' : 'mine';
 			$limit = max(1, min(100, $limit));
 			$offset = max(0, $offset);
-			return new DataResponse($this->sessions->history($houseId, $uid, $scope, $limit, $offset));
+			return new DataResponse($this->sessions->history($houseId, $uid, $scope, $limit, $offset, $q));
 		});
 	}
 

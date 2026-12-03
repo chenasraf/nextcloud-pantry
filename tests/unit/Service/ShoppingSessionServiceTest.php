@@ -31,11 +31,13 @@ use OCA\Pantry\Service\ChecklistService;
 use OCA\Pantry\Service\RestockService;
 use OCA\Pantry\Service\ShoppingSessionService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\IUserManager;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 class ShoppingSessionServiceTest extends TestCase {
 	private const TEMPLATE_LIST_ID = 99;
+	private const DISPLAY_NAMES = ['alice' => 'Alice Ångström', 'bob' => 'Bob'];
 
 	/** @var ShoppingSessionMapper&MockObject */
 	private ShoppingSessionMapper $sessions;
@@ -61,6 +63,8 @@ class ShoppingSessionServiceTest extends TestCase {
 	private StoreMapper $storeMapper;
 	/** @var RestockService&MockObject */
 	private RestockService $restock;
+	/** @var IUserManager&MockObject */
+	private IUserManager $userManager;
 	private ShoppingSessionService $svc;
 
 	/**
@@ -97,6 +101,10 @@ class ShoppingSessionServiceTest extends TestCase {
 		});
 		$this->storeMapper = $this->createMock(StoreMapper::class);
 		$this->restock = $this->createMock(RestockService::class);
+		$this->userManager = $this->createMock(IUserManager::class);
+		$this->userManager->method('getDisplayName')->willReturnCallback(
+			fn (string $uid): ?string => self::DISPLAY_NAMES[$uid] ?? null,
+		);
 		$this->svc = new ShoppingSessionService(
 			$this->sessions,
 			$this->sessionLists,
@@ -110,6 +118,7 @@ class ShoppingSessionServiceTest extends TestCase {
 			$this->checklists,
 			$this->storeMapper,
 			$this->restock,
+			$this->userManager,
 		);
 	}
 
@@ -1143,6 +1152,73 @@ class ShoppingSessionServiceTest extends TestCase {
 		$this->sessions->method('findClosedForHistory')->willReturn([]);
 		$this->storeMapper->expects($this->never())->method('findByHouse');
 		$this->assertSame([], $this->svc->history(1, 'alice', 'house', 30, 0));
+	}
+
+	/**
+	 * Five closed trips: 1 Costco/milk, 2 Café Hillel/bread, 3 Costco/eggs,
+	 * 4 Aldi/milk (cancelled), 5 Aldi/milk shopped with Bob.
+	 */
+	private function stubSearchableHistory(): void {
+		$trips = [];
+		foreach ([1, 2, 3, 4, 5] as $id) {
+			$trips[$id] = $this->makeSession(['id' => $id, 'userId' => 'alice', 'closedAt' => 1000 - $id]);
+		}
+		$trips[4]->setAbortedAt(990);
+		$this->sessions->method('findClosedForHistory')->willReturnCallback(
+			fn (int $h, string $u, string $s, int $limit, int $offset): array => array_slice(array_values($trips), $offset, $limit),
+		);
+		$this->storeMapper->method('findByHouse')->willReturn([
+			$this->makeStore(3, 'Costco'),
+			$this->makeStore(4, 'Café Hillel'),
+			$this->makeStore(5, 'Aldi'),
+		]);
+		$sequence = [1 => 3, 2 => 4, 3 => 3, 4 => 5, 5 => 5];
+		$this->sessionStores->method('findBySession')->willReturnCallback(
+			fn (int $id): array => [$this->makeSessionStore($sequence[$id], 0)],
+		);
+		$this->sessionItems->method('findItemNamesForSessions')->willReturn([
+			1 => ['Whole Milk'], 2 => ['Bread'], 3 => ['Eggs'], 4 => ['Milk'], 5 => ['Milk'],
+		]);
+		$this->sessionMembers->method('findUserIdsForSessions')->willReturn([5 => ['bob']]);
+		$this->sessionItems->method('findBySession')->willReturn([]);
+	}
+
+	/** @param list<array<string, mixed>> $rows */
+	private static function rowIds(array $rows): array {
+		return array_column($rows, 'id');
+	}
+
+	public function testHistorySearchMatchesItemsBoughtButNotOnCancelledTrips(): void {
+		$this->stubSearchableHistory();
+		$this->assertSame([1, 5], self::rowIds($this->svc->history(1, 'alice', 'mine', 30, 0, 'milk')));
+	}
+
+	public function testHistorySearchNeedsEveryWordInAnyField(): void {
+		$this->stubSearchableHistory();
+		$this->assertSame([1], self::rowIds($this->svc->history(1, 'alice', 'mine', 30, 0, 'milk COSTCO')));
+	}
+
+	public function testHistorySearchIgnoresAccents(): void {
+		$this->stubSearchableHistory();
+		$this->assertSame([2], self::rowIds($this->svc->history(1, 'alice', 'mine', 30, 0, 'cafe')));
+		$this->assertSame([1, 2, 3, 4, 5], self::rowIds($this->svc->history(1, 'alice', 'mine', 30, 0, 'angstrom')));
+	}
+
+	public function testHistorySearchMatchesWhoShopped(): void {
+		$this->stubSearchableHistory();
+		$this->assertSame([5], self::rowIds($this->svc->history(1, 'alice', 'mine', 30, 0, 'bob')));
+	}
+
+	public function testHistorySearchPagesThroughMatches(): void {
+		$this->stubSearchableHistory();
+		$this->assertSame([3], self::rowIds($this->svc->history(1, 'alice', 'mine', 1, 1, 'costco')));
+		$this->assertSame([], self::rowIds($this->svc->history(1, 'alice', 'mine', 30, 2, 'costco')));
+	}
+
+	public function testHistoryBlankSearchListsEverything(): void {
+		$this->stubSearchableHistory();
+		$this->sessionItems->expects($this->never())->method('findItemNamesForSessions');
+		$this->assertSame([1, 2, 3, 4, 5], self::rowIds($this->svc->history(1, 'alice', 'mine', 30, 0, "  \t")));
 	}
 
 	public function testCloseIdleSessionsStampsLastSeenAsClosed(): void {
