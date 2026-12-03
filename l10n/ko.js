@@ -140,6 +140,7 @@ OC.L10N.register(
     "General" : "일반",
     "Automation" : "자동화",
     "Shopping" : "쇼핑",
+    "Timezone:" : "시간대:",
     "Danger zone" : "위험 지역",
     "Note restored" : "메모 복원됨",
     "New folder" : "새 폴더",

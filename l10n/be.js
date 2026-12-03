@@ -92,6 +92,7 @@ OC.L10N.register(
     "To:" : "Да:",
     "Location" : "Месцазнаходжанне",
     "Contact" : "Кантакт",
+    "Task list" : "Спіс заданняў",
     "Newest first" : "Спачатку новыя",
     "Oldest first" : "Спачатку старыя",
     "Archive" : "Архіў",

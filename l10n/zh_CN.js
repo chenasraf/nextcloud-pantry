@@ -159,6 +159,7 @@ OC.L10N.register(
     "General" : "常规",
     "Automation" : "自动化",
     "Shopping" : "购物",
+    "Timezone:" : "时区：",
     "Manage members" : "管理成员",
     "Danger zone" : "危险区域",
     "Note restored" : "已恢复便签",

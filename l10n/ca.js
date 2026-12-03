@@ -593,6 +593,7 @@ OC.L10N.register(
     "A daily background job permanently deletes checklists, items, notes and photos whose deleted-at timestamp is older than this many days. Set to 0 to never auto-delete — items stay in the trash until removed manually." : "Una tasca en segon pla diària elimina permanentment llistes, elements, notes i fotos la marca de temps de supressió dels quals sigui més antiga que aquest nombre de dies. Poseu 0 per no eliminar mai automàticament: els elements es queden a la paperera fins que se suprimeixin manualment.",
     "Auto-delete disabled. Items stay in the trash until removed manually." : "Eliminació automàtica desactivada. Els elements es queden a la paperera fins que se suprimeixin manualment.",
     "Enter a whole number between 0 and 3650." : "Introduïu un nombre enter entre 0 i 3650.",
+    "Timezone:" : "Zona horària:",
     "Recurring items reopen time:" : "Hora de reobertura dels elements recurrents:",
     "Enter a valid time." : "Introduïu una hora vàlida.",
     "Custom field reminder time:" : "Hora dels recordatoris de camps personalitzats:",

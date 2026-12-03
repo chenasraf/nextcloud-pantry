@@ -106,6 +106,7 @@ OC.L10N.register(
     "General" : "Cài đặt chung",
     "Automation" : "Tự động",
     "Shopping" : "Đi mua sắm",
+    "Timezone:" : "Múi giờ:",
     "Danger zone" : "Khu vực nguy hiểm",
     "No notes yet" : "Chưa có ghi chú",
     "New folder" : "Thư mục mới",

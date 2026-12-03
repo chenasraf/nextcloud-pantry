@@ -122,6 +122,7 @@ OC.L10N.register(
     "Completed" : "הושלם",
     "General" : "כללי",
     "Shopping" : "קניות",
+    "Timezone:" : "אזור זמן:",
     "New note" : "פתק חדש",
     "Note restored" : "פתק שוחזר",
     "New folder" : "תיקייה חדשה",

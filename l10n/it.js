@@ -158,6 +158,7 @@ OC.L10N.register(
     "General" : "Generale",
     "Automation" : "Automazione",
     "Shopping" : "Acquisti",
+    "Timezone:" : "Fuso orario:",
     "Manage members" : "Gestisci membri",
     "Danger zone" : "Zona pericolosa",
     "No notes yet" : "Nessuna nota",

@@ -121,6 +121,7 @@ OC.L10N.register(
     "Completed" : "Completado",
     "General" : "General",
     "Automation" : "Automatización",
+    "Timezone:" : "Zona Horaria:",
     "New note" : "Nota nueva",
     "Note restored" : "Nota restaurada",
     "New folder" : "Carpeta nueva ",

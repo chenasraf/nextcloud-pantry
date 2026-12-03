@@ -147,6 +147,7 @@ OC.L10N.register(
     "General" : "Općenito",
     "Automation" : "Automatizacija",
     "Shopping" : "Kupnja",
+    "Timezone:" : "Vremenska zona:",
     "Manage members" : "Upravljaj članovima",
     "Danger zone" : "Zona opasnosti",
     "Note restored" : "Bilješka je vraćena",

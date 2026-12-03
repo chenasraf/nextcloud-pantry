@@ -110,6 +110,7 @@ OC.L10N.register(
     "Apply" : "Àplica",
     "Completed" : "Cumpletadu",
     "Shopping" : "Còmporas",
+    "Timezone:" : "Fusu oràriu:",
     "Danger zone" : "Zona de perìgulu",
     "New note" : "Notas noas",
     "New folder" : "Cartella noa",

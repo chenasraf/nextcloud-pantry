@@ -121,6 +121,7 @@ OC.L10N.register(
     "Completed" : "Completóse",
     "General" : "Xeneral",
     "Automation" : "Automatización",
+    "Timezone:" : "Fusu horariu:",
     "Manage members" : "Xestionar los miembros",
     "Danger zone" : "Zona de peligru",
     "New note" : "Nota nueva",

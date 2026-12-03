@@ -166,6 +166,7 @@ OC.L10N.register(
     "General" : "Ogólne",
     "Automation" : "Automatyzacja",
     "Shopping" : "Zakupy",
+    "Timezone:" : "Strefa czasowa:",
     "Manage members" : "Zarządzaj członkami",
     "Danger zone" : "Strefa niebezpieczeństwa",
     "No notes yet" : "Nie ma jeszcze notatek",

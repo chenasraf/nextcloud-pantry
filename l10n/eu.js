@@ -144,6 +144,7 @@ OC.L10N.register(
     "To:" : "Noiz arte:",
     "Location" : "Kokapena",
     "Contact" : "Kontaktua",
+    "Task list" : "Zereginen zerrenda",
     "Got it" : "Lortu",
     "Newest first" : "Berrienak lehenengo ",
     "Oldest first" : "Zaharrenak lehenengo",
@@ -159,6 +160,7 @@ OC.L10N.register(
     "General" : "Orokorra",
     "Automation" : "Automatizazioa",
     "Shopping" : "Erosketak",
+    "Timezone:" : "Ordu-eremua:",
     "Manage members" : "Kideak kudeatu",
     "Danger zone" : "Arrisku eremua",
     "Note restored" : "Oharra berreskuratuta",
@@ -173,6 +175,7 @@ OC.L10N.register(
     "Load more" : "Kargatu gehiago",
     "An item" : "Elementu bat",
     "OK" : "OK",
-    "Finish" : "Amaitu"
+    "Finish" : "Amaitu",
+    "Choose an image" : "Aukeratu irudi bat"
 },
 "nplurals=2; plural=(n != 1);");

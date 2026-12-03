@@ -130,6 +130,7 @@ OC.L10N.register(
     "To:" : "ເຖິງ:",
     "Location" : "ສະຖານທີ່",
     "Contact" : "ຕິດຕໍ່",
+    "Task list" : "ລາຍການວຽກ",
     "Got it" : "ເຂົ້າໃຈແລ້ວ",
     "Newest first" : "ໃໝ່ສຸດກ່ອນ",
     "Oldest first" : "ເກົ່າສຸດກ່ອນ",

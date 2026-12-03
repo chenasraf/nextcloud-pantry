@@ -149,6 +149,7 @@ OC.L10N.register(
     "General" : "Almennt",
     "Automation" : "Sjálfvirkni",
     "Shopping" : "Versla",
+    "Timezone:" : "Tímabelti:",
     "Danger zone" : "Hættusvæði",
     "Note restored" : "Minnispunktur endurheimtur",
     "New folder" : "Ný mappa",

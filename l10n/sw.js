@@ -136,6 +136,7 @@ OC.L10N.register(
     "To:" : "Mpaka:",
     "Location" : "Mahali/eneo",
     "Contact" : "Mawasiliano",
+    "Task list" : "Orodha ya kazi",
     "Got it" : "Nimeipata",
     "Newest first" : "Mpya kwanza",
     "Oldest first" : "Ya zamani kwanza",
