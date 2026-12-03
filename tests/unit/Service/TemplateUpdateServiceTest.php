@@ -7,12 +7,19 @@ declare(strict_types=1);
 
 namespace OCA\Pantry\Tests\Unit\Service;
 
+use OCA\Pantry\Db\Category;
+use OCA\Pantry\Db\CategoryMapper;
 use OCA\Pantry\Db\Checklist;
 use OCA\Pantry\Db\ChecklistItem;
+use OCA\Pantry\Db\FieldDefinitionMapper;
+use OCA\Pantry\Db\FieldOptionMapper;
 use OCA\Pantry\Db\FieldValueMapper;
 use OCA\Pantry\Db\ItemLabelMapper;
 use OCA\Pantry\Db\ItemPriceMapper;
 use OCA\Pantry\Db\ItemStoreMapper;
+use OCA\Pantry\Db\LabelMapper;
+use OCA\Pantry\Exception\ForbiddenException;
+use OCA\Pantry\Exception\NotFoundException;
 use OCA\Pantry\Service\ChecklistService;
 use OCA\Pantry\Service\ScopedTaxonomyService;
 use OCA\Pantry\Service\TemplateAttachmentService;
@@ -40,6 +47,10 @@ class TemplateUpdateServiceTest extends TestCase {
 	private array $fieldValues = [];
 	/** @var list<array<string, mixed>> Patches written to the template entry. */
 	private array $written = [];
+	/** @var CategoryMapper&MockObject */
+	private CategoryMapper $categoryMapper;
+	/** @var list<Category> */
+	private array $categories = [];
 
 	protected function setUp(): void {
 		$this->lists = $this->createMock(ChecklistService::class);
@@ -61,6 +72,11 @@ class TemplateUpdateServiceTest extends TestCase {
 				? ['template' => $this->template, 'item' => $this->templateItem]
 				: null,
 		);
+		$this->attachments->method('templateEntries')->willReturnCallback(
+			fn (Checklist $list, string $name): array => [['template' => $this->template, 'item' => $this->templateItem, 'explicit' => true]],
+		);
+		$this->categoryMapper = $this->createMock(CategoryMapper::class);
+		$this->categoryMapper->method('findByHouse')->willReturnCallback(fn (): array => $this->categories);
 
 		$itemStores = $this->createMock(ItemStoreMapper::class);
 		$itemStores->method('findStoreIdsForItem')->willReturnCallback(fn (int $id): array => $this->stores[$id] ?? []);
@@ -83,7 +99,29 @@ class TemplateUpdateServiceTest extends TestCase {
 			$itemPrices,
 			$fieldValues,
 			$this->taxonomy,
+			...$this->namingMappers(),
 		);
+	}
+
+	/**
+	 * @return array{0: CategoryMapper, 1: LabelMapper, 2: FieldDefinitionMapper, 3: FieldOptionMapper}
+	 */
+	private function namingMappers(): array {
+		return [
+			$this->categoryMapper,
+			$this->createMock(LabelMapper::class),
+			$this->createMock(FieldDefinitionMapper::class),
+			$this->createMock(FieldOptionMapper::class),
+		];
+	}
+
+	private function category(int $id, string $name, ?int $listId): Category {
+		$category = new Category();
+		$category->setId($id);
+		$category->setHouseId(1);
+		$category->setListId($listId);
+		$category->setName($name);
+		return $category;
 	}
 
 	private function makeList(int $id, string $kind = Checklist::KIND_CHECKLIST): Checklist {
@@ -104,6 +142,7 @@ class TemplateUpdateServiceTest extends TestCase {
 		$item->setCategoryId($o['categoryId'] ?? null);
 		$item->setStockMode($o['stockMode'] ?? null);
 		$item->setTarget($o['target'] ?? null);
+		$item->setUpdatedAt($o['updatedAt'] ?? 0);
 		$item->setImageFileId($o['imageFileId'] ?? null);
 		$item->setImageUploadedBy($o['imageUploadedBy'] ?? null);
 		return $item;
@@ -208,6 +247,7 @@ class TemplateUpdateServiceTest extends TestCase {
 			$this->createMock(ItemPriceMapper::class),
 			$this->createMock(FieldValueMapper::class),
 			$this->taxonomy,
+			...$this->namingMappers(),
 		);
 
 		$this->assertNull($svc->before($this->makeList(1), $this->makeItem(101, 1)));
@@ -272,5 +312,84 @@ class TemplateUpdateServiceTest extends TestCase {
 		$this->svc->afterUpdate($this->makeList(1), $this->makeItem(101, 1), $before, $this->makeItem(101, 1), 'alice', self::anyone(), self::noImages());
 
 		$this->assertSame([['customFields' => [$value(1, 'Aisle 6'), $value(2, 'Fridge')]]], $this->written);
+	}
+
+	public function testThePreviewListsTheFieldsThatDiffer(): void {
+		$this->templateItem->setQuantity('10');
+		$this->templateItem->setDescription('Oat');
+
+		$rows = $this->svc->preview($this->makeList(1), $this->makeItem(101, 1, ['quantity' => '4', 'description' => 'Oat']), self::anyone());
+
+		$this->assertCount(1, $rows);
+		$this->assertSame($this->template, $rows[0]['template']);
+		$this->assertSame($this->templateItem, $rows[0]['item']);
+		$this->assertSame(['quantity'], $rows[0]['fields']);
+	}
+
+	public function testThePreviewComparesCategoriesByName(): void {
+		$this->categories = [$this->category(7, 'Dairy', 1), $this->category(8, 'dairy', 10)];
+		$this->templateItem->setCategoryId(8);
+
+		$rows = $this->svc->preview($this->makeList(1), $this->makeItem(101, 1, ['categoryId' => 7]), self::anyone());
+
+		$this->assertSame([], $rows[0]['fields']);
+	}
+
+	public function testThePreviewLeavesOutTemplatesTheCallerCannotEdit(): void {
+		$this->assertSame([], $this->svc->preview($this->makeList(1), $this->makeItem(101, 1), static fn (Checklist $t): bool => false));
+	}
+
+	public function testThePreviewNeverOffersAnInventorysAmountOnHand(): void {
+		$this->templateItem->setQuantity('10');
+		$this->templateItem->setTarget('4');
+
+		$rows = $this->svc->preview(
+			$this->makeList(3, Checklist::KIND_INVENTORY),
+			$this->makeItem(301, 3, ['quantity' => '1', 'target' => '6']),
+			self::anyone(),
+		);
+
+		$this->assertSame(['stock'], $rows[0]['fields']);
+	}
+
+	public function testUpdatingByHandWritesOnlyTheChosenFields(): void {
+		$item = $this->makeItem(101, 1, ['quantity' => '4', 'description' => 'Oat']);
+
+		$this->svc->updateFrom($this->makeList(1), $item, 10, ['description'], 'alice', self::anyone(), self::noImages());
+
+		$this->assertSame([['description' => 'Oat']], $this->written);
+	}
+
+	public function testUpdatingByHandClearsAndWorksWithUpdatesOff(): void {
+		$this->template->setUpdateItems(false);
+		$this->template->setUpdateSkipFields('["quantity"]');
+
+		$this->svc->updateFrom($this->makeList(1), $this->makeItem(101, 1), 10, ['quantity', 'category'], 'alice', self::anyone(), self::noImages());
+
+		$this->assertSame([['quantity' => null, 'categoryId' => null]], $this->written);
+	}
+
+	public function testUpdatingByHandReplacesAnImage(): void {
+		$this->templateItem->setImageFileId(55);
+		$item = $this->makeItem(101, 1, ['imageFileId' => 40, 'imageUploadedBy' => 'bob']);
+
+		$this->svc->updateFrom($this->makeList(1), $item, 10, ['image'], 'alice', self::anyone(), static fn (int $f, string $o): ?int => 99);
+
+		$this->assertSame([['imageFileId' => 99, 'imageUploadedBy' => 'alice']], $this->written);
+	}
+
+	public function testUpdatingByHandNeedsEditRights(): void {
+		$this->expectException(ForbiddenException::class);
+		$this->svc->updateFrom($this->makeList(1), $this->makeItem(101, 1), 10, ['quantity'], 'alice', static fn (Checklist $t): bool => false, self::noImages());
+	}
+
+	public function testUpdatingByHandNeedsATemplateWithTheName(): void {
+		$this->expectException(NotFoundException::class);
+		$this->svc->updateFrom($this->makeList(1), $this->makeItem(101, 1), 99, ['quantity'], 'alice', self::anyone(), self::noImages());
+	}
+
+	public function testUpdatingAnInventorysAmountByHandIsRefused(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->svc->updateFrom($this->makeList(3, Checklist::KIND_INVENTORY), $this->makeItem(301, 3), 10, ['quantity'], 'alice', self::anyone(), self::noImages());
 	}
 }

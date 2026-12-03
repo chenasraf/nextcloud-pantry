@@ -30,6 +30,8 @@ use OCP\AppFramework\Http\DataResponse;
  * @psalm-import-type PantryListSuggestions from ResponseDefinitions
  * @psalm-import-type PantryListTemplates from ResponseDefinitions
  * @psalm-import-type PantryDrawResult from ResponseDefinitions
+ * @psalm-import-type PantryTemplateItem from ResponseDefinitions
+ * @psalm-import-type PantryTemplateItemUpdate from ResponseDefinitions
  * @psalm-api
  */
 final class ChecklistController extends ListKindOCSController {
@@ -739,6 +741,54 @@ final class ChecklistController extends ListKindOCSController {
 	#[Permission(['canCopyItems'])]
 	public function copyItem(int $houseId, int $listId, int $itemId, int $targetListId): DataResponse {
 		return $this->doCopyItem($houseId, $listId, $itemId, $targetListId);
+	}
+
+	/**
+	 * Templates an item can update
+	 *
+	 * The templates attached to the item's checklist that have an item of the
+	 * same name and that the caller can edit, each with that item and the
+	 * fields where it differs from this one. An image counts as differing only
+	 * when one side has one and the other does not.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Checklist id.
+	 * @param int $itemId Item id.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, list<PantryTemplateItemUpdate>, array{}>
+	 *
+	 * 200: Templates returned
+	 */
+	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/lists/{listId}/items/{itemId}/template-update')]
+	#[NoAdminRequired]
+	#[Permission(['canViewLists'])]
+	public function templateItemUpdates(int $houseId, int $listId, int $itemId): DataResponse {
+		return $this->doTemplateItemUpdates($houseId, $listId, $itemId);
+	}
+
+	/**
+	 * Update a template's item from this item
+	 *
+	 * Writes the chosen fields of this item onto the template's item of the
+	 * same name, whatever the template's own update settings: an empty value
+	 * clears the template's, and an image replaces the template's. Needs edit
+	 * rights on the template.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Checklist id.
+	 * @param int $itemId Item id.
+	 * @param int $templateId Template to update.
+	 * @param list<'quantity'|'category'|'description'|'stores'|'prices'|'labels'|'barcode'|'image'|'customFields'|'recurrence'> $fields Fields to copy onto the template's item.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryTemplateItem, array{}>
+	 *
+	 * 200: Template item updated
+	 */
+	#[ApiRoute(verb: 'POST', url: '/api/houses/{houseId}/lists/{listId}/items/{itemId}/template-update')]
+	#[NoAdminRequired]
+	#[Permission(['canEditLists'])]
+	public function updateTemplateItemFromItem(int $houseId, int $listId, int $itemId, int $templateId, array $fields = []): DataResponse {
+		return $this->doUpdateTemplateItem($houseId, $listId, $itemId, $templateId, $fields);
 	}
 
 	/**

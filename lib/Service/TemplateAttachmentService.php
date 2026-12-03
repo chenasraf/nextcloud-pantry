@@ -293,32 +293,51 @@ class TemplateAttachmentService {
 	 * @return array{template: Checklist, item: ChecklistItem}|null
 	 */
 	public function updatingEntry(Checklist $list, string $itemName, callable $canEdit): ?array {
+		$best = null;
+		foreach ($this->templateEntries($list, $itemName) as $entry) {
+			if (!$entry['template']->updatesItems() || !$canEdit($entry['template'])) {
+				continue;
+			}
+			$wins = $best === null || ($entry['explicit'] === $best['explicit']
+				? $entry['item']->getUpdatedAt() > $best['item']->getUpdatedAt()
+				: $entry['explicit']);
+			if ($wins) {
+				$best = $entry;
+			}
+		}
+		return $best === null ? null : ['template' => $best['template'], 'item' => $best['item']];
+	}
+
+	/**
+	 * Each active template attached to a list that has an item of this name,
+	 * with that item: the most recently edited one when the template has the
+	 * name more than once.
+	 *
+	 * @return list<array{template: Checklist, item: ChecklistItem, explicit: bool}>
+	 */
+	public function templateEntries(Checklist $list, string $itemName): array {
 		if ($list->getKind() === Checklist::KIND_TEMPLATE) {
-			return null;
+			return [];
 		}
 		$explicit = array_flip($this->attachments->findTemplateIdsForList((int)$list->getId()));
 		$key = self::nameKey($itemName);
-		$best = null;
-		$bestExplicit = false;
+		$entries = [];
 		foreach ($this->activeTemplates((int)$list->getHouseId()) as $id => $template) {
 			$isExplicit = isset($explicit[$id]);
-			if ((!$isExplicit && !$template->isEveryList()) || !$template->updatesItems() || !$canEdit($template)) {
+			if (!$isExplicit && !$template->isEveryList()) {
 				continue;
 			}
+			$found = null;
 			foreach ($this->itemMapper->findByList($id) as $item) {
-				if (self::nameKey($item->getName()) !== $key) {
-					continue;
-				}
-				$wins = $best === null || ($isExplicit === $bestExplicit
-					? $item->getUpdatedAt() > $best['item']->getUpdatedAt()
-					: $isExplicit);
-				if ($wins) {
-					$best = ['template' => $template, 'item' => $item];
-					$bestExplicit = $isExplicit;
+				if (self::nameKey($item->getName()) === $key && ($found === null || $item->getUpdatedAt() > $found->getUpdatedAt())) {
+					$found = $item;
 				}
 			}
+			if ($found !== null) {
+				$entries[] = ['template' => $template, 'item' => $found, 'explicit' => $isExplicit];
+			}
 		}
-		return $best;
+		return $entries;
 	}
 
 	/**

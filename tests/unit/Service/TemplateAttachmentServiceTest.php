@@ -294,6 +294,26 @@ class TemplateAttachmentServiceTest extends TestCase {
 		$this->assertNull($this->svc->updatingEntry($list, 'Milk', static fn (Checklist $t): bool => $t->getId() !== 11));
 	}
 
+	public function testTemplateEntriesListEveryAttachedTemplateWithTheNameWhateverItsSettings(): void {
+		$list = $this->makeList(1, Checklist::KIND_CHECKLIST);
+		$this->makeList(10, Checklist::KIND_TEMPLATE, 'Weekly');
+		$this->makeList(11, Checklist::KIND_TEMPLATE, 'Staples', everyList: true);
+		$this->makeList(12, Checklist::KIND_TEMPLATE, 'Not attached');
+		$this->attachments->method('findTemplateIdsForList')->willReturn([10]);
+		$latest = $this->makeItem(101, 10, 'milk', 300);
+		$this->itemMapper->method('findByList')->willReturnCallback(fn (int $id): array => match ($id) {
+			10 => [$this->makeItem(100, 10, 'Milk', 100), $latest],
+			11 => [$this->makeItem(110, 11, 'MILK')],
+			12 => [$this->makeItem(120, 12, 'Milk')],
+		});
+
+		$entries = $this->svc->templateEntries($list, 'Milk');
+
+		$this->assertSame([10, 11], array_map(static fn (array $e): int => $e['template']->getId(), $entries));
+		$this->assertSame($latest, $entries[0]['item']);
+		$this->assertSame([true, false], array_column($entries, 'explicit'));
+	}
+
 	public function testUpdatingEntryFindsNothingForANameNoTemplateHas(): void {
 		$list = $this->makeList(1, Checklist::KIND_CHECKLIST);
 		$this->updatingTemplate(10, 'Weekly', everyList: true);

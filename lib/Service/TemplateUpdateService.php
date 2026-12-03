@@ -7,12 +7,18 @@ declare(strict_types=1);
 
 namespace OCA\Pantry\Service;
 
+use OCA\Pantry\Db\CategoryMapper;
 use OCA\Pantry\Db\Checklist;
 use OCA\Pantry\Db\ChecklistItem;
+use OCA\Pantry\Db\FieldDefinitionMapper;
+use OCA\Pantry\Db\FieldOptionMapper;
 use OCA\Pantry\Db\FieldValueMapper;
 use OCA\Pantry\Db\ItemLabelMapper;
 use OCA\Pantry\Db\ItemPriceMapper;
 use OCA\Pantry\Db\ItemStoreMapper;
+use OCA\Pantry\Db\LabelMapper;
+use OCA\Pantry\Exception\ForbiddenException;
+use OCA\Pantry\Exception\NotFoundException;
 
 /**
  * Keeps a template's entries up to date from the edits people make to
@@ -31,6 +37,9 @@ use OCA\Pantry\Db\ItemStoreMapper;
  *
  * Only the item endpoints call in, the same way item memory learns: writes
  * the app makes on its own never reach the template.
+ *
+ * People can also update a template's item from a list item by hand, picking
+ * the template and the fields: see {@see preview()} and {@see updateFrom()}.
  */
 class TemplateUpdateService {
 	/** The item fields a template can keep up to date, as a template's skip list names them. */
@@ -56,6 +65,10 @@ class TemplateUpdateService {
 		private ItemPriceMapper $itemPrices,
 		private FieldValueMapper $fieldValues,
 		private ScopedTaxonomyService $taxonomy,
+		private CategoryMapper $categoryMapper,
+		private LabelMapper $labelMapper,
+		private FieldDefinitionMapper $fieldDefMapper,
+		private FieldOptionMapper $fieldOptionMapper,
 	) {
 	}
 
@@ -165,14 +178,117 @@ class TemplateUpdateService {
 	}
 
 	/**
+	 * For each template attached to the item's list that has its name and
+	 * that the caller can edit, the template's item and the fields where it
+	 * differs from the list item: what an update from the list item would
+	 * change.
+	 *
+	 * Categories, labels and custom fields compare by name, so a template's
+	 * own copy of a list's category is not a difference. Images compare only
+	 * by whether there is one, since each item holds its own copy of the file.
+	 *
+	 * @param callable(Checklist $template): bool $canEdit
+	 * @return list<array{template: Checklist, item: ChecklistItem, fields: list<string>}>
+	 */
+	public function preview(Checklist $list, ChecklistItem $item, callable $canEdit): array {
+		$comparable = $this->comparer((int)$list->getHouseId());
+		$values = $this->values($list, $item);
+		$out = [];
+		foreach ($this->attachments->templateEntries($list, $item->getName()) as $entry) {
+			if (!$canEdit($entry['template'])) {
+				continue;
+			}
+			$templateValues = $this->values($entry['template'], $entry['item']);
+			$fields = [];
+			foreach ($values as $field => $value) {
+				if ($comparable($field, $value) != $comparable($field, $templateValues[$field] ?? null)) {
+					$fields[] = $field;
+				}
+			}
+			$out[] = ['template' => $entry['template'], 'item' => $entry['item'], 'fields' => $fields];
+		}
+		return $out;
+	}
+
+	/**
+	 * Write the chosen fields of a list item onto a template's item of the same
+	 * name, as the person chose them: unlike automatic updates, this replaces
+	 * an image and clears a value the list item has empty, whatever the
+	 * template's update settings.
+	 *
+	 * @param list<string> $fields
+	 * @param callable(Checklist $template): bool $canEdit
+	 * @param callable(int $fileId, string $ownerUid): ?int $duplicateImage
+	 * @throws NotFoundException When no template attached to the list has the name.
+	 * @throws ForbiddenException When the caller cannot edit the template.
+	 */
+	public function updateFrom(Checklist $list, ChecklistItem $item, int $templateId, array $fields, string $uid, callable $canEdit, callable $duplicateImage): ChecklistItem {
+		$entry = null;
+		foreach ($this->attachments->templateEntries($list, $item->getName()) as $candidate) {
+			if ((int)$candidate['template']->getId() === $templateId) {
+				$entry = $candidate;
+			}
+		}
+		if ($entry === null) {
+			throw new NotFoundException('No attached template has an item of this name');
+		}
+		if (!$canEdit($entry['template'])) {
+			throw new ForbiddenException('No permission to edit this template');
+		}
+		$values = $this->values($list, $item);
+		$unknown = array_diff($fields, array_keys($values));
+		if ($unknown !== []) {
+			throw new \InvalidArgumentException('Not a field this item can update: ' . implode(', ', $unknown));
+		}
+
+		$target = $entry['item'];
+		$houseId = (int)$list->getHouseId();
+		$listId = (int)$list->getId();
+		$now = time();
+		$patch = [];
+		foreach (array_unique($fields) as $field) {
+			$value = $values[$field];
+			switch ($field) {
+				case 'customFields':
+					$patch['customFields'] = $this->taxonomy->fieldValuesFor(
+						self::fieldValueList($value),
+						$houseId,
+						$listId,
+						$templateId,
+						$now,
+					);
+					break;
+				case 'stock':
+					$patch += (array)$value;
+					break;
+				case 'image':
+					if (!is_array($value)) {
+						$patch += ['imageFileId' => null, 'imageUploadedBy' => null];
+						break;
+					}
+					$fileId = $duplicateImage((int)$value['fileId'], (string)$value['owner']);
+					if ($fileId !== null) {
+						$patch += ['imageFileId' => $fileId, 'imageUploadedBy' => $uid];
+					}
+					break;
+				default:
+					$patch += $this->patchFor($field, $value, $houseId, $listId, $templateId, $now);
+			}
+		}
+		return $patch === [] ? $target : $this->lists->updateItem((int)$target->getId(), $patch);
+	}
+
+	/**
 	 * The item's values by field, in a shape that compares equal when nothing
-	 * changed. Fields the list's kind does not carry are left out.
+	 * changed. Fields the list's kind does not carry are left out; a template
+	 * carries them all.
 	 *
 	 * @return array<string, mixed>
 	 */
 	private function values(Checklist $list, ChecklistItem $item): array {
 		$itemId = (int)$item->getId();
 		$isInventory = $list->getKind() === Checklist::KIND_INVENTORY;
+		$isTemplate = $list->getKind() === Checklist::KIND_TEMPLATE;
 
 		$stores = array_map('intval', $this->itemStores->findStoreIdsForItem($itemId));
 		sort($stores);
@@ -198,14 +314,15 @@ class TemplateUpdateService {
 				: null,
 			'customFields' => $fields,
 		];
-		if ($isInventory) {
+		if ($isInventory || $isTemplate) {
 			$values['stock'] = [
 				'stockMode' => $item->getStockMode(),
 				'target' => self::text($item->getTarget()),
 				'reorderPoint' => self::text($item->getReorderPoint()),
 				'shelfLifeDays' => $item->getShelfLifeDays(),
 			];
-		} else {
+		}
+		if (!$isInventory) {
 			$values['quantity'] = self::text($item->getQuantity());
 			$values['recurrence'] = [
 				'rrule' => $item->getRrule(),
@@ -224,12 +341,96 @@ class TemplateUpdateService {
 			'quantity' => ['quantity' => $value],
 			'description' => ['description' => $value],
 			'barcode' => ['barcode' => $value],
-			'category' => ['categoryId' => $this->taxonomy->categoryIdFor((int)$value, $houseId, $listId, $templateId, $now)],
+			'category' => ['categoryId' => $this->taxonomy->categoryIdFor($value === null ? null : (int)$value, $houseId, $listId, $templateId, $now)],
 			'stores' => ['storeIds' => $value],
 			'prices' => ['prices' => $value],
 			'labels' => ['labelIds' => $this->taxonomy->labelIdsFor(array_map('intval', (array)$value), $houseId, $listId, $templateId, $now)],
 			'recurrence' => (array)$value,
 			default => [],
+		};
+	}
+
+	/**
+	 * Turns a field's value into one that compares equal across lists: the
+	 * category, labels and custom fields by name, since a template uses its
+	 * own copies of a list's scoped ones, and the image by whether there is one.
+	 *
+	 * @return \Closure(string $field, mixed $value): mixed
+	 */
+	private function comparer(int $houseId): \Closure {
+		$categories = null;
+		$labels = null;
+		$fieldDefs = null;
+		$options = [];
+		$categoryNames = function () use (&$categories, $houseId): array {
+			if ($categories === null) {
+				$categories = [];
+				foreach ($this->categoryMapper->findByHouse($houseId) as $category) {
+					$categories[(int)$category->getId()] = ScopedTaxonomyService::nameKey($category->getName());
+				}
+			}
+			return $categories;
+		};
+		$labelNames = function () use (&$labels, $houseId): array {
+			if ($labels === null) {
+				$labels = [];
+				foreach ($this->labelMapper->findByHouse($houseId) as $label) {
+					$labels[(int)$label->getId()] = ScopedTaxonomyService::nameKey($label->getName());
+				}
+			}
+			return $labels;
+		};
+		$fieldKeys = function () use (&$fieldDefs, $houseId): array {
+			if ($fieldDefs === null) {
+				$fieldDefs = [];
+				foreach ($this->fieldDefMapper->findByHouse($houseId) as $def) {
+					$fieldDefs[(int)$def->getId()] = ScopedTaxonomyService::nameKey($def->getName()) . "\0" . $def->getType();
+				}
+			}
+			return $fieldDefs;
+		};
+		$optionLabel = function (int $fieldId, int $optionId) use (&$options): ?string {
+			if (!isset($options[$fieldId])) {
+				$options[$fieldId] = [];
+				foreach ($this->fieldOptionMapper->findByField($fieldId) as $option) {
+					$options[$fieldId][(int)$option->getId()] = ScopedTaxonomyService::nameKey($option->getLabel());
+				}
+			}
+			return $options[$fieldId][$optionId] ?? null;
+		};
+
+		return static function (string $field, mixed $value) use ($categoryNames, $labelNames, $fieldKeys, $optionLabel): mixed {
+			switch ($field) {
+				case 'category':
+					return $value === null ? null : ($categoryNames()[(int)$value] ?? null);
+				case 'labels':
+					$names = array_map(static fn ($id): ?string => $labelNames()[(int)$id] ?? null, (array)$value);
+					sort($names);
+					return $names;
+				case 'image':
+					return $value !== null;
+				case 'customFields':
+					$out = [];
+					foreach (self::fieldValueList($value) as $v) {
+						if (self::isEmptyFieldValue($v)) {
+							continue;
+						}
+						$fieldId = (int)($v['fieldId'] ?? 0);
+						$optionId = $v['valueOptionId'] ?? null;
+						$out[$fieldKeys()[$fieldId] ?? (string)$fieldId] = [
+							self::text(isset($v['valueText']) ? (string)$v['valueText'] : null),
+							$v['valueNumber'] ?? null,
+							(bool)($v['valueBool'] ?? false),
+							$v['valueDate'] ?? null,
+							$v['offsetDays'] ?? null,
+							$optionId === null ? null : $optionLabel($fieldId, (int)$optionId),
+						];
+					}
+					ksort($out);
+					return $out;
+				default:
+					return $value;
+			}
 		};
 	}
 
@@ -271,6 +472,20 @@ class TemplateUpdateService {
 			}
 		}
 		return $changed;
+	}
+
+	/**
+	 * @return list<array<string, mixed>>
+	 */
+	private static function fieldValueList(mixed $value): array {
+		$out = [];
+		foreach ((array)$value as $v) {
+			if (is_array($v)) {
+				/** @var array<string, mixed> $v */
+				$out[] = $v;
+			}
+		}
+		return $out;
 	}
 
 	private static function isEmpty(string $field, mixed $value): bool {

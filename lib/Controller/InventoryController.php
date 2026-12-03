@@ -25,6 +25,8 @@ use OCP\AppFramework\Http\DataResponse;
  *
  * @psalm-import-type PantryInventory from ResponseDefinitions
  * @psalm-import-type PantryInventoryItem from ResponseDefinitions
+ * @psalm-import-type PantryTemplateItem from ResponseDefinitions
+ * @psalm-import-type PantryTemplateItemUpdate from ResponseDefinitions
  * @psalm-import-type PantrySuccess from ResponseDefinitions
  * @psalm-import-type PantryInventorySuggestions from ResponseDefinitions
  * @psalm-import-type PantryListTemplates from ResponseDefinitions
@@ -904,6 +906,55 @@ final class InventoryController extends ListKindOCSController {
 	#[Permission(['canCopyItems'])]
 	public function copyInventoryItem(int $houseId, int $listId, int $itemId, int $targetListId): DataResponse {
 		return $this->doCopyItem($houseId, $listId, $itemId, $targetListId);
+	}
+
+	/**
+	 * Templates an inventory item can update
+	 *
+	 * The templates attached to the item's inventory that have an item of the
+	 * same name and that the caller can edit, each with that item and the
+	 * fields where it differs from this one. The amount on hand is never
+	 * offered. An image counts as differing only when one side has one and the
+	 * other does not.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Inventory id.
+	 * @param int $itemId Item id.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, list<PantryTemplateItemUpdate>, array{}>
+	 *
+	 * 200: Templates returned
+	 */
+	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/inventories/{listId}/items/{itemId}/template-update')]
+	#[NoAdminRequired]
+	#[Permission(['canViewLists'])]
+	public function inventoryTemplateItemUpdates(int $houseId, int $listId, int $itemId): DataResponse {
+		return $this->doTemplateItemUpdates($houseId, $listId, $itemId);
+	}
+
+	/**
+	 * Update a template's item from this inventory item
+	 *
+	 * Writes the chosen fields of this item onto the template's item of the
+	 * same name, whatever the template's own update settings: an empty value
+	 * clears the template's, and an image replaces the template's. Needs edit
+	 * rights on the template.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Inventory id.
+	 * @param int $itemId Item id.
+	 * @param int $templateId Template to update.
+	 * @param list<'category'|'description'|'stores'|'prices'|'labels'|'barcode'|'image'|'customFields'|'stock'> $fields Fields to copy onto the template's item.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryTemplateItem, array{}>
+	 *
+	 * 200: Template item updated
+	 */
+	#[ApiRoute(verb: 'POST', url: '/api/houses/{houseId}/inventories/{listId}/items/{itemId}/template-update')]
+	#[NoAdminRequired]
+	#[Permission(['canEditLists'])]
+	public function updateTemplateItemFromInventoryItem(int $houseId, int $listId, int $itemId, int $templateId, array $fields = []): DataResponse {
+		return $this->doUpdateTemplateItem($houseId, $listId, $itemId, $templateId, $fields);
 	}
 
 	/**

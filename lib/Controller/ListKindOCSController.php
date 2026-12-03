@@ -1217,10 +1217,7 @@ abstract class ListKindOCSController extends OCSController {
 			}
 
 			$rows = $this->attachments->suggestions($list, $this->accessCheck($houseId, $uid));
-			$templateItems = $this->serializeItems(
-				array_map(static fn (array $row): ChecklistItem => $row['item'], $rows),
-				static fn (array $data): array => array_diff_key($data, array_flip(self::TEMPLATE_DROPPED_ITEM_FIELDS)),
-			);
+			$templateItems = $this->serializeTemplateItems(array_map(static fn (array $row): ChecklistItem => $row['item'], $rows));
 			$templates = [];
 			foreach ($rows as $i => $row) {
 				$templates[] = ['item' => $templateItems[$i], 'templates' => $row['templates']];
@@ -1231,6 +1228,77 @@ abstract class ListKindOCSController extends OCSController {
 				'templates' => $templates,
 			]);
 		});
+	}
+
+	/**
+	 * The templates attached to the item's list that have its name and that
+	 * the caller can edit, each with its item and the fields that differ.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, list<array{template: array{id: int, name: string}, item: array<string, mixed>, fields: list<string>}>, array{}>
+	 */
+	protected function doTemplateItemUpdates(int $houseId, int $listId, int $itemId): DataResponse {
+		return $this->runAction(function () use ($houseId, $listId, $itemId): DataResponse {
+			$uid = $this->requireUid();
+			$this->auth->requireMember($houseId, $uid);
+			[$item, $list] = $this->loadItem($houseId, $listId, $itemId);
+			$this->requireListAccess($houseId, $uid, $listId);
+
+			$rows = $this->templateUpdates->preview($list, $item, $this->editCheck($houseId, $uid));
+			$items = $this->serializeTemplateItems(array_map(static fn (array $row): ChecklistItem => $row['item'], $rows));
+			$out = [];
+			foreach ($rows as $i => $row) {
+				$out[] = [
+					'template' => ['id' => (int)$row['template']->getId(), 'name' => $row['template']->getName()],
+					'item' => $items[$i],
+					'fields' => $row['fields'],
+				];
+			}
+			return new DataResponse($out);
+		});
+	}
+
+	/**
+	 * @param list<string> $fields
+	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
+	 */
+	protected function doUpdateTemplateItem(int $houseId, int $listId, int $itemId, int $templateId, array $fields): DataResponse {
+		return $this->runAction(function () use ($houseId, $listId, $itemId, $templateId, $fields): DataResponse {
+			$uid = $this->requireUid();
+			$this->auth->requireMember($houseId, $uid);
+			[$item, $list] = $this->loadItem($houseId, $listId, $itemId);
+			$this->requireListAccess($houseId, $uid, $listId);
+
+			$updated = $this->templateUpdates->updateFrom(
+				$list,
+				$item,
+				$templateId,
+				array_values(array_map('strval', $fields)),
+				$uid,
+				$this->editCheck($houseId, $uid),
+				$this->imageDuplicator($houseId, $uid),
+			);
+			return new DataResponse($this->serializeTemplateItems([$updated])[0]);
+		});
+	}
+
+	/**
+	 * Template items in the shape the template resource gives them.
+	 *
+	 * @param ChecklistItem[] $items
+	 * @return list<array<string, mixed>>
+	 */
+	private function serializeTemplateItems(array $items): array {
+		return $this->serializeItems(
+			$items,
+			static fn (array $data): array => array_diff_key($data, array_flip(self::TEMPLATE_DROPPED_ITEM_FIELDS)),
+		);
+	}
+
+	private function requireListAccess(int $houseId, string $uid, int $listId): void {
+		if (!$this->permissions->isAdmin($houseId, $uid)
+			&& !$this->permissions->canAccessList($houseId, $uid, $listId)) {
+			throw new ForbiddenException('No access to this list');
+		}
 	}
 
 	/**

@@ -411,6 +411,12 @@ namespace OCA\Pantry;
  *     name: string,
  * }
  *
+ * @psalm-type PantryTemplateItemUpdate = array{
+ *     template: PantryTemplateSource,
+ *     item: PantryTemplateItem,
+ *     fields: list<'quantity'|'category'|'description'|'stores'|'prices'|'labels'|'barcode'|'image'|'customFields'|'recurrence'|'stock'>,
+ * }
+ *
  * @psalm-type PantryTemplateSuggestion = array{
  *     item: PantryTemplateItem,
  *     templates: list<PantryTemplateSource>,
