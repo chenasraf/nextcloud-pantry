@@ -60,6 +60,23 @@ class ItemQuantityMemoryMapper extends QBMapper {
 		return array_values($this->findEntities($qb));
 	}
 
+	/**
+	 * The amount a list remembers for a name, or null when it remembers none
+	 * or has forgotten it.
+	 */
+	public function findQuantity(int $listId, string $nameKey): ?string {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('quantity')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('list_id', $qb->createNamedParameter($listId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('name_key', $qb->createNamedParameter($nameKey)))
+			->setMaxResults(1);
+		$result = $qb->executeQuery();
+		$quantity = $result->fetchOne();
+		$result->closeCursor();
+		return is_string($quantity) && trim($quantity) !== '' ? $quantity : null;
+	}
+
 	public function hasAnyForHouse(int $houseId): bool {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('id')

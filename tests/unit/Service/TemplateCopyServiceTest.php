@@ -19,6 +19,7 @@ use OCA\Pantry\Db\FieldOptionMapper;
 use OCA\Pantry\Db\FieldValueMapper;
 use OCA\Pantry\Db\ItemLabelMapper;
 use OCA\Pantry\Db\ItemPriceMapper;
+use OCA\Pantry\Db\ItemQuantityMemoryMapper;
 use OCA\Pantry\Db\ItemStoreMapper;
 use OCA\Pantry\Db\Label;
 use OCA\Pantry\Db\LabelMapper;
@@ -62,6 +63,10 @@ class TemplateCopyServiceTest extends TestCase {
 	private FieldValueMapper $fieldValueMapper;
 	/** @var ItemDefaultsService&MockObject */
 	private ItemDefaultsService $itemDefaults;
+	/** @var ItemQuantityMemoryMapper&MockObject */
+	private ItemQuantityMemoryMapper $quantityMemory;
+	/** @var array<int, array<string, string>> Remembered amounts by list id and name key. */
+	private array $remembered = [];
 	private TemplateCopyService $svc;
 	private PrefsService $prefs;
 	/** Bob's stored fill preference for the house; empty is unset. */
@@ -84,6 +89,10 @@ class TemplateCopyServiceTest extends TestCase {
 		$this->itemPriceMapper = $this->createMock(ItemPriceMapper::class);
 		$this->fieldValueMapper = $this->createMock(FieldValueMapper::class);
 		$this->itemDefaults = $this->createMock(ItemDefaultsService::class);
+		$this->quantityMemory = $this->createMock(ItemQuantityMemoryMapper::class);
+		$this->quantityMemory->method('findQuantity')->willReturnCallback(
+			fn (int $listId, string $nameKey): ?string => $this->remembered[$listId][$nameKey] ?? null,
+		);
 
 		$this->template = $this->makeList(self::TEMPLATE, Checklist::KIND_TEMPLATE);
 		$this->lists->method('getList')->willReturnCallback(
@@ -415,6 +424,40 @@ class TemplateCopyServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('stockLevel', $this->added);
 	}
 
+	public function testAChecklistsRememberedAmountWinsOverTheTemplates(): void {
+		$source = $this->templateItem('Milk');
+		$source->setQuantity('10');
+		$this->targetHas([]);
+		$this->remembered[self::TARGET]['milk'] = '4';
+
+		$this->draw($source);
+
+		$this->assertSame('4', $this->added['quantity']);
+	}
+
+	public function testAChecklistWithoutARememberedAmountTakesTheTemplates(): void {
+		$source = $this->templateItem('Milk');
+		$source->setQuantity('10');
+		$this->targetHas([]);
+		$this->remembered[99]['milk'] = '4';
+
+		$this->draw($source);
+
+		$this->assertSame('10', $this->added['quantity']);
+	}
+
+	public function testAnInventoryKeepsTheTemplatesAmount(): void {
+		$source = $this->templateItem('Milk');
+		$source->setQuantity('6');
+		$source->setStockMode('count');
+		$this->targetHas([]);
+		$this->remembered[self::TARGET]['milk'] = '1';
+
+		$this->draw($source, Checklist::KIND_INVENTORY);
+
+		$this->assertSame('6', $this->added['quantity']);
+	}
+
 	public function testTheTemplateItemsOwnValuesWinOverDefaults(): void {
 		$source = $this->templateItem();
 		$source->setQuantity('6');
@@ -622,6 +665,7 @@ class TemplateCopyServiceTest extends TestCase {
 			$this->itemDefaults,
 			new ScopedTaxonomyService($this->categoryMapper, $this->labelMapper, $this->fieldDefMapper, $this->fieldOptionMapper),
 			$this->prefs,
+			$this->quantityMemory,
 		);
 	}
 }

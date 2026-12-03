@@ -15,6 +15,7 @@ use OCA\Pantry\Db\FieldDefinitionMapper;
 use OCA\Pantry\Db\FieldValueMapper;
 use OCA\Pantry\Db\ItemLabelMapper;
 use OCA\Pantry\Db\ItemPriceMapper;
+use OCA\Pantry\Db\ItemQuantityMemoryMapper;
 use OCA\Pantry\Db\ItemStoreMapper;
 
 /**
@@ -28,6 +29,9 @@ use OCA\Pantry\Db\ItemStoreMapper;
  *   starts unchecked, and fills what the template left empty from the
  *   target's item defaults, as if it had been added by hand. The target list
  *   can switch that filling off, and the member's own preference wins over it.
+ * - A checklist that remembers an amount for the name takes it over the
+ *   template's: the template's amount suits every list, the remembered one
+ *   is what this list usually takes.
  * - On an inventory the copy starts full, in the template item's stock mode
  *   ({@see StockRules::startFull()}), and expires its shelf life from today;
  *   on a checklist it keeps the quantity. A reused inventory item keeps its
@@ -49,6 +53,7 @@ class TemplateCopyService {
 		private ItemDefaultsService $itemDefaults,
 		private ScopedTaxonomyService $taxonomy,
 		private PrefsService $prefs,
+		private ItemQuantityMemoryMapper $quantityMemory,
 	) {
 	}
 
@@ -145,7 +150,7 @@ class TemplateCopyService {
 			'name' => $source->getName(),
 			'description' => $source->getDescription(),
 			'categoryId' => $this->taxonomy->categoryIdFor($source->getCategoryId(), $houseId, $templateId, $targetId, $now),
-			'quantity' => $isRestock ? $restockQuantity : $source->getQuantity(),
+			'quantity' => $isRestock ? $restockQuantity : $this->drawnQuantity($source, $target),
 			'barcode' => $source->getBarcode(),
 			'storeIds' => $this->itemStoreMapper->findStoreIdsForItem($sourceId),
 			'labelIds' => $this->taxonomy->labelIdsFor($this->itemLabelMapper->findLabelIdsForItem($sourceId), $houseId, $templateId, $targetId, $now),
@@ -187,6 +192,19 @@ class TemplateCopyService {
 		}
 
 		return $this->lists->addItem($targetId, $data, $addedBy);
+	}
+
+	/**
+	 * An inventory's quantity is how much is on hand, which memory never
+	 * holds, so it keeps the template's.
+	 */
+	private function drawnQuantity(ChecklistItem $source, Checklist $target): ?string {
+		if ($target->getKind() === Checklist::KIND_INVENTORY) {
+			return $source->getQuantity();
+		}
+		$key = NameKey::of($source->getName());
+		$remembered = $key === '' ? null : $this->quantityMemory->findQuantity((int)$target->getId(), $key);
+		return $remembered ?? $source->getQuantity();
 	}
 
 	// ----- Item defaults -----
