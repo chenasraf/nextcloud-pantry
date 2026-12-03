@@ -135,6 +135,12 @@
     </form>
 
     <template #actions>
+      <UpdateTemplateAction
+        v-if="open && !isTemplate"
+        :item="item"
+        :house-id="houseId"
+        :kind="kind"
+      />
       <NcButton @click="$emit('update:open', false)">{{ strings.cancel }}</NcButton>
       <NcButton
         form="pantry-edit-item-form"
@@ -166,6 +172,7 @@ import ItemTypeSelector from '@/components/ItemTypeSelector'
 import QuantityInput from '@/components/QuantityInput'
 import ItemPricesEditor from '@/components/ItemPricesEditor'
 import ItemCustomFieldsEditor from '@/components/ItemCustomFieldsEditor'
+import { UpdateTemplateAction } from '@/components/TemplateAttachments'
 import { itemImagePreviewUrl } from '@/api/images'
 import {
   filesImagePreviewUrl,

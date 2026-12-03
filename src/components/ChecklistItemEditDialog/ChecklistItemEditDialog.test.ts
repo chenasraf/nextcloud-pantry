@@ -157,6 +157,13 @@ vi.mock('@/components/StockLink/StockLinkCard.vue', () => ({
     emits: ['link', 'unlink', 'auto-link'],
   },
 }))
+vi.mock('@/components/TemplateAttachments', () => ({
+  UpdateTemplateAction: {
+    name: 'UpdateTemplateAction',
+    template: '<div class="update-template-stub" />',
+    props: ['item', 'houseId', 'kind'],
+  },
+}))
 vi.mock('@/api/images', () => ({
   itemImagePreviewUrl: (houseId: number, fileId: number, owner: string, size: number) =>
     `/preview/${houseId}/${fileId}/${owner}/${size}`,

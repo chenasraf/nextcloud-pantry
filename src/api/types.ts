@@ -155,6 +155,13 @@ export interface TemplateLists {
   updateSkipFields: TemplateUpdateField[]
 }
 
+/** A template a list item can update by hand: its item of the same name, and where they differ. */
+export interface TemplateItemUpdate {
+  template: { id: number; name: string }
+  item: ChecklistItem
+  fields: TemplateUpdateField[]
+}
+
 /** An item field a template can keep up to date from its lists. */
 export type TemplateUpdateField =
   | 'quantity'

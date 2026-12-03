@@ -40,7 +40,7 @@
           :model-value="!model.updateSkipFields.includes(field)"
           @update:model-value="(on: boolean) => setFieldKept(field, on)"
         >
-          {{ strings.fields[field] }}
+          {{ templateUpdateFieldLabel(field) }}
         </NcCheckboxRadioSwitch>
       </details>
     </fieldset>
@@ -55,6 +55,7 @@ import NcSelect from '@nextcloud/vue/components/NcSelect'
 import type { TemplateLists, TemplateUpdateField } from '@/api/types'
 import { useAllKindLists } from '@/composables/useChecklist'
 import { listKindStrings } from '@/composables/useListKind'
+import { TEMPLATE_UPDATE_FIELDS, templateUpdateFieldLabel } from './templateUpdateFields'
 
 const props = defineProps<{ houseId: number }>()
 
@@ -69,19 +70,7 @@ type LearnMode = 'off' | 'learn' | 'update'
 
 const LEARN_MODES: LearnMode[] = ['off', 'learn', 'update']
 
-const FIELDS: TemplateUpdateField[] = [
-  'quantity',
-  'category',
-  'description',
-  'stores',
-  'prices',
-  'labels',
-  'barcode',
-  'image',
-  'customFields',
-  'recurrence',
-  'stock',
-]
+const FIELDS = TEMPLATE_UPDATE_FIELDS
 
 const allLists = useAllKindLists(props.houseId)
 onMounted(() => void allLists.load())
@@ -158,30 +147,6 @@ const strings = {
   } satisfies Record<LearnMode, string>,
   // TRANSLATORS: Expandable section in the template settings listing the item details that updates may change.
   fieldsLabel: t('pantry', 'Details to keep up to date'),
-  fields: {
-    // TRANSLATORS: Noun, an item detail a template can keep up to date: the item's amount.
-    quantity: t('pantry', 'Quantity'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date.
-    category: t('pantry', 'Category'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date.
-    description: t('pantry', 'Description'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date: the shops the item is bought at.
-    stores: t('pantry', 'Stores'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date: the item's price at each store.
-    prices: t('pantry', 'Prices'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date.
-    labels: t('pantry', 'Labels'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date.
-    barcode: t('pantry', 'Barcode'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date: the item's picture.
-    image: t('pantry', 'Image'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date.
-    customFields: t('pantry', 'Custom fields'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date: how often the item repeats.
-    recurrence: t('pantry', 'Recurrence'),
-    // TRANSLATORS: Noun, an item detail a template can keep up to date: how an inventory item is stocked (target, reorder point, shelf life).
-    stock: t('pantry', 'Stock'),
-  } satisfies Record<TemplateUpdateField, string>,
 }
 </script>
 

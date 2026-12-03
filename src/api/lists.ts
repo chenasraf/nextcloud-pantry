@@ -13,7 +13,9 @@ import type {
   StockLevel,
   StockLinkRow,
   StockMode,
+  TemplateItemUpdate,
   TemplateLists,
+  TemplateUpdateField,
 } from './types'
 
 // Server item endpoints page their results (indexItems caps at 200 by default,
@@ -254,6 +256,36 @@ export function listApi(kind: ListKind) {
     async listArchivedItems(houseId: number, listId: number): Promise<ChecklistItem[]> {
       const resp = await ocs.get<ChecklistItem[]>(`${base(houseId)}/${listId}/items/archive`)
       return resp.data ?? []
+    },
+
+    /**
+     * Checklists and inventories only: the templates whose item of the same name
+     * the caller can update from this one, with the fields that differ.
+     */
+    async getTemplateItemUpdates(
+      houseId: number,
+      listId: number,
+      itemId: number,
+    ): Promise<TemplateItemUpdate[]> {
+      const resp = await ocs.get<TemplateItemUpdate[]>(
+        `${base(houseId)}/${listId}/items/${itemId}/template-update`,
+      )
+      return resp.data ?? []
+    },
+
+    /** Checklists and inventories only: write the chosen fields onto a template's item. */
+    async updateTemplateItem(
+      houseId: number,
+      listId: number,
+      itemId: number,
+      templateId: number,
+      fields: TemplateUpdateField[],
+    ): Promise<ChecklistItem> {
+      const resp = await ocs.post<ChecklistItem>(
+        `${base(houseId)}/${listId}/items/${itemId}/template-update`,
+        { templateId, fields },
+      )
+      return resp.data
     },
 
     /** Checklists and inventories only: copy a template item onto the list. */
