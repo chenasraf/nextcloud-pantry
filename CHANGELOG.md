@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.41.0](https://github.com/chenasraf/nextcloud-pantry/compare/v0.40.0...v0.41.0) (2026-12-04)
+
+
+### Features
+
+* add ShoppingList capability ([#372](https://github.com/chenasraf/nextcloud-pantry/issues/372)) ([5a32c01](https://github.com/chenasraf/nextcloud-pantry/commit/5a32c018c74c2561f583194428a18fd3c60ff93b))
+* **houses:** allow choosing a timezone for a house's reopen and reminder times ([a3d8bf2](https://github.com/chenasraf/nextcloud-pantry/commit/a3d8bf2187e5a685ca28251dba1220c7f2373bf8)), closes [#363](https://github.com/chenasraf/nextcloud-pantry/issues/363)
+* **lists:** allow syncing a list's items to Nextcloud Tasks ([#373](https://github.com/chenasraf/nextcloud-pantry/issues/373)) ([7faba5e](https://github.com/chenasraf/nextcloud-pantry/commit/7faba5ed880d5349cbcaff6e87ab1eda6c786fca))
+* **lists:** suggest a template's amount for items a list has no amount for ([836d8b6](https://github.com/chenasraf/nextcloud-pantry/commit/836d8b6346c806d72258904b23407758456c7960))
+* **shopping:** allow the mobile app to search shopping history ([beecc53](https://github.com/chenasraf/nextcloud-pantry/commit/beecc534f4796dc2bb6cb443adc8360b4acae77a))
+* **shopping:** fold the put away section of the trip review and group it by storage ([c251468](https://github.com/chenasraf/nextcloud-pantry/commit/c251468544f106b7e01e24da50e0682898731067))
+* **templates:** allow choosing which details a template keeps up to date ([12aa728](https://github.com/chenasraf/nextcloud-pantry/commit/12aa728773510d7af02219c32eefc24e6276ee95))
+* **templates:** allow templates to keep their items up to date from their lists ([7ad2b15](https://github.com/chenasraf/nextcloud-pantry/commit/7ad2b15ac7917cd4a77c9f4c25160cf8ea3550a9))
+* **templates:** allow updating a template's item from a list item ([eddee9b](https://github.com/chenasraf/nextcloud-pantry/commit/eddee9b5cd57653f06fc4f7d52fed33af40e1ab7))
+* **templates:** items picked from a template will now use the amount the list usually takes ([4636ff2](https://github.com/chenasraf/nextcloud-pantry/commit/4636ff2019afe1e0c9d853c3f97551e08c729f1b))
+
+
+### Bug Fixes
+
+* **inventory:** amounts written like ".5" will now be read as half, not five ([ccb85d6](https://github.com/chenasraf/nextcloud-pantry/commit/ccb85d64a13900d5be47f1042bec310e144efa76)), closes [#365](https://github.com/chenasraf/nextcloud-pantry/issues/365)
+* **l10n:** Update translations from Transifex ([a676ffc](https://github.com/chenasraf/nextcloud-pantry/commit/a676ffc923460e436bd02b9def2065616e2241df))
+* **l10n:** Update translations from Transifex ([4350bca](https://github.com/chenasraf/nextcloud-pantry/commit/4350bcae1d7dd7452fba4c0175b6abd86095546a))
+* **l10n:** Update translations from Transifex ([db7b1f3](https://github.com/chenasraf/nextcloud-pantry/commit/db7b1f30192a3f107fade4cc353cb2ff2483b8e7))
+* **l10n:** Update translations from Transifex ([15e1d3a](https://github.com/chenasraf/nextcloud-pantry/commit/15e1d3a403139f75abcaa94637bdf16ac53826c8))
+* **l10n:** Update translations from Transifex ([db8756e](https://github.com/chenasraf/nextcloud-pantry/commit/db8756e904becc14b5c66efc8cefacc318364503))
+* **l10n:** Update translations from Transifex ([34aaae4](https://github.com/chenasraf/nextcloud-pantry/commit/34aaae496bd28b93864d14660626b8c20e489172))
+* **l10n:** Update translations from Transifex ([b4cb012](https://github.com/chenasraf/nextcloud-pantry/commit/b4cb0128288291b054fe18f315c4a1508735c7a2))
+* **l10n:** Update translations from Transifex ([9a040ce](https://github.com/chenasraf/nextcloud-pantry/commit/9a040ce09833395ceda762e68bebec8fbd46e36a))
+* **l10n:** Update translations from Transifex ([4fd491c](https://github.com/chenasraf/nextcloud-pantry/commit/4fd491c8d9f5935257120166665a098585fc3dda))
+* **l10n:** Update translations from Transifex ([07a41cc](https://github.com/chenasraf/nextcloud-pantry/commit/07a41ccd9d46e11a0170a40129a2b8017f74c9fb))
+
 ## [0.40.0](https://github.com/chenasraf/nextcloud-pantry/compare/v0.39.0...v0.40.0) (2026-11-22)
 
 
