@@ -87,12 +87,18 @@ Attach from either side:
 A list can have any number of templates, and a template can suggest on any number of lists. An
 archived or trashed template keeps its attachments but suggests nothing until it is back in use.
 
-### Learn new items from attached lists
+### Learn from attached lists
 
-A template can fill itself in from the lists it is attached to. Turn on **Automatically add new
-items from attached lists**, under **Suggest in:** in **Edit template**, and an item someone adds on
-one of those lists is copied into the template, ready to suggest on the others. It is off by
-default.
+A template can fill itself in from the lists it is attached to, and keep itself in line with how
+those items are actually bought. Pick how under **Learn from these lists:** in **Edit template**:
+
+- **Off** — nothing done on the lists changes the template. This is the default.
+- **Add new items** — an item someone adds on one of those lists is copied into the template, ready
+  to suggest on the others.
+- **Add new items and keep them up to date** — new items are copied in as above, and changing an
+  item on one of those lists changes the template's item of the same name too.
+
+#### Adding new items
 
 - The copy takes the item's details as they are when it is added: description, category, quantity,
   stores, labels, prices, custom fields and barcode. An item added on an inventory also brings its
@@ -106,20 +112,97 @@ default.
 - Only items people add count. Items added from a template, added to an inventory by a shopping
   trip, or copied or moved from another list are not learned.
 
+#### Keeping items up to date
+
+With **Add new items and keep them up to date**, the template follows the edits people make on its
+lists, one detail at a time:
+
+- Only the details someone changes reach the template. Raise the quantity of milk on one list, and
+  the template's milk takes the new quantity while its stores, labels and everything else stay as
+  they are. Adding an item whose name the template already has passes on the details filled in.
+- A detail someone clears never reaches the template: emptying an item's description or stores on
+  one list keeps the template's. An image is added only to a template item that has none, and never
+  replaces one.
+- The name, whether the item is checked off, how much an inventory has on hand and its expiry date
+  never change the template. Renaming an item leaves the template alone too.
+- Only edits people make count, never changes Pantry makes on its own, such as a shopping trip
+  restocking an inventory. Only people who can edit the template change it this way.
+- When several templates on the list have the name, only one takes the change: a template attached
+  to the list by name comes before one set to **Every list**, then the one whose item was changed
+  most recently.
+
+Under **Details to keep up to date**, untick any detail the template should keep as you set it:
+**Quantity**, **Category**, **Description**, **Stores**, **Prices**, **Labels**, **Barcode**,
+**Image**, **Custom fields**, **Recurrence** and **Stock** (target, reorder point and shelf life).
+All of them are ticked to start with.
+
+#### Each list keeps its own amounts
+
+Keeping a template up to date never changes the other lists. Each checklist still remembers the
+amount it usually takes of an item, and an item added from a template takes that amount, falling
+back to the template's when the checklist has none. Say a template is attached to a Home and an
+Office checklist:
+
+| What happens                     | Template | Home | Office |
+| -------------------------------- | -------- | ---- | ------ |
+| Add 2 bottles of milk to Home    | 2        | 2    | —      |
+| Add 10 bottles of milk to Office | 10       | 2    | 10     |
+| Change the milk on Home to 4     | 4        | 4    | 10     |
+
+Adding milk from the template now brings 4 to Home and 10 to Office, and 4 to any checklist that
+has not had milk yet. An inventory always takes the template's quantity, since an inventory's
+quantity is how much it has on hand.
+
 <Tabs syncKey="platform">
   <TabItem label="Web">
-    The switch sits under the **Suggest in:** field of **Edit template**, and saves as soon as you
-    flip it.
+    **Learn from these lists:** sits under the **Suggest in:** field of **Edit template**, and saves
+    as soon as you pick a mode. **Details to keep up to date** opens below it once **Add new items
+    and keep them up to date** is picked.
   </TabItem>
 
   <TabItem label="Mobile & desktop">
-    The switch sits under the **Suggest in:** field of **Edit template**, and saves with the rest of
-    the form. Like **Suggest in:**, it needs a connection, so it is left out of the form while you
-    are offline. Items you add from the app are learned the same way as on the web.
+    **Learn from lists:** sits under the **Suggest in:** field of **Edit template**, and saves with
+    the rest of the form. Like **Suggest in:**, it needs a connection, so it is left out of the form
+    while you are offline. Items you add and change from the app are learned the same way as on the
+    web.
   </TabItem>
 </Tabs>
 
-![The Suggest in field of Edit template with Fridge and Groceries picked and Automatically add new items from attached lists turned on.](/docs/templates-learn-items.png)
+![The Suggest in field of Edit template with Fridge and Groceries picked, Add new items and keep them up to date selected under Learn from these lists, and the Details to keep up to date section open.](/docs/templates-learn-items.png)
+
+### Update a template from a list item
+
+When a template should take an item's details just this once, or a detail it doesn't keep up to
+date, update it by hand from the item. Editing an item shows **Update template** when a template
+attached to its list has an item of the same name and you can edit that template. It works whatever
+the template's **Learn from these lists:** setting.
+
+<Steps>
+  1. Open the item and select **Update template**.
+
+  2. If more than one template has the item, pick the one to update.
+
+  3. Each detail where the two differ is listed with the template's value and the item's, all
+     ticked. Untick any to leave as they are, then select **Update**.
+</Steps>
+
+The template takes the item's details as last saved, so save any changes to the item first. Unlike
+keeping items up to date, this copies exactly what you tick: an empty detail clears the template's,
+and the item's image replaces the template's.
+
+<Tabs syncKey="platform">
+  <TabItem label="Web">
+    **Update template** sits next to **Cancel** and **Save** at the bottom of the item's edit
+    dialog.
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    **Update template** is the button with two circling arrows around a tick at the top of the
+    item's edit screen. It needs a connection.
+  </TabItem>
+</Tabs>
+
+![The Update template dialog for Milk, listing Description, Prices, Image, Custom fields, Quantity and Recurrence, each ticked and showing the template's value crossed out next to the item's, such as 2 L becoming 1 carton.](/docs/templates-update-from-item.png)
 
 ## Suggestions as you type
 
@@ -147,9 +230,12 @@ items at once with **Multiple**, or while a detail tray is open.
 ## Adding an item from a template
 
 An item added from a template is a copy, so changing the template later leaves it as it is. It
-starts unchecked, with the template item's name, description, category, quantity, stores, labels,
-prices, custom fields, image and barcode. On an inventory it also takes the stock mode, target,
-reorder point and shelf life, and starts full, keeping its shelf life from today.
+starts unchecked, with the template item's name, description, category, stores, labels, prices,
+custom fields, image and barcode. On a checklist it takes the amount the checklist usually takes of
+it, or the template's when it has none (see [Each list keeps its own
+amounts](#each-list-keeps-its-own-amounts)). On an inventory it takes the template's quantity, the
+stock mode, target, reorder point and shelf life, and starts full, keeping its shelf life from
+today.
 
 <Aside type="tip">
   If the list already has an item by that name (ignoring capitals and extra spaces, archived items
