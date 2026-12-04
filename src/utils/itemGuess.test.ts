@@ -61,6 +61,39 @@ describe('guessLine', () => {
     expect(guessLine('Milk', ctx({ formQuantity: '3' })).quantity).toBeNull()
   })
 
+  describe("a template's amount", () => {
+    const templateQuantities = new Map([
+      ['milk', '4'],
+      ['eggs', '12'],
+    ])
+
+    it('is offered when the list remembers none', () => {
+      expect(guessLine('Eggs', ctx({ templateQuantities })).quantity).toBe('12')
+    })
+
+    it("gives way to the list's remembered amount", () => {
+      expect(guessLine('Milk', ctx({ templateQuantities })).quantity).toBe('1 L')
+    })
+
+    it('is offered on a list with no memory of the item', () => {
+      expect(guessLine('Milk', ctx({ listId: 2, templateQuantities })).quantity).toBe('4')
+    })
+
+    it('gives way to a typed amount or the form', () => {
+      expect(guessLine('Eggs 6', ctx({ templateQuantities })).quantity).toBeNull()
+      expect(guessLine('Eggs', ctx({ templateQuantities, formQuantity: '6' })).quantity).toBeNull()
+    })
+
+    it('is reported as rejected when dropped', () => {
+      const guess = guessLine('Eggs', ctx({ templateQuantities }))
+
+      expect(resolveLine(guess, { quantity: true }, emptyForm)).toMatchObject({
+        quantity: null,
+        suggestionRejected: { quantity: true },
+      })
+    })
+  })
+
   it('only offers categories usable on the target list', () => {
     expect(guessLine('Milk', ctx({ usableCategoryIds: new Set([5]) })).categoryId).toBeNull()
   })

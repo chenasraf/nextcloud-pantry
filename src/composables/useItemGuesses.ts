@@ -16,6 +16,8 @@ export function useItemGuesses(options: {
   listId: Ref<number | null>
   formCategoryId: Ref<number | null>
   formQuantity: Ref<string>
+  /** The amount of each template item the list suggests, by name key. */
+  templateQuantities?: Ref<ReadonlyMap<string, string>>
 }) {
   const { smartInput } = useSmartInput()
   const memory = useItemMemory(options.houseId)
@@ -32,6 +34,7 @@ export function useItemGuesses(options: {
     usableCategoryIds: new Set(categories.value.map((c) => c.id)),
     formCategoryId: options.formCategoryId.value,
     formQuantity: options.formQuantity.value,
+    templateQuantities: options.templateQuantities?.value,
   }))
 
   const rows = computed(() =>

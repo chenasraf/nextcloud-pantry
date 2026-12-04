@@ -18,7 +18,10 @@ export interface LineGuess {
   parsedQuantity: string | null
   /** A remembered category, offered only when the form has none. */
   categoryId: number | null
-  /** A remembered amount, offered only when neither the text nor the form has one. */
+  /**
+   * A remembered amount, or else the amount of the list's template item of the
+   * same name, offered only when neither the text nor the form has one.
+   */
   quantity: string | null
 }
 
@@ -31,6 +34,8 @@ export interface GuessContext {
   /** What the form already holds, from the person, the list's defaults or a barcode. */
   formCategoryId: number | null
   formQuantity: string
+  /** The amount of each template item the list suggests, by name key. */
+  templateQuantities?: ReadonlyMap<string, string>
 }
 
 export function guessLine(text: string, ctx: GuessContext, drops: GuessDrops = {}): LineGuess {
@@ -46,7 +51,7 @@ export function guessLine(text: string, ctx: GuessContext, drops: GuessDrops = {
       : null
   const quantity =
     remember && parsedQuantity === null && ctx.formQuantity.trim() === ''
-      ? pickQuantity(ctx.memory, ctx.listId!, key)
+      ? (pickQuantity(ctx.memory, ctx.listId!, key) ?? ctx.templateQuantities?.get(key) ?? null)
       : null
   return { name, parsedQuantity, categoryId, quantity }
 }

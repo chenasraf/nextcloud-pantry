@@ -186,6 +186,7 @@ import { contrastColor } from '@/components/ChecklistIconPicker/checklistColors'
 import { DEFAULT_CURRENCY } from '@/utils/currencies'
 import { configSignature, rememberPatch, startValues, withRemembered } from '@/utils/itemDefaults'
 import { itemNameKey } from '@/utils/string'
+import { nameKey } from '@/utils/nameKey'
 import type { ItemInput } from '@/api/lists'
 import type { PendingImage } from '@/utils/filesImage'
 import type {
@@ -428,20 +429,6 @@ const itemNames = computed(() =>
       : [],
 )
 
-const {
-  rows: guessRows,
-  categories: guessCategories,
-  drop: dropGuess,
-  resolve: resolveGuess,
-  reset: resetGuesses,
-} = useItemGuesses({
-  houseId: props.houseId,
-  lines: itemNames,
-  listId: effectiveListId,
-  formCategoryId: categoryId,
-  formQuantity: quantity,
-})
-
 const formLabel = computed(() => (multiple.value ? strings.addItems : strings.addItem))
 
 const canSubmit = computed(() => {
@@ -509,6 +496,53 @@ watch(
   },
   { immediate: true },
 )
+
+// A checklist with no remembered amount for an item starts from its template's.
+// An inventory's amount is how much is on hand, which a template never knows.
+const amountFromTemplates = computed(() => kind.value === 'checklist')
+
+// Lines typed with Multiple guess amounts too, so they load the templates even
+// though the Suggestions panel stays closed.
+const guessListId = computed<number | null>(() => {
+  if (!amountFromTemplates.value || itemNames.value.length === 0) return null
+  const listId = effectiveListId.value
+  return listId != null && listId > 0 ? listId : null
+})
+
+watch(
+  guessListId,
+  (listId) => {
+    if (listId != null) void ensureSuggestionsLoaded(listId)
+  },
+  { immediate: true },
+)
+
+const templateQuantities = computed<ReadonlyMap<string, string>>(() => {
+  const quantities = new Map<string, string>()
+  const listId = guessListId.value
+  if (listId == null) return quantities
+  for (const s of fetchedByKey.value.get(suggestionsKey(listId))?.templates ?? []) {
+    const key = nameKey(s.item.name)
+    const amount = s.item.quantity?.trim()
+    if (amount && !quantities.has(key)) quantities.set(key, amount)
+  }
+  return quantities
+})
+
+const {
+  rows: guessRows,
+  categories: guessCategories,
+  drop: dropGuess,
+  resolve: resolveGuess,
+  reset: resetGuesses,
+} = useItemGuesses({
+  houseId: props.houseId,
+  lines: itemNames,
+  listId: effectiveListId,
+  formCategoryId: categoryId,
+  formQuantity: quantity,
+  templateQuantities,
+})
 
 /** One row in the Suggestions panel: an item of the list, or of its templates. */
 interface SuggestionRow {

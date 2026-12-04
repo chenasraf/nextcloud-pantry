@@ -1037,6 +1037,71 @@ describe('ChecklistAddForm', () => {
       expect(eggs).toMatchObject({ name: 'Eggs', quantity: '6', categoryId: null })
     })
 
+    describe("a template's amount", () => {
+      beforeEach(() => {
+        archivedMocks.listSuggestions.mockResolvedValue({
+          archived: [],
+          templates: [
+            { item: makeItem({ id: 60, listId: 50, name: 'Milk', quantity: '4' }), templates: [] },
+            { item: makeItem({ id: 61, listId: 50, name: 'Eggs', quantity: '12' }), templates: [] },
+          ],
+        })
+      })
+
+      afterEach(() => {
+        archivedMocks.listSuggestions.mockReset()
+        archivedMocks.listSuggestions.mockResolvedValue({ archived: [], templates: [] })
+      })
+
+      async function submitLoaded(wrapper: ReturnType<typeof mountForm>, text: string) {
+        await wrapper.find('.nc-text-field').setValue(text)
+        await flushPromises()
+        return submit(wrapper, text)
+      }
+
+      it('is offered for an item the list has no amount for', async () => {
+        const wrapper = mountForm({ currentListId: 10 })
+
+        expect((await submitLoaded(wrapper, 'Milk')).quantity).toBe('4')
+        expect((await submitLoaded(wrapper, 'Eggs')).quantity).toBe('6')
+        expect((await submitLoaded(wrapper, '2 Milk')).quantity).toBe('2')
+      })
+
+      it('is offered on every line when adding several items', async () => {
+        const wrapper = mountForm({ currentListId: 10 })
+        await wrapper.find('.nc-checkbox input').setValue(true)
+        await wrapper.find('.nc-text-area').setValue('Milk\nBread')
+        await flushPromises()
+        await wrapper.find('form').trigger('submit')
+
+        const [milk, bread] = wrapper.emitted('add')!.map((e) => e[0] as ItemInput)
+        expect(milk.quantity).toBe('4')
+        expect(bread.quantity).toBeNull()
+      })
+
+      it('is never offered on an inventory, where the amount is how much is on hand', async () => {
+        const Host = defineComponent({
+          setup() {
+            provideListKind(computed(() => 'inventory' as const))
+            return () =>
+              h(ChecklistAddForm, {
+                houseId: 1,
+                adding: false,
+                itemDefaults: null,
+                currentListId: 10,
+              })
+          },
+        })
+        const wrapper = mount(Host)
+        await wrapper.find('.nc-text-field').setValue('Milk')
+        await flushPromises()
+        await wrapper.find('form').trigger('submit')
+
+        const input = wrapper.findComponent(ChecklistAddForm).emitted('add')![0][0] as ItemInput
+        expect(input.quantity).toBeNull()
+      })
+    })
+
     it('leaves the text alone when smart input is off', async () => {
       smartInputMocks.smartInput.value = false
 
