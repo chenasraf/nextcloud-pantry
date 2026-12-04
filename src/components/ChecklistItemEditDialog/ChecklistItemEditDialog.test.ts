@@ -164,6 +164,13 @@ vi.mock('@/components/TemplateAttachments', () => ({
     props: ['item', 'houseId', 'kind'],
   },
 }))
+vi.mock('@/composables/useCustomFields', async () => {
+  const { ref } = await import('vue')
+  const items = ref([])
+  return {
+    useCustomFields: () => ({ items, load: vi.fn().mockResolvedValue(undefined) }),
+  }
+})
 vi.mock('@/api/images', () => ({
   itemImagePreviewUrl: (houseId: number, fileId: number, owner: string, size: number) =>
     `/preview/${houseId}/${fileId}/${owner}/${size}`,

@@ -72,6 +72,13 @@ vi.mock('@/components/CategoryPicker', () => ({
   }),
 }))
 
+vi.mock('@/composables/useCustomFields', async () => {
+  const { ref } = await import('vue')
+  const items = ref([])
+  return {
+    useCustomFields: () => ({ items, load: vi.fn().mockResolvedValue(undefined) }),
+  }
+})
 vi.mock('@/composables/useHouseMembers', () => ({
   useHouseMembers: () => ({ members: { value: [] }, displayNameByUid: { value: {} } }),
 }))
