@@ -174,7 +174,7 @@ final class ShoppingSessionController extends OCSController {
 	 *
 	 * @param int $houseId House id.
 	 * @param int $sessionId Session id.
-	 * @param list<array{itemId: int, storages: list<array{listId: int, amount?: float|null}>}> $putAway Where ticked items were put away. A null amount fills the inventory item to its target.
+	 * @param list<array{itemId: int, storages: list<array{listId: int, amount?: float}>}> $putAway Where ticked items were put away. Without an amount, the inventory item is filled to its target.
 	 *
 	 * @return DataResponse<Http::STATUS_OK|Http::STATUS_CONFLICT, PantryShoppingSession, array{}>
 	 *

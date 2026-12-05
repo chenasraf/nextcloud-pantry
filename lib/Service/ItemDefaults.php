@@ -84,8 +84,8 @@ final class ItemDefaults {
 				continue;
 			}
 			$entry = ['fieldId' => $field['fieldId'], 'mode' => $field['mode']];
-			if (array_key_exists('value', $field)) {
-				$entry['value'] = is_array($field['value']) ? $field['value'] : null;
+			if (is_array($field['value'] ?? null)) {
+				$entry['value'] = $field['value'];
 			}
 			$fields[] = $entry;
 		}

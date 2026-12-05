@@ -68,13 +68,13 @@ namespace OCA\Pantry;
  * @psalm-type PantryItemDefaultField = array{
  *     fieldId: int,
  *     mode: PantryItemDefaultMode,
- *     value?: array{valueText?: string|null, valueNumber?: float|null, valueBool?: bool, valueDate?: int|null, valueOptionId?: int|null, offsetDays?: int|null}|null,
+ *     value?: array{valueText: string|null}|array{valueNumber: float|null}|array{valueBool: bool}|array{valueDate: int|null}|array{valueOptionId: int|null}|array{offsetDays: int|null},
  * }
  *
  * @psalm-type PantryItemDefaults = array{
  *     recurrence: array{mode: PantryItemDefaultMode, value?: array{kind: 'none'|'once'|'recurring', rrule: string|null, repeatFromCompletion: bool}},
  *     stores: array{mode: PantryItemDefaultMode, value?: list<int>},
- *     category: array{mode: PantryItemDefaultMode, value?: int|null},
+ *     category: array{mode: PantryItemDefaultMode, value?: int},
  *     labels: array{mode: PantryItemDefaultMode, value?: list<int>},
  *     quantity: array{mode: 'none'|'fixed', value?: string},
  *     fields: list<PantryItemDefaultField>,
@@ -82,7 +82,7 @@ namespace OCA\Pantry;
  *
  * @psalm-type PantryInventoryItemDefaults = array{
  *     stores: array{mode: PantryItemDefaultMode, value?: list<int>},
- *     category: array{mode: PantryItemDefaultMode, value?: int|null},
+ *     category: array{mode: PantryItemDefaultMode, value?: int},
  *     labels: array{mode: PantryItemDefaultMode, value?: list<int>},
  *     quantity: array{mode: 'none'|'fixed', value?: string},
  *     stockMode: array{mode: PantryItemDefaultMode, value?: 'count'|'level'},

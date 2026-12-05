@@ -116,7 +116,7 @@ class ItemDefaultsService {
 
 		$category = $defaults[ItemDefaults::KEY_CATEGORY]['value'] ?? null;
 		if ($category !== null && !$this->inScope($refs['categories'], is_numeric($category) ? (int)$category : 0, $listId)) {
-			$defaults[ItemDefaults::KEY_CATEGORY]['value'] = null;
+			unset($defaults[ItemDefaults::KEY_CATEGORY]['value']);
 		}
 
 		$fields = [];
@@ -131,7 +131,7 @@ class ItemDefaultsService {
 				if ($field['mode'] !== ItemDefaults::MODE_REMEMBER) {
 					continue;
 				}
-				$field['value'] = null;
+				unset($field['value']);
 			}
 			$fields[] = $field;
 		}

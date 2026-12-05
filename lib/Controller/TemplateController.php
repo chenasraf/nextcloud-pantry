@@ -201,12 +201,12 @@ final class TemplateController extends ListKindOCSController {
 	 *
 	 * @param int $houseId House id.
 	 * @param int $listId Template id.
-	 * @param array{mode: 'none'|'fixed'|'remember', value?: array{kind: 'none'|'once'|'recurring', rrule?: string|null, repeatFromCompletion?: bool}|null}|null $recurrence Recurrence new items start with.
-	 * @param array{mode: 'none'|'fixed'|'remember', value?: list<int>|null}|null $stores Stores new items start with.
-	 * @param array{mode: 'none'|'fixed'|'remember', value?: int|null}|null $category Category new items start with.
-	 * @param array{mode: 'none'|'fixed'|'remember', value?: list<int>|null}|null $labels Labels new items start with.
-	 * @param array{mode: 'none'|'fixed', value?: string|null}|null $quantity Quantity new items start with.
-	 * @param list<array{fieldId: int, mode: 'none'|'fixed'|'remember', value?: array{valueText?: string|null, valueNumber?: float|null, valueBool?: bool, valueDate?: int|null, valueOptionId?: int|null, offsetDays?: int|null}|null}>|null $fields Custom-field values new items start with.
+	 * @param array{mode: 'none'|'fixed'|'remember', value?: array{kind: 'none'|'once'|'recurring', rrule?: string, repeatFromCompletion?: bool}}|null $recurrence Recurrence new items start with.
+	 * @param array{mode: 'none'|'fixed'|'remember', value?: list<int>}|null $stores Stores new items start with.
+	 * @param array{mode: 'none'|'fixed'|'remember', value?: int}|null $category Category new items start with.
+	 * @param array{mode: 'none'|'fixed'|'remember', value?: list<int>}|null $labels Labels new items start with.
+	 * @param array{mode: 'none'|'fixed', value?: string}|null $quantity Quantity new items start with.
+	 * @param list<array{fieldId: int, mode: 'none'|'fixed'|'remember', value?: array{valueText?: string, valueNumber?: float, valueBool?: bool, valueDate?: int, valueOptionId?: int, offsetDays?: int}}>|null $fields Custom-field values new items start with.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryTemplate, array{}>
 	 *
@@ -499,14 +499,14 @@ final class TemplateController extends ListKindOCSController {
 	 * @param int|null $sortOrder Optional sort order.
 	 * @param list<int> $storeIds Optional store ids to attach (must belong to the same house).
 	 * @param string|null $barcode Optional barcode (EAN/UPC) the item was created from.
-	 * @param list<array{storeId?: int|null, priceType?: string|null, priceMin?: float|null, priceMax?: float|null, priceCurrency?: string|null}> $prices Optional prices. A null store id is the store-less (default) price; at most one per store and one store-less.
+	 * @param list<array{storeId?: int, priceType?: string, priceMin?: float, priceMax?: float, priceCurrency?: string}> $prices Optional prices. A price without a store ID is the store-less (default) price; at most one per store and one store-less.
 	 * @param list<int> $labelIds Optional label ids to attach (must belong to the same house).
-	 * @param list<array{fieldId: int, valueText?: string|null, valueNumber?: float|null, valueBool?: bool, valueDate?: int|null, valueOptionId?: int|null, offsetDays?: int|null, notifyOverride?: bool, notifyEnabled?: bool, notifyLeadDays?: int|null}> $customFields Optional custom-field values. Each field must belong to the house and apply to this template; at most one value per field.
+	 * @param list<array{fieldId: int, valueText?: string, valueNumber?: float, valueBool?: bool, valueDate?: int, valueOptionId?: int, offsetDays?: int, notifyOverride?: bool, notifyEnabled?: bool, notifyLeadDays?: int}> $customFields Optional custom-field values. Each field must belong to the house and apply to this template; at most one value per field.
 	 * @param 'count'|'level'|null $stockMode How the item is stocked when drawn into an inventory; the inventory's default when omitted.
 	 * @param string|null $target The target an inventory count item starts with.
 	 * @param string|null $reorderPoint The reorder point an inventory count item starts with.
 	 * @param int<1, 36500>|null $shelfLifeDays Shelf life in days; drawn into an inventory, the item expires that many days later.
-	 * @param array{categoryId?: int|null, quantity?: bool}|null $suggestionRejected Suggestions the person dropped before saving: a guessed category, and whether the guessed quantity was dropped. Teaches item memory; the item is saved as sent.
+	 * @param array{categoryId?: int, quantity?: bool}|null $suggestionRejected Suggestions the person dropped before saving: a guessed category, and whether the guessed quantity was dropped. Teaches item memory; the item is saved as sent.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryTemplateItem, array{}>
 	 *
@@ -577,14 +577,14 @@ final class TemplateController extends ListKindOCSController {
 	 * @param int|null $targetListId Move item to a different template (must belong to the same house).
 	 * @param list<int>|null $storeIds New set of store ids (empty array clears; null leaves unchanged). All must belong to the same house.
 	 * @param string|null $barcode New barcode (EAN/UPC); empty string clears.
-	 * @param list<array{storeId?: int|null, priceType?: string|null, priceMin?: float|null, priceMax?: float|null, priceCurrency?: string|null}>|null $prices New full set of prices (empty array clears all; null leaves them unchanged). A null store id is the store-less price; at most one per store and one store-less.
+	 * @param list<array{storeId?: int, priceType?: string, priceMin?: float, priceMax?: float, priceCurrency?: string}>|null $prices New full set of prices (empty array clears all; null leaves them unchanged). A price without a store ID is the store-less price; at most one per store and one store-less.
 	 * @param list<int>|null $labelIds New set of label ids (empty array clears; null leaves unchanged). All must belong to the same house.
-	 * @param list<array{fieldId: int, valueText?: string|null, valueNumber?: float|null, valueBool?: bool, valueDate?: int|null, valueOptionId?: int|null, offsetDays?: int|null, notifyOverride?: bool, notifyEnabled?: bool, notifyLeadDays?: int|null}>|null $customFields New full set of custom-field values (empty array clears all; null leaves them unchanged). Each field must belong to the house and apply to the item's template.
+	 * @param list<array{fieldId: int, valueText?: string, valueNumber?: float, valueBool?: bool, valueDate?: int, valueOptionId?: int, offsetDays?: int, notifyOverride?: bool, notifyEnabled?: bool, notifyLeadDays?: int}>|null $customFields New full set of custom-field values (empty array clears all; null leaves them unchanged). Each field must belong to the house and apply to the item's template.
 	 * @param 'count'|'level'|''|null $stockMode New stock mode for drawing into an inventory (empty string clears, leaving it to the inventory's default).
 	 * @param string|null $target New target (empty string clears).
 	 * @param string|null $reorderPoint New reorder point (empty string clears).
 	 * @param int<0, 36500>|null $shelfLifeDays New shelf life in days (0 clears).
-	 * @param array{categoryId?: int|null, quantity?: bool}|null $suggestionRejected Suggestions the person dropped before saving: a guessed category, and whether the guessed quantity was dropped. Teaches item memory; the item is saved as sent.
+	 * @param array{categoryId?: int, quantity?: bool}|null $suggestionRejected Suggestions the person dropped before saving: a guessed category, and whether the guessed quantity was dropped. Teaches item memory; the item is saved as sent.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryTemplateItem, array{}>
 	 *

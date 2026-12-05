@@ -297,9 +297,9 @@ class ItemDefaultsServiceTest extends TestCase {
 
 		$this->assertSame([2], $defaults['stores']['value']);
 		$this->assertSame([20], $defaults['labels']['value']);
-		$this->assertNull($defaults['category']['value']);
+		$this->assertArrayNotHasKey('value', $defaults['category']);
 		$this->assertSame([
-			['fieldId' => 30, 'mode' => 'remember', 'value' => null],
+			['fieldId' => 30, 'mode' => 'remember'],
 			['fieldId' => 31, 'mode' => 'fixed', 'value' => ['offsetDays' => 3]],
 		], $defaults['fields']);
 	}

@@ -1140,8 +1140,7 @@
                             },
                             "value": {
                                 "type": "integer",
-                                "format": "int64",
-                                "nullable": true
+                                "format": "int64"
                             }
                         }
                     },
@@ -1329,37 +1328,83 @@
                         "$ref": "#/components/schemas/ItemDefaultMode"
                     },
                     "value": {
-                        "type": "object",
-                        "nullable": true,
-                        "properties": {
-                            "valueText": {
-                                "type": "string",
-                                "nullable": true
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "required": [
+                                    "valueText"
+                                ],
+                                "properties": {
+                                    "valueText": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                }
                             },
-                            "valueNumber": {
-                                "type": "number",
-                                "format": "double",
-                                "nullable": true
+                            {
+                                "type": "object",
+                                "required": [
+                                    "valueNumber"
+                                ],
+                                "properties": {
+                                    "valueNumber": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    }
+                                }
                             },
-                            "valueBool": {
-                                "type": "boolean"
+                            {
+                                "type": "object",
+                                "required": [
+                                    "valueBool"
+                                ],
+                                "properties": {
+                                    "valueBool": {
+                                        "type": "boolean"
+                                    }
+                                }
                             },
-                            "valueDate": {
-                                "type": "integer",
-                                "format": "int64",
-                                "nullable": true
+                            {
+                                "type": "object",
+                                "required": [
+                                    "valueDate"
+                                ],
+                                "properties": {
+                                    "valueDate": {
+                                        "type": "integer",
+                                        "format": "int64",
+                                        "nullable": true
+                                    }
+                                }
                             },
-                            "valueOptionId": {
-                                "type": "integer",
-                                "format": "int64",
-                                "nullable": true
+                            {
+                                "type": "object",
+                                "required": [
+                                    "valueOptionId"
+                                ],
+                                "properties": {
+                                    "valueOptionId": {
+                                        "type": "integer",
+                                        "format": "int64",
+                                        "nullable": true
+                                    }
+                                }
                             },
-                            "offsetDays": {
-                                "type": "integer",
-                                "format": "int64",
-                                "nullable": true
+                            {
+                                "type": "object",
+                                "required": [
+                                    "offsetDays"
+                                ],
+                                "properties": {
+                                    "offsetDays": {
+                                        "type": "integer",
+                                        "format": "int64",
+                                        "nullable": true
+                                    }
+                                }
                             }
-                        }
+                        ]
                     }
                 }
             },
@@ -1447,8 +1492,7 @@
                             },
                             "value": {
                                 "type": "integer",
-                                "format": "int64",
-                                "nullable": true
+                                "format": "int64"
                             }
                         }
                     },
@@ -6413,7 +6457,6 @@
                                             },
                                             "value": {
                                                 "type": "object",
-                                                "nullable": true,
                                                 "required": [
                                                     "kind"
                                                 ],
@@ -6427,8 +6470,7 @@
                                                         ]
                                                     },
                                                     "rrule": {
-                                                        "type": "string",
-                                                        "nullable": true
+                                                        "type": "string"
                                                     },
                                                     "repeatFromCompletion": {
                                                         "type": "boolean"
@@ -6456,7 +6498,6 @@
                                             },
                                             "value": {
                                                 "type": "array",
-                                                "nullable": true,
                                                 "items": {
                                                     "type": "integer",
                                                     "format": "int64"
@@ -6483,8 +6524,7 @@
                                             },
                                             "value": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             }
                                         }
                                     },
@@ -6507,7 +6547,6 @@
                                             },
                                             "value": {
                                                 "type": "array",
-                                                "nullable": true,
                                                 "items": {
                                                     "type": "integer",
                                                     "format": "int64"
@@ -6532,8 +6571,7 @@
                                                 ]
                                             },
                                             "value": {
-                                                "type": "string",
-                                                "nullable": true
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -6563,34 +6601,28 @@
                                                 },
                                                 "value": {
                                                     "type": "object",
-                                                    "nullable": true,
                                                     "properties": {
                                                         "valueText": {
-                                                            "type": "string",
-                                                            "nullable": true
+                                                            "type": "string"
                                                         },
                                                         "valueNumber": {
                                                             "type": "number",
-                                                            "format": "double",
-                                                            "nullable": true
+                                                            "format": "double"
                                                         },
                                                         "valueBool": {
                                                             "type": "boolean"
                                                         },
                                                         "valueDate": {
                                                             "type": "integer",
-                                                            "format": "int64",
-                                                            "nullable": true
+                                                            "format": "int64"
                                                         },
                                                         "valueOptionId": {
                                                             "type": "integer",
-                                                            "format": "int64",
-                                                            "nullable": true
+                                                            "format": "int64"
                                                         },
                                                         "offsetDays": {
                                                             "type": "integer",
-                                                            "format": "int64",
-                                                            "nullable": true
+                                                            "format": "int64"
                                                         }
                                                     }
                                                 }
@@ -7774,32 +7806,27 @@
                                     "prices": {
                                         "type": "array",
                                         "default": [],
-                                        "description": "Optional prices. A null store id is the store-less (default) price; at most one per store and one store-less.",
+                                        "description": "Optional prices. A price without a store ID is the store-less (default) price; at most one per store and one store-less.",
                                         "items": {
                                             "type": "object",
                                             "properties": {
                                                 "storeId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "priceType": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "priceMin": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceMax": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceCurrency": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 }
                                             }
                                         }
@@ -7828,31 +7855,26 @@
                                                     "format": "int64"
                                                 },
                                                 "valueText": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "valueNumber": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "valueBool": {
                                                     "type": "boolean"
                                                 },
                                                 "valueDate": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "valueOptionId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "offsetDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "notifyOverride": {
                                                     "type": "boolean"
@@ -7862,8 +7884,7 @@
                                                 },
                                                 "notifyLeadDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 }
                                             }
                                         }
@@ -7876,8 +7897,7 @@
                                         "properties": {
                                             "categoryId": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             },
                                             "quantity": {
                                                 "type": "boolean"
@@ -8956,32 +8976,27 @@
                                         "type": "array",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "New full set of prices (empty array clears all; null leaves them unchanged). A null store id is the store-less price; at most one per store and one store-less.",
+                                        "description": "New full set of prices (empty array clears all; null leaves them unchanged). A price without a store ID is the store-less price; at most one per store and one store-less.",
                                         "items": {
                                             "type": "object",
                                             "properties": {
                                                 "storeId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "priceType": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "priceMin": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceMax": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceCurrency": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 }
                                             }
                                         }
@@ -9012,31 +9027,26 @@
                                                     "format": "int64"
                                                 },
                                                 "valueText": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "valueNumber": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "valueBool": {
                                                     "type": "boolean"
                                                 },
                                                 "valueDate": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "valueOptionId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "offsetDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "notifyOverride": {
                                                     "type": "boolean"
@@ -9046,8 +9056,7 @@
                                                 },
                                                 "notifyLeadDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 }
                                             }
                                         }
@@ -9066,8 +9075,7 @@
                                         "properties": {
                                             "categoryId": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             },
                                             "quantity": {
                                                 "type": "boolean"
@@ -15336,7 +15344,6 @@
                                             },
                                             "value": {
                                                 "type": "array",
-                                                "nullable": true,
                                                 "items": {
                                                     "type": "integer",
                                                     "format": "int64"
@@ -15363,8 +15370,7 @@
                                             },
                                             "value": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             }
                                         }
                                     },
@@ -15387,7 +15393,6 @@
                                             },
                                             "value": {
                                                 "type": "array",
-                                                "nullable": true,
                                                 "items": {
                                                     "type": "integer",
                                                     "format": "int64"
@@ -15412,8 +15417,7 @@
                                                 ]
                                             },
                                             "value": {
-                                                "type": "string",
-                                                "nullable": true
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -15443,34 +15447,28 @@
                                                 },
                                                 "value": {
                                                     "type": "object",
-                                                    "nullable": true,
                                                     "properties": {
                                                         "valueText": {
-                                                            "type": "string",
-                                                            "nullable": true
+                                                            "type": "string"
                                                         },
                                                         "valueNumber": {
                                                             "type": "number",
-                                                            "format": "double",
-                                                            "nullable": true
+                                                            "format": "double"
                                                         },
                                                         "valueBool": {
                                                             "type": "boolean"
                                                         },
                                                         "valueDate": {
                                                             "type": "integer",
-                                                            "format": "int64",
-                                                            "nullable": true
+                                                            "format": "int64"
                                                         },
                                                         "valueOptionId": {
                                                             "type": "integer",
-                                                            "format": "int64",
-                                                            "nullable": true
+                                                            "format": "int64"
                                                         },
                                                         "offsetDays": {
                                                             "type": "integer",
-                                                            "format": "int64",
-                                                            "nullable": true
+                                                            "format": "int64"
                                                         }
                                                     }
                                                 }
@@ -15502,7 +15500,6 @@
                                             },
                                             "value": {
                                                 "type": "string",
-                                                "nullable": true,
                                                 "enum": [
                                                     "count",
                                                     "level"
@@ -15527,8 +15524,7 @@
                                                 ]
                                             },
                                             "value": {
-                                                "type": "string",
-                                                "nullable": true
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -15549,8 +15545,7 @@
                                                 ]
                                             },
                                             "value": {
-                                                "type": "string",
-                                                "nullable": true
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -15572,8 +15567,7 @@
                                             },
                                             "value": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             }
                                         }
                                     }
@@ -16722,32 +16716,27 @@
                                     "prices": {
                                         "type": "array",
                                         "default": [],
-                                        "description": "Optional prices. A null store id is the store-less (default) price; at most one per store and one store-less.",
+                                        "description": "Optional prices. A price without a store ID is the store-less (default) price; at most one per store and one store-less.",
                                         "items": {
                                             "type": "object",
                                             "properties": {
                                                 "storeId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "priceType": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "priceMin": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceMax": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceCurrency": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 }
                                             }
                                         }
@@ -16776,31 +16765,26 @@
                                                     "format": "int64"
                                                 },
                                                 "valueText": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "valueNumber": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "valueBool": {
                                                     "type": "boolean"
                                                 },
                                                 "valueDate": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "valueOptionId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "offsetDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "notifyOverride": {
                                                     "type": "boolean"
@@ -16810,8 +16794,7 @@
                                                 },
                                                 "notifyLeadDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 }
                                             }
                                         }
@@ -16873,8 +16856,7 @@
                                         "properties": {
                                             "categoryId": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             },
                                             "quantity": {
                                                 "type": "boolean"
@@ -17935,32 +17917,27 @@
                                         "type": "array",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "New full set of prices (empty array clears all; null leaves them unchanged). A null store id is the store-less price; at most one per store and one store-less.",
+                                        "description": "New full set of prices (empty array clears all; null leaves them unchanged). A price without a store ID is the store-less price; at most one per store and one store-less.",
                                         "items": {
                                             "type": "object",
                                             "properties": {
                                                 "storeId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "priceType": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "priceMin": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceMax": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceCurrency": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 }
                                             }
                                         }
@@ -17991,31 +17968,26 @@
                                                     "format": "int64"
                                                 },
                                                 "valueText": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "valueNumber": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "valueBool": {
                                                     "type": "boolean"
                                                 },
                                                 "valueDate": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "valueOptionId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "offsetDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "notifyOverride": {
                                                     "type": "boolean"
@@ -18025,8 +17997,7 @@
                                                 },
                                                 "notifyLeadDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 }
                                             }
                                         }
@@ -18094,8 +18065,7 @@
                                         "properties": {
                                             "categoryId": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             },
                                             "quantity": {
                                                 "type": "boolean"
@@ -23147,7 +23117,7 @@
                 "requestBody": {
                     "required": false,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
@@ -23163,6 +23133,10 @@
                                         "nullable": true,
                                         "default": null,
                                         "description": "Optional caption."
+                                    },
+                                    "image": {
+                                        "type": "string",
+                                        "format": "binary"
                                     }
                                 }
                             }
@@ -26585,41 +26559,32 @@
                                                     "type": "string"
                                                 },
                                                 "name": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "quantity": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "unit": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "note": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "source": {
                                                     "type": "object",
-                                                    "nullable": true,
                                                     "properties": {
                                                         "app": {
-                                                            "type": "string",
-                                                            "nullable": true
+                                                            "type": "string"
                                                         },
                                                         "id": {
-                                                            "type": "string",
-                                                            "nullable": true
+                                                            "type": "string"
                                                         },
                                                         "label": {
-                                                            "type": "string",
-                                                            "nullable": true
+                                                            "type": "string"
                                                         },
                                                         "url": {
-                                                            "type": "string",
-                                                            "nullable": true
+                                                            "type": "string"
                                                         }
                                                     }
                                                 }
@@ -27857,7 +27822,7 @@
                                     "putAway": {
                                         "type": "array",
                                         "default": [],
-                                        "description": "Where ticked items were put away. A null amount fills the inventory item to its target.",
+                                        "description": "Where ticked items were put away. Without an amount, the inventory item is filled to its target.",
                                         "items": {
                                             "type": "object",
                                             "required": [
@@ -27883,8 +27848,7 @@
                                                             },
                                                             "amount": {
                                                                 "type": "number",
-                                                                "format": "double",
-                                                                "nullable": true
+                                                                "format": "double"
                                                             }
                                                         }
                                                     }
@@ -32729,7 +32693,6 @@
                                             },
                                             "value": {
                                                 "type": "object",
-                                                "nullable": true,
                                                 "required": [
                                                     "kind"
                                                 ],
@@ -32743,8 +32706,7 @@
                                                         ]
                                                     },
                                                     "rrule": {
-                                                        "type": "string",
-                                                        "nullable": true
+                                                        "type": "string"
                                                     },
                                                     "repeatFromCompletion": {
                                                         "type": "boolean"
@@ -32772,7 +32734,6 @@
                                             },
                                             "value": {
                                                 "type": "array",
-                                                "nullable": true,
                                                 "items": {
                                                     "type": "integer",
                                                     "format": "int64"
@@ -32799,8 +32760,7 @@
                                             },
                                             "value": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             }
                                         }
                                     },
@@ -32823,7 +32783,6 @@
                                             },
                                             "value": {
                                                 "type": "array",
-                                                "nullable": true,
                                                 "items": {
                                                     "type": "integer",
                                                     "format": "int64"
@@ -32848,8 +32807,7 @@
                                                 ]
                                             },
                                             "value": {
-                                                "type": "string",
-                                                "nullable": true
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -32879,34 +32837,28 @@
                                                 },
                                                 "value": {
                                                     "type": "object",
-                                                    "nullable": true,
                                                     "properties": {
                                                         "valueText": {
-                                                            "type": "string",
-                                                            "nullable": true
+                                                            "type": "string"
                                                         },
                                                         "valueNumber": {
                                                             "type": "number",
-                                                            "format": "double",
-                                                            "nullable": true
+                                                            "format": "double"
                                                         },
                                                         "valueBool": {
                                                             "type": "boolean"
                                                         },
                                                         "valueDate": {
                                                             "type": "integer",
-                                                            "format": "int64",
-                                                            "nullable": true
+                                                            "format": "int64"
                                                         },
                                                         "valueOptionId": {
                                                             "type": "integer",
-                                                            "format": "int64",
-                                                            "nullable": true
+                                                            "format": "int64"
                                                         },
                                                         "offsetDays": {
                                                             "type": "integer",
-                                                            "format": "int64",
-                                                            "nullable": true
+                                                            "format": "int64"
                                                         }
                                                     }
                                                 }
@@ -33938,32 +33890,27 @@
                                     "prices": {
                                         "type": "array",
                                         "default": [],
-                                        "description": "Optional prices. A null store id is the store-less (default) price; at most one per store and one store-less.",
+                                        "description": "Optional prices. A price without a store ID is the store-less (default) price; at most one per store and one store-less.",
                                         "items": {
                                             "type": "object",
                                             "properties": {
                                                 "storeId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "priceType": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "priceMin": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceMax": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceCurrency": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 }
                                             }
                                         }
@@ -33992,31 +33939,26 @@
                                                     "format": "int64"
                                                 },
                                                 "valueText": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "valueNumber": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "valueBool": {
                                                     "type": "boolean"
                                                 },
                                                 "valueDate": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "valueOptionId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "offsetDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "notifyOverride": {
                                                     "type": "boolean"
@@ -34026,8 +33968,7 @@
                                                 },
                                                 "notifyLeadDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 }
                                             }
                                         }
@@ -34071,8 +34012,7 @@
                                         "properties": {
                                             "categoryId": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             },
                                             "quantity": {
                                                 "type": "boolean"
@@ -34941,32 +34881,27 @@
                                         "type": "array",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "New full set of prices (empty array clears all; null leaves them unchanged). A null store id is the store-less price; at most one per store and one store-less.",
+                                        "description": "New full set of prices (empty array clears all; null leaves them unchanged). A price without a store ID is the store-less price; at most one per store and one store-less.",
                                         "items": {
                                             "type": "object",
                                             "properties": {
                                                 "storeId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "priceType": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "priceMin": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceMax": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "priceCurrency": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 }
                                             }
                                         }
@@ -34997,31 +34932,26 @@
                                                     "format": "int64"
                                                 },
                                                 "valueText": {
-                                                    "type": "string",
-                                                    "nullable": true
+                                                    "type": "string"
                                                 },
                                                 "valueNumber": {
                                                     "type": "number",
-                                                    "format": "double",
-                                                    "nullable": true
+                                                    "format": "double"
                                                 },
                                                 "valueBool": {
                                                     "type": "boolean"
                                                 },
                                                 "valueDate": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "valueOptionId": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "offsetDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 },
                                                 "notifyOverride": {
                                                     "type": "boolean"
@@ -35031,8 +34961,7 @@
                                                 },
                                                 "notifyLeadDays": {
                                                     "type": "integer",
-                                                    "format": "int64",
-                                                    "nullable": true
+                                                    "format": "int64"
                                                 }
                                             }
                                         }
@@ -35072,8 +35001,7 @@
                                         "properties": {
                                             "categoryId": {
                                                 "type": "integer",
-                                                "format": "int64",
-                                                "nullable": true
+                                                "format": "int64"
                                             },
                                             "quantity": {
                                                 "type": "boolean"

@@ -256,12 +256,12 @@ final class ChecklistController extends ListKindOCSController {
 	 *
 	 * @param int $houseId House id.
 	 * @param int $listId List id.
-	 * @param array{mode: 'none'|'fixed'|'remember', value?: array{kind: 'none'|'once'|'recurring', rrule?: string|null, repeatFromCompletion?: bool}|null}|null $recurrence Recurrence new items start with.
-	 * @param array{mode: 'none'|'fixed'|'remember', value?: list<int>|null}|null $stores Stores new items start with.
-	 * @param array{mode: 'none'|'fixed'|'remember', value?: int|null}|null $category Category new items start with.
-	 * @param array{mode: 'none'|'fixed'|'remember', value?: list<int>|null}|null $labels Labels new items start with.
-	 * @param array{mode: 'none'|'fixed', value?: string|null}|null $quantity Quantity new items start with.
-	 * @param list<array{fieldId: int, mode: 'none'|'fixed'|'remember', value?: array{valueText?: string|null, valueNumber?: float|null, valueBool?: bool, valueDate?: int|null, valueOptionId?: int|null, offsetDays?: int|null}|null}>|null $fields Custom-field values new items start with.
+	 * @param array{mode: 'none'|'fixed'|'remember', value?: array{kind: 'none'|'once'|'recurring', rrule?: string, repeatFromCompletion?: bool}}|null $recurrence Recurrence new items start with.
+	 * @param array{mode: 'none'|'fixed'|'remember', value?: list<int>}|null $stores Stores new items start with.
+	 * @param array{mode: 'none'|'fixed'|'remember', value?: int}|null $category Category new items start with.
+	 * @param array{mode: 'none'|'fixed'|'remember', value?: list<int>}|null $labels Labels new items start with.
+	 * @param array{mode: 'none'|'fixed', value?: string}|null $quantity Quantity new items start with.
+	 * @param list<array{fieldId: int, mode: 'none'|'fixed'|'remember', value?: array{valueText?: string, valueNumber?: float, valueBool?: bool, valueDate?: int, valueOptionId?: int, offsetDays?: int}}>|null $fields Custom-field values new items start with.
 	 * @param bool|null $fillFromDefaults Whether a template item drawn here fills the fields it leaves empty from these defaults. Needs edit rights.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryList, array{}>
@@ -615,10 +615,10 @@ final class ChecklistController extends ListKindOCSController {
 	 * @param int|null $sortOrder Optional sort order.
 	 * @param list<int> $storeIds Optional store ids to attach (must belong to the same house).
 	 * @param string|null $barcode Optional barcode (EAN/UPC) the item was created from.
-	 * @param list<array{storeId?: int|null, priceType?: string|null, priceMin?: float|null, priceMax?: float|null, priceCurrency?: string|null}> $prices Optional prices. A null store id is the store-less (default) price; at most one per store and one store-less.
+	 * @param list<array{storeId?: int, priceType?: string, priceMin?: float, priceMax?: float, priceCurrency?: string}> $prices Optional prices. A price without a store ID is the store-less (default) price; at most one per store and one store-less.
 	 * @param list<int> $labelIds Optional label ids to attach (must belong to the same house).
-	 * @param list<array{fieldId: int, valueText?: string|null, valueNumber?: float|null, valueBool?: bool, valueDate?: int|null, valueOptionId?: int|null, offsetDays?: int|null, notifyOverride?: bool, notifyEnabled?: bool, notifyLeadDays?: int|null}> $customFields Optional custom-field values. Each field must belong to the house and apply to this list; at most one value per field.
-	 * @param array{categoryId?: int|null, quantity?: bool}|null $suggestionRejected Suggestions the person dropped before saving: a guessed category, and whether the guessed quantity was dropped. Teaches item memory; the item is saved as sent.
+	 * @param list<array{fieldId: int, valueText?: string, valueNumber?: float, valueBool?: bool, valueDate?: int, valueOptionId?: int, offsetDays?: int, notifyOverride?: bool, notifyEnabled?: bool, notifyLeadDays?: int}> $customFields Optional custom-field values. Each field must belong to the house and apply to this list; at most one value per field.
+	 * @param array{categoryId?: int, quantity?: bool}|null $suggestionRejected Suggestions the person dropped before saving: a guessed category, and whether the guessed quantity was dropped. Teaches item memory; the item is saved as sent.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryListItem, array{}>
 	 *
@@ -681,11 +681,11 @@ final class ChecklistController extends ListKindOCSController {
 	 * @param int|null $targetListId Move item to a different checklist (must belong to the same house).
 	 * @param list<int>|null $storeIds New set of store ids (empty array clears; null leaves unchanged). All must belong to the same house.
 	 * @param string|null $barcode New barcode (EAN/UPC); empty string clears.
-	 * @param list<array{storeId?: int|null, priceType?: string|null, priceMin?: float|null, priceMax?: float|null, priceCurrency?: string|null}>|null $prices New full set of prices (empty array clears all; null leaves them unchanged). A null store id is the store-less price; at most one per store and one store-less.
+	 * @param list<array{storeId?: int, priceType?: string, priceMin?: float, priceMax?: float, priceCurrency?: string}>|null $prices New full set of prices (empty array clears all; null leaves them unchanged). A price without a store ID is the store-less price; at most one per store and one store-less.
 	 * @param list<int>|null $labelIds New set of label ids (empty array clears; null leaves unchanged). All must belong to the same house.
-	 * @param list<array{fieldId: int, valueText?: string|null, valueNumber?: float|null, valueBool?: bool, valueDate?: int|null, valueOptionId?: int|null, offsetDays?: int|null, notifyOverride?: bool, notifyEnabled?: bool, notifyLeadDays?: int|null}>|null $customFields New full set of custom-field values (empty array clears all; null leaves them unchanged). Each field must belong to the house and apply to the item's list.
+	 * @param list<array{fieldId: int, valueText?: string, valueNumber?: float, valueBool?: bool, valueDate?: int, valueOptionId?: int, offsetDays?: int, notifyOverride?: bool, notifyEnabled?: bool, notifyLeadDays?: int}>|null $customFields New full set of custom-field values (empty array clears all; null leaves them unchanged). Each field must belong to the house and apply to the item's list.
 	 * @param bool|null $quantityPinned False lets stock set the quantity of an item that restocks inventory items again, and sets it to what they ask for. Changing such an item's quantity pins it until it is next done.
-	 * @param array{categoryId?: int|null, quantity?: bool}|null $suggestionRejected Suggestions the person dropped before saving: a guessed category, and whether the guessed quantity was dropped. Teaches item memory; the item is saved as sent.
+	 * @param array{categoryId?: int, quantity?: bool}|null $suggestionRejected Suggestions the person dropped before saving: a guessed category, and whether the guessed quantity was dropped. Teaches item memory; the item is saved as sent.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryListItem, array{}>
 	 *

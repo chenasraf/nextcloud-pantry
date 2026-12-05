@@ -54,7 +54,7 @@ final class ShoppingListApiController extends OCSController {
 	 * Add items to a checklist
 	 *
 	 * @param string $listId Target list id, from the lists endpoint.
-	 * @param list<array{raw: string, name?: string|null, quantity?: float|null, unit?: string|null, note?: string|null, source?: array{app?: string|null, id?: string|null, label?: string|null, url?: string|null}|null}>|null $items 1 to 200 items. Only `raw` is required; it is the item name when `name` is missing.
+	 * @param list<array{raw: string, name?: string, quantity?: float, unit?: string, note?: string, source?: array{app?: string, id?: string, label?: string, url?: string}}>|null $items 1 to 200 items. Only `raw` is required; it is the item name when `name` is missing.
 	 *
 	 * @return DataResponse<Http::STATUS_CREATED, array{items: list<array{id: string, merged: bool}>, count: int}, array{}>
 	 * @throws OCSBadRequestException An item is invalid; the message names the field
