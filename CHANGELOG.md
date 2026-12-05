@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.1](https://github.com/chenasraf/nextcloud-pantry/compare/v0.41.0...v0.41.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **l10n:** Update translations from Transifex ([f7e40af](https://github.com/chenasraf/nextcloud-pantry/commit/f7e40af4a83f48a89766d79d49c37498c1da5313))
+
 ## [0.41.0](https://github.com/chenasraf/nextcloud-pantry/compare/v0.40.0...v0.41.0) (2026-12-04)
 
 
