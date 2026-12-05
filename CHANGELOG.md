@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.42.0](https://github.com/chenasraf/nextcloud-pantry/compare/v0.41.0...v0.42.0) (2026-12-05)
+
+
+### Features
+
+* **api:** allow connected apps to limit how many results a list returns ([443a4d1](https://github.com/chenasraf/nextcloud-pantry/commit/443a4d12bda63b9caddb7b2bcfe7ae00a839afce))
+
+
+### Bug Fixes
+
+* **l10n:** Update translations from Transifex ([f7e40af](https://github.com/chenasraf/nextcloud-pantry/commit/f7e40af4a83f48a89766d79d49c37498c1da5313))
+
 ## [0.41.0](https://github.com/chenasraf/nextcloud-pantry/compare/v0.40.0...v0.41.0) (2026-12-04)
 
 
