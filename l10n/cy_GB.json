@@ -1,5 +1,7 @@
 { "translations": {
     "Checkbox" : "Blwch ticio",
+    "Category" : "Categori",
+    "Description" : "Disgrifiad",
     "Cancel" : "Cancel",
     "Name" : "Enw",
     "Save" : "Cadw",
@@ -8,8 +10,6 @@
     "Edit" : "Golygu",
     "Suggestions" : "Awgrymiadau",
     "Categories" : "Categorïau",
-    "Description" : "Disgrifiad",
-    "Category" : "Categori",
     "Delete permanently" : "Dileu'n barhaol",
     "Restore" : "Adfer",
     "Yes" : "Ie",

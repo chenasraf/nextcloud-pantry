@@ -3,6 +3,8 @@ OC.L10N.register(
     {
     "Text" : "Texto",
     "Checkbox" : "Casilla de verificación",
+    "Category" : "Categoría",
+    "Description" : "Descripción",
     "Cancel" : "Cancel",
     "Name" : "Nombre",
     "Save" : "Guardar",
@@ -13,8 +15,6 @@ OC.L10N.register(
     "Categories" : "Categorías",
     "Clear" : "Limpiar",
     "Everyone" : "Todos",
-    "Description" : "Descripción",
-    "Category" : "Categoría",
     "Remove image" : "Eliminar imagen",
     "Delete permanently" : "Borrar permanentemente",
     "Restore" : "Restaurar",

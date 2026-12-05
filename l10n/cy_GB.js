@@ -2,6 +2,8 @@ OC.L10N.register(
     "pantry",
     {
     "Checkbox" : "Blwch ticio",
+    "Category" : "Categori",
+    "Description" : "Disgrifiad",
     "Cancel" : "Cancel",
     "Name" : "Enw",
     "Save" : "Cadw",
@@ -10,8 +12,6 @@ OC.L10N.register(
     "Edit" : "Golygu",
     "Suggestions" : "Awgrymiadau",
     "Categories" : "Categorïau",
-    "Description" : "Disgrifiad",
-    "Category" : "Categori",
     "Delete permanently" : "Dileu'n barhaol",
     "Restore" : "Adfer",
     "Yes" : "Ie",
