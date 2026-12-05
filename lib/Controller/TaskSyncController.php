@@ -49,15 +49,17 @@ final class TaskSyncController extends OCSController {
 	/**
 	 * List the task lists the current account can sync into
 	 *
+	 * @param int<1, 1000>|null $limit Maximum number of task lists to return; all when omitted.
+	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryTaskList>, array{}>
 	 *
 	 * 200: Task lists returned
 	 */
 	#[ApiRoute(verb: 'GET', url: '/api/tasks/lists')]
 	#[NoAdminRequired]
-	public function taskLists(): DataResponse {
-		return $this->runAction(function (): DataResponse {
-			return new DataResponse($this->tasks->taskLists($this->requireUid()));
+	public function taskLists(?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($limit): DataResponse {
+			return new DataResponse(self::limitList($this->tasks->taskLists($this->requireUid()), $limit));
 		});
 	}
 

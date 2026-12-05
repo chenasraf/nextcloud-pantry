@@ -55,6 +55,7 @@ final class FieldDefinitionController extends OCSController {
 	 * `select` options.
 	 *
 	 * @param int $houseId House id.
+	 * @param int<1, 1000>|null $limit Maximum number of definitions to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryFieldDefinition>, array{}>
 	 *
@@ -63,10 +64,10 @@ final class FieldDefinitionController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/fields')]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function index(int $houseId): DataResponse {
-		return $this->runAction(function () use ($houseId): DataResponse {
+	public function index(int $houseId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $limit): DataResponse {
 			$this->auth->requireMember($houseId, $this->requireUid());
-			return new DataResponse($this->fields->listForHouse($houseId));
+			return new DataResponse(self::limitList($this->fields->listForHouse($houseId), $limit));
 		});
 	}
 

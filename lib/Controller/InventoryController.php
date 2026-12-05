@@ -920,6 +920,7 @@ final class InventoryController extends ListKindOCSController {
 	 * @param int $houseId House id.
 	 * @param int $listId Inventory id.
 	 * @param int $itemId Item id.
+	 * @param int<1, 1000>|null $limit Maximum number of templates to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryTemplateItemUpdate>, array{}>
 	 *
@@ -928,8 +929,8 @@ final class InventoryController extends ListKindOCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/inventories/{listId}/items/{itemId}/template-update')]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function inventoryTemplateItemUpdates(int $houseId, int $listId, int $itemId): DataResponse {
-		return $this->doTemplateItemUpdates($houseId, $listId, $itemId);
+	public function inventoryTemplateItemUpdates(int $houseId, int $listId, int $itemId, ?int $limit = null): DataResponse {
+		return $this->doTemplateItemUpdates($houseId, $listId, $itemId, $limit);
 	}
 
 	/**

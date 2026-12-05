@@ -39,6 +39,7 @@ final class RoleController extends OCSController {
 	 * List the roles defined in a house
 	 *
 	 * @param int $houseId House id.
+	 * @param int<1, 1000>|null $limit Maximum number of roles to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryRole>, array{}>
 	 *
@@ -47,9 +48,9 @@ final class RoleController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/roles')]
 	#[NoAdminRequired]
 	#[Permission]
-	public function index(int $houseId): DataResponse {
-		return $this->runAction(function () use ($houseId): DataResponse {
-			$roles = $this->roles->listForHouse($houseId);
+	public function index(int $houseId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $limit): DataResponse {
+			$roles = self::limitList($this->roles->listForHouse($houseId), $limit);
 			return new DataResponse(array_map(fn ($r) => $r->jsonSerialize(), $roles));
 		});
 	}
@@ -166,6 +167,7 @@ final class RoleController extends OCSController {
 	 *
 	 * @param int $houseId House id.
 	 * @param int $listId List id.
+	 * @param int<1, 1000>|null $limit Maximum number of role ids to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<int>, array{}>
 	 *
@@ -174,9 +176,9 @@ final class RoleController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/lists/{listId}/roles')]
 	#[NoAdminRequired]
 	#[Permission(admin: true)]
-	public function listRoles(int $houseId, int $listId): DataResponse {
-		return $this->runAction(function () use ($listId): DataResponse {
-			return new DataResponse($this->listRoleMapper->findRoleIdsForList($listId));
+	public function listRoles(int $houseId, int $listId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($listId, $limit): DataResponse {
+			return new DataResponse(self::limitList($this->listRoleMapper->findRoleIdsForList($listId), $limit));
 		});
 	}
 

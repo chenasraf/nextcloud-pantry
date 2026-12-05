@@ -33,4 +33,14 @@ trait TranslatesDomainExceptions {
 			throw new OCSBadRequestException($e->getMessage(), $e);
 		}
 	}
+
+	/**
+	 * @template T
+	 * @param array<array-key, T> $list
+	 * @return list<T>
+	 */
+	private static function limitList(array $list, ?int $limit): array {
+		$list = array_values($list);
+		return $limit === null ? $list : array_slice($list, 0, max(1, $limit));
+	}
 }

@@ -46,6 +46,7 @@ final class ShareController extends OCSController {
 	 * @param int $houseId House id.
 	 * @param string $entityType Entity type (checklist, note, photo, photos-folder).
 	 * @param int $entityId Entity id.
+	 * @param int<1, 1000>|null $limit Maximum number of shares to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryShare>, array{}>
 	 *
@@ -54,15 +55,15 @@ final class ShareController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/shares/{entityType}/{entityId}', requirements: ['entityType' => 'checklist|note|photo|photos-folder', 'entityId' => '\d+'])]
 	#[NoAdminRequired]
 	#[Permission]
-	public function index(int $houseId, string $entityType, int $entityId): DataResponse {
-		return $this->runAction(function () use ($houseId, $entityType, $entityId): DataResponse {
+	public function index(int $houseId, string $entityType, int $entityId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $entityType, $entityId, $limit): DataResponse {
 			$type = $this->assertType($entityType);
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
 			if (!$this->shares->canView($houseId, $uid, $type, $entityId)) {
 				throw new ForbiddenException('No access to this item');
 			}
-			$shares = $this->shares->listForEntity($type, $entityId);
+			$shares = self::limitList($this->shares->listForEntity($type, $entityId), $limit);
 			return new DataResponse(array_map(fn ($s) => $s->jsonSerialize(), $shares));
 		});
 	}

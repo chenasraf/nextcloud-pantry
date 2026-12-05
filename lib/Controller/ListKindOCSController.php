@@ -1236,14 +1236,14 @@ abstract class ListKindOCSController extends OCSController {
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<array{template: array{id: int, name: string}, item: array<string, mixed>, fields: list<string>}>, array{}>
 	 */
-	protected function doTemplateItemUpdates(int $houseId, int $listId, int $itemId): DataResponse {
-		return $this->runAction(function () use ($houseId, $listId, $itemId): DataResponse {
+	protected function doTemplateItemUpdates(int $houseId, int $listId, int $itemId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $listId, $itemId, $limit): DataResponse {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
 			[$item, $list] = $this->loadItem($houseId, $listId, $itemId);
 			$this->requireListAccess($houseId, $uid, $listId);
 
-			$rows = $this->templateUpdates->preview($list, $item, $this->editCheck($houseId, $uid));
+			$rows = self::limitList($this->templateUpdates->preview($list, $item, $this->editCheck($houseId, $uid)), $limit);
 			$items = $this->serializeTemplateItems(array_map(static fn (array $row): ChecklistItem => $row['item'], $rows));
 			$out = [];
 			foreach ($rows as $i => $row) {

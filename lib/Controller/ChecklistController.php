@@ -754,6 +754,7 @@ final class ChecklistController extends ListKindOCSController {
 	 * @param int $houseId House id.
 	 * @param int $listId Checklist id.
 	 * @param int $itemId Item id.
+	 * @param int<1, 1000>|null $limit Maximum number of templates to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryTemplateItemUpdate>, array{}>
 	 *
@@ -762,8 +763,8 @@ final class ChecklistController extends ListKindOCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/lists/{listId}/items/{itemId}/template-update')]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function templateItemUpdates(int $houseId, int $listId, int $itemId): DataResponse {
-		return $this->doTemplateItemUpdates($houseId, $listId, $itemId);
+	public function templateItemUpdates(int $houseId, int $listId, int $itemId, ?int $limit = null): DataResponse {
+		return $this->doTemplateItemUpdates($houseId, $listId, $itemId, $limit);
 	}
 
 	/**

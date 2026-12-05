@@ -40,14 +40,16 @@ final class ShoppingListApiController extends OCSController {
 	/**
 	 * List the checklists the current user can add items to
 	 *
+	 * @param int<1, 1000>|null $limit Maximum number of lists to return; all when omitted.
+	 *
 	 * @return DataResponse<Http::STATUS_OK, list<array{id: string, name: string, household: string}>, array{}>
 	 *
 	 * 200: Lists returned
 	 */
 	#[ApiRoute(verb: 'GET', url: '/api/shoppinglist/v1/lists')]
 	#[NoAdminRequired]
-	public function lists(): DataResponse {
-		return $this->runAction(fn (): DataResponse => new DataResponse($this->provider->writableLists($this->requireUid())));
+	public function lists(?int $limit = null): DataResponse {
+		return $this->runAction(fn (): DataResponse => new DataResponse(self::limitList($this->provider->writableLists($this->requireUid()), $limit)));
 	}
 
 	/**

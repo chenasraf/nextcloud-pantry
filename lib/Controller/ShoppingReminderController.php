@@ -49,6 +49,7 @@ final class ShoppingReminderController extends OCSController {
 	 * surfacing filters `enabled` client-side).
 	 *
 	 * @param int $houseId House id.
+	 * @param int<1, 1000>|null $limit Maximum number of reminders to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryShoppingReminder>, array{}>
 	 *
@@ -57,10 +58,10 @@ final class ShoppingReminderController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/shopping/reminders')]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function index(int $houseId): DataResponse {
-		return $this->runAction(function () use ($houseId): DataResponse {
+	public function index(int $houseId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $limit): DataResponse {
 			$this->auth->requireMember($houseId, $this->requireUid());
-			$all = $this->reminders->listForHouse($houseId);
+			$all = self::limitList($this->reminders->listForHouse($houseId), $limit);
 			return new DataResponse(array_map(static fn ($r) => $r->jsonSerialize(), $all));
 		});
 	}
@@ -130,6 +131,7 @@ final class ShoppingReminderController extends OCSController {
 	 *
 	 * @param int $houseId House id.
 	 * @param list<int> $reminderIds Reminder ids in the desired order.
+	 * @param int<1, 1000>|null $limit Maximum number of reordered reminders to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryShoppingReminder>, array{}>
 	 *
@@ -138,11 +140,11 @@ final class ShoppingReminderController extends OCSController {
 	#[ApiRoute(verb: 'PATCH', url: '/api/houses/{houseId}/shopping/reminders/reorder')]
 	#[NoAdminRequired]
 	#[Permission(['canEditLists'])]
-	public function reorder(int $houseId, array $reminderIds = []): DataResponse {
-		return $this->runAction(function () use ($houseId, $reminderIds): DataResponse {
+	public function reorder(int $houseId, array $reminderIds = [], ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $reminderIds, $limit): DataResponse {
 			$this->auth->requireMember($houseId, $this->requireUid());
 			$ids = array_map('intval', $reminderIds);
-			$ordered = $this->reminders->reorder($houseId, $ids);
+			$ordered = self::limitList($this->reminders->reorder($houseId, $ids), $limit);
 			return new DataResponse(array_map(static fn ($r) => $r->jsonSerialize(), $ordered));
 		});
 	}

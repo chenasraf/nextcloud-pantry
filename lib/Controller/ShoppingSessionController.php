@@ -387,6 +387,7 @@ final class ShoppingSessionController extends OCSController {
 	 *
 	 * @param int $houseId House id.
 	 * @param int $sessionId Session id.
+	 * @param int<1, 1000>|null $limit Maximum number of items to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryListItem>, array{}>
 	 *
@@ -395,10 +396,10 @@ final class ShoppingSessionController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/shopping/sessions/{sessionId}/items')]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function items(int $houseId, int $sessionId): DataResponse {
-		return $this->runAction(function () use ($houseId, $sessionId): DataResponse {
+	public function items(int $houseId, int $sessionId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $sessionId, $limit): DataResponse {
 			$session = $this->loadJoinedSession($sessionId, $houseId);
-			$items = $this->sessions->itemsForSession($session);
+			$items = self::limitList($this->sessions->itemsForSession($session), $limit);
 			return new DataResponse($this->serializeItems($items));
 		});
 	}
@@ -413,6 +414,7 @@ final class ShoppingSessionController extends OCSController {
 	 *
 	 * @param int $houseId House id.
 	 * @param int $sessionId Session id.
+	 * @param int<1, 1000>|null $limit Maximum number of items to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryListItem>, array{}>
 	 *
@@ -421,10 +423,10 @@ final class ShoppingSessionController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/shopping/sessions/{sessionId}/items/removed')]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function removedItems(int $houseId, int $sessionId): DataResponse {
-		return $this->runAction(function () use ($houseId, $sessionId): DataResponse {
+	public function removedItems(int $houseId, int $sessionId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $sessionId, $limit): DataResponse {
 			$session = $this->loadJoinedSession($sessionId, $houseId);
-			$items = $this->sessions->removedItemsForSession($session);
+			$items = self::limitList($this->sessions->removedItemsForSession($session), $limit);
 			return new DataResponse($this->serializeItems($items));
 		});
 	}
@@ -665,6 +667,7 @@ final class ShoppingSessionController extends OCSController {
 	 * liveness — it does not change the active store.
 	 *
 	 * @param int $houseId House id.
+	 * @param int<1, 1000>|null $limit Maximum number of presence entries to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryShoppingPresenceEntry>, array{}>
 	 *
@@ -673,12 +676,12 @@ final class ShoppingSessionController extends OCSController {
 	#[ApiRoute(verb: 'POST', url: '/api/houses/{houseId}/shopping/presence/heartbeat')]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function heartbeat(int $houseId): DataResponse {
-		return $this->runAction(function () use ($houseId): DataResponse {
+	public function heartbeat(int $houseId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $limit): DataResponse {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
 			$this->sessions->heartbeat($houseId, $uid);
-			return new DataResponse($this->sessions->presence($houseId));
+			return new DataResponse(self::limitList($this->sessions->presence($houseId), $limit));
 		});
 	}
 
@@ -690,6 +693,7 @@ final class ShoppingSessionController extends OCSController {
 	 * so a housemate at home can see a trip is underway.
 	 *
 	 * @param int $houseId House id.
+	 * @param int<1, 1000>|null $limit Maximum number of presence entries to return; all when omitted.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<PantryShoppingPresenceEntry>, array{}>
 	 *
@@ -698,11 +702,11 @@ final class ShoppingSessionController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/houses/{houseId}/shopping/presence')]
 	#[NoAdminRequired]
 	#[Permission(['canViewLists'])]
-	public function presence(int $houseId): DataResponse {
-		return $this->runAction(function () use ($houseId): DataResponse {
+	public function presence(int $houseId, ?int $limit = null): DataResponse {
+		return $this->runAction(function () use ($houseId, $limit): DataResponse {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
-			return new DataResponse($this->sessions->presence($houseId));
+			return new DataResponse(self::limitList($this->sessions->presence($houseId), $limit));
 		});
 	}
 
