@@ -53,6 +53,7 @@ OC.L10N.register(
     "From:" : "Eus :",
     "To:" : "Da :",
     "Location" : "Lec'hiadur",
+    "Update" : "Hizivaat",
     "Newest first" : "An hini nevesañ da gentañ",
     "Oldest first" : "An hini kozhoñ da gentañ",
     "Import" : "Emporzhiañ ",

@@ -138,6 +138,8 @@ OC.L10N.register(
     "Location" : "الموقع",
     "Contact" : "جهة الاتصال",
     "Task list" : "قائمة المهام",
+    "Off" : "معطل",
+    "Update" : "تحديث",
     "Got it" : "هل فهمت!",
     "Newest first" : "الأحدث أولاً",
     "Oldest first" : "الأقدم أولاً",

@@ -512,6 +512,8 @@ OC.L10N.register(
     "Contact" : "Contacte",
     "No details added yet." : "Encara no s'han afegit detalls.",
     "Pick stores" : "Trieu botigues",
+    "Off" : "Apagat",
+    "Update" : "Actualitza",
     "Newest first" : "Més nou primer",
     "Oldest first" : "Més antic primer",
     "Sort by: {value}" : "Ordena per: {value}",

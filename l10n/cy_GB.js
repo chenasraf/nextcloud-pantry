@@ -51,6 +51,7 @@ OC.L10N.register(
     "To:" : "At:",
     "Location" : "Lleoliad",
     "Contact" : "Cysylltu",
+    "Update" : "Diweddaru",
     "Newest first" : "Diweddaraf gyntaf",
     "Oldest first" : "Hynaf gyntaf",
     "Trash" : "Sbwriel",

@@ -110,6 +110,8 @@ OC.L10N.register(
     "To:" : "A:",
     "Location" : "Llocalización",
     "Contact" : "Contautu",
+    "Off" : "Non",
+    "Update" : "Anovar",
     "Newest first" : "Primero lo nuevo",
     "Oldest first" : "Primero lo antiguo",
     "Uncheck all" : "Desmarcar too",

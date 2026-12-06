@@ -132,6 +132,8 @@ OC.L10N.register(
     "Location" : "Местоположение",
     "Contact" : "Контакт",
     "Task list" : "Списък със задачи",
+    "Off" : "Изключен",
+    "Update" : "Обновяване",
     "Newest first" : "Първо най-новият",
     "Oldest first" : "Първо най-старият",
     "Date added" : "Дата на добавяне",
