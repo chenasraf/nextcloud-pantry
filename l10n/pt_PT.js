@@ -7,6 +7,7 @@ OC.L10N.register(
     "Date" : "Data",
     "Select" : "Selecionar",
     "Low" : "Baixo",
+    "Expired {date}" : "Expirou {date}",
     "open" : "abrir",
     "Quantity" : "Quantidade",
     "Category" : "Categoria",
