@@ -86,12 +86,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/nextcloud/openapi-extractor.git",
-                "reference": "01b273dd28148a647aee601452b90061012162eb"
+                "reference": "6c92445344e0c549c143293a39ae3f3b7f6e2804"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nextcloud/openapi-extractor/zipball/01b273dd28148a647aee601452b90061012162eb",
-                "reference": "01b273dd28148a647aee601452b90061012162eb",
+                "url": "https://api.github.com/repos/nextcloud/openapi-extractor/zipball/6c92445344e0c549c143293a39ae3f3b7f6e2804",
+                "reference": "6c92445344e0c549c143293a39ae3f3b7f6e2804",
                 "shasum": ""
             },
             "require": {
@@ -142,7 +142,7 @@
                 "source": "https://github.com/nextcloud/openapi-extractor/tree/main",
                 "issues": "https://github.com/nextcloud/openapi-extractor/issues"
             },
-            "time": "2026-12-01T11:44:47+00:00"
+            "time": "2026-12-06T10:41:50+00:00"
         },
         {
             "name": "nikic/php-parser",
