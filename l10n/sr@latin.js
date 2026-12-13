@@ -39,6 +39,7 @@ OC.L10N.register(
     "Count" : "Brojač",
     "Not set" : "Nije postavljeno",
     "Expires {date}" : "Ističe {date}",
+    "Export to Markdown" : "Izvezi u Markdown",
     "Close" : "Zatvori",
     "Copied to clipboard" : "Kopirano u klipbord",
     "Deselect all" : "Poništi ceo izbor",

@@ -54,6 +54,7 @@ OC.L10N.register(
     "Level" : "Nivelo",
     "Expires {date}" : "Senvalidiĝos {date}",
     "Join" : "Aliĝi",
+    "Export to Markdown" : "Eksporti al Markdown",
     "Close" : "Malfermi",
     "Copied to clipboard" : "Kopiita en la tondejon",
     "Select all" : "Elekti ĉion",

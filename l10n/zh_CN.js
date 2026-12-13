@@ -28,6 +28,7 @@ OC.L10N.register(
     "Delete" : "删除",
     "Edit" : "编辑",
     "Sort order" : "排序",
+    "Drag to reorder" : "拖动以重新排序",
     "Done" : "完成",
     "Add" : "添加",
     "Suggestions" : "建议",
