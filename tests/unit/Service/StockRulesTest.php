@@ -41,6 +41,10 @@ class StockRulesTest extends TestCase {
 		return self::cases('startingOnHand');
 	}
 
+	public static function startingTargetCases(): iterable {
+		return self::cases('startingTarget');
+	}
+
 	public static function convertCases(): iterable {
 		return self::cases('convert');
 	}
@@ -66,6 +70,11 @@ class StockRulesTest extends TestCase {
 	#[DataProvider('startingOnHandCases')]
 	public function testStartingOnHand(array $case): void {
 		$this->assertSame($case['result'], StockRules::startingOnHand($case['quantity'], $case['target']));
+	}
+
+	#[DataProvider('startingTargetCases')]
+	public function testStartingTarget(array $case): void {
+		$this->assertSame($case['result'], StockRules::startingTarget($case['quantity'], $case['target']));
 	}
 
 	#[DataProvider('expiryStatusCases')]

@@ -81,6 +81,17 @@ export function startingOnHand(
   return (target ?? '').trim()
 }
 
+/** A count item's target when added: its on hand, so it starts full, unless one was given. */
+export function startingTarget(
+  quantity: string | null | undefined,
+  target: string | null | undefined,
+): string | null {
+  if ((target ?? '').trim() !== '' || firstNumber(quantity) === null) {
+    return target ?? null
+  }
+  return (quantity ?? '').trim()
+}
+
 export interface StockConversion {
   stockMode: StockMode
   stockLevel: StockLevel | null

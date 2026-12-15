@@ -335,6 +335,23 @@
     },
     { "name": "no target fills nothing", "quantity": null, "target": null, "result": null }
   ],
+  "startingTarget": [
+    { "name": "an empty target starts at on hand", "quantity": "1", "target": null, "result": "1" },
+    {
+      "name": "a blank target starts at on hand, units kept",
+      "quantity": " 2 bottles ",
+      "target": " ",
+      "result": "2 bottles"
+    },
+    { "name": "a given target is kept", "quantity": "3", "target": "12", "result": "12" },
+    {
+      "name": "an on hand without a number fills nothing",
+      "quantity": "some",
+      "target": null,
+      "result": null
+    },
+    { "name": "no on hand fills nothing", "quantity": null, "target": null, "result": null }
+  ],
   "convert": [
     {
       "name": "count to level: low restocks the shortfall",

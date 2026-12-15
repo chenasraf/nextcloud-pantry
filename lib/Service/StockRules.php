@@ -205,6 +205,18 @@ final class StockRules {
 	}
 
 	/**
+	 * The target a count item starts with when added: the amount on hand, so
+	 * an item added with only an amount starts full instead of never running
+	 * low. A target that was given is kept.
+	 */
+	public static function startingTarget(?string $onHand, ?string $target): ?string {
+		if (trim($target ?? '') !== '' || self::firstNumber($onHand) === null) {
+			return $target;
+		}
+		return trim((string)$onHand);
+	}
+
+	/**
 	 * The stock of an item arriving on an inventory from a list that does not
 	 * count stock: a checklist (its quantity) or a template (its quantity,
 	 * plus the mode, target and reorder point it keeps). It starts full. A

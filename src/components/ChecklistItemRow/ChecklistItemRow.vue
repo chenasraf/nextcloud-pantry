@@ -181,7 +181,11 @@
               v-if="stock.stockStatus === 'uncounted'"
               class="checklist-row__stock-chip"
               size="sm"
-              :interactive="false"
+              :interactive="canEditItem"
+              :title="stock.uncountedHint"
+              :aria-label="stock.uncountedHint"
+              data-testid="uncounted-chip"
+              @click.stop="canEditItem && $emit('edit', item)"
             >
               {{ stock.statusText }}
             </PantryChip>
@@ -549,7 +553,12 @@ import { AmountStepper } from '@/components/AmountStepper'
 import { canStepDown, stepQuantity } from '@/utils/quantity'
 import StockGauge from '@/components/InventoryStock/StockGauge.vue'
 import StockStatusIcon from '@/components/InventoryStock/StockStatusIcon.vue'
-import { expiryChipText, stockStatusText } from '@/components/InventoryStock/stockStrings'
+import {
+  expiryChipText,
+  stockStatusText,
+  uncountedHint,
+  uncountedReason,
+} from '@/components/InventoryStock/stockStrings'
 import { formatShortDate } from '@/utils/datetime'
 import {
   DEFAULT_EXPIRY_LEAD_DAYS,
@@ -701,7 +710,12 @@ const stock = computed(() => {
   // While expiry asks for the row, it asks for the full replacement, so the
   // stock chip no longer names an amount.
   const expiryAsks = expiry === 'expiring' || expiry === 'expired'
-  const statusText = stockStatusText(result.stockStatus, expiryAsks ? null : result.shortfall)
+  const missing = uncountedReason(input.target)
+  const statusText = stockStatusText(
+    result.stockStatus,
+    expiryAsks ? null : result.shortfall,
+    missing,
+  )
   const expiryText = expiryChipText(
     expiry,
     props.item.expiresAt ?? null,
@@ -722,6 +736,7 @@ const stock = computed(() => {
     stockTone: stockTone(result.stockStatus),
     expiryTone: expiry === 'expired' ? 'error' : expiry === 'expiring' ? 'warning' : 'muted',
     statusText,
+    uncountedHint: result.stockStatus === 'uncounted' ? uncountedHint(missing) : undefined,
     expiryText,
     iconLabel: chips.length > 0 ? chips.join(', ') : statusText,
     amountText,

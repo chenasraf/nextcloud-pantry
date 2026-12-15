@@ -730,6 +730,7 @@ class ChecklistService {
 			]);
 			if ($item->getStockMode() === StockRules::MODE_COUNT) {
 				$item->setQuantity(StockRules::startingOnHand($item->getQuantity(), $item->getTarget()));
+				$item->setTarget(StockRules::startingTarget($item->getQuantity(), $item->getTarget()));
 			}
 			$this->applyExpiry($item, array_filter(
 				array_intersect_key($data, array_flip(['expiresAt', 'shelfLifeDays'])),

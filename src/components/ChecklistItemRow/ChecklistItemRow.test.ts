@@ -907,8 +907,36 @@ describe('ChecklistItemRow on an inventory', () => {
     expect(
       some.findAll('.amount-stepper__step').every((b) => b.attributes('disabled') !== undefined),
     ).toBe(true)
-    expect(some.find('.checklist-row__stock-chip').text()).toBe('Not counted')
+    expect(some.find('.checklist-row__stock-chip').text()).toBe('No amount')
     expect(some.find('.stock-gauge').exists()).toBe(false)
+  })
+
+  it('says a target is missing, explains it, and opens the item on click', async () => {
+    narrowRef.value = false
+    const item = countItem('1', { target: null, stockStatus: 'uncounted' })
+    const edits: unknown[] = []
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          provideListKind(vueRef('inventory'))
+          return () =>
+            h(ChecklistItemRow, {
+              item,
+              category: null,
+              houseId: 1,
+              onEdit: (i: unknown) => edits.push(i),
+            })
+        },
+      }),
+    )
+
+    const chip = wrapper.find('[data-testid="uncounted-chip"]')
+    expect(chip.text()).toBe('No target')
+    expect(chip.attributes('title')).toBe(
+      'No target: set how many you want to have, so Pantry can tell when it runs low.',
+    )
+    await chip.trigger('click')
+    expect(edits).toEqual([item])
   })
 
   it('moves the amount into a chip on a narrow row', () => {

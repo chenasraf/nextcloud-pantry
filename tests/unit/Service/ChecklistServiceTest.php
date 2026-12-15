@@ -508,6 +508,16 @@ class ChecklistServiceTest extends TestCase {
 		$this->assertSame('3', $item->getQuantity());
 	}
 
+	public function testAnInventoryCountItemWithOnlyAnAmountTargetsThatAmount(): void {
+		$this->listMapper->method('findById')->willReturn($this->makeList(Checklist::KIND_INVENTORY));
+		$this->itemMapper->method('insert')->willReturnArgument(0);
+
+		$item = $this->svc->addItem(1, ['name' => 'Milk', 'quantity' => '1 bottle']);
+
+		$this->assertSame('1 bottle', $item->getQuantity());
+		$this->assertSame('1 bottle', $item->getTarget());
+	}
+
 	public function testAnInventoryLevelItemStartsFull(): void {
 		$this->listMapper->method('findById')->willReturn($this->makeList(Checklist::KIND_INVENTORY));
 		$this->itemMapper->method('insert')->willReturnArgument(0);

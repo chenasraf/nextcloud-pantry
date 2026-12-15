@@ -1,7 +1,7 @@
 import { n, t } from '@nextcloud/l10n'
 import type { ExpiryStatus, StockLevel, StockStatus } from '@/api/types'
 import { formatShortDate } from '@/utils/datetime'
-import { daysUntil } from '@/utils/stock'
+import { daysUntil, firstNumber } from '@/utils/stock'
 
 export function stockLevelLabel(level: StockLevel): string {
   switch (level) {
@@ -17,11 +17,29 @@ export function stockLevelLabel(level: StockLevel): string {
   }
 }
 
+/** Which number a count item lacks when it cannot tell whether it runs low. */
+export type UncountedReason = 'target' | 'onHand'
+
+export function uncountedReason(target: string | null | undefined): UncountedReason {
+  return firstNumber(target) === null ? 'target' : 'onHand'
+}
+
+/** The full sentence behind the short uncounted chip, with what to fill in. */
+export function uncountedHint(reason: UncountedReason): string {
+  return reason === 'target'
+    ? t('pantry', 'No target: set how many you want to have, so Pantry can tell when it runs low.')
+    : t('pantry', 'No amount: enter how many you have, so Pantry can tell when it runs low.')
+}
+
 /**
  * The status as a row's chip and status icon spell it out: "Low · buy 8 eggs",
  * where the amount is what the shopping list asks for.
  */
-export function stockStatusText(status: StockStatus, shortfall: string | null): string {
+export function stockStatusText(
+  status: StockStatus,
+  shortfall: string | null,
+  uncounted: UncountedReason = 'target',
+): string {
   switch (status) {
     case 'low':
       return shortfall
@@ -34,8 +52,11 @@ export function stockStatusText(status: StockStatus, shortfall: string | null): 
           t('pantry', 'Out · buy {amount}', { amount: shortfall })
         : stockLevelLabel('out')
     case 'uncounted':
-      // TRANSLATORS: Chip on an inventory item whose amount on hand has no number, e.g. "some".
-      return t('pantry', 'Not counted')
+      return uncounted === 'target'
+        ? // TRANSLATORS: Chip on an inventory item that has no target amount, so it never shows as running low.
+          t('pantry', 'No target')
+        : // TRANSLATORS: Chip on an inventory item whose amount on hand has no number, e.g. "some".
+          t('pantry', 'No amount')
     default:
       return t('pantry', 'In stock')
   }

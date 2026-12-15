@@ -88,8 +88,10 @@ Each item is tracked one of two ways, picked under **Stock** in the item dialog:
   plus a **Restock amount** — what you buy when it runs low ("1 kg bag").
 
 Stock amounts are free text like any quantity, so units come along: "4 eggs", "2 L". A new count
-item starts full, with its target on hand, unless you give it an amount. When on hand has no number
-("some"), the item is **Not counted**: it is shown but never runs low.
+item starts full: give it a target and it starts with that much on hand, give it only an amount and
+that amount becomes its target. Without a number in both, Pantry cannot tell when the item runs
+low: it shows **No target** when the target has none, or **No amount** when on hand has none
+("some"). Click the chip to open the item and fill it in.
 
 Switching an item between Count and Level converts its values, and the dialog shows what it
 converted them to before you save.
@@ -99,7 +101,7 @@ converted them to before you save.
 ### Reading a row
 
 - The **status icon** in front of each item is green when it is in stock, amber when it is low or
-  expiring, red when it is out or expired, and a grey question mark when it is not counted.
+  expiring, red when it is out or expired, and a grey question mark when it is missing a target or an amount.
 - **Chips** under the name say what needs doing: **Low · buy 8 eggs**, **Out · buy 4 blocks**,
   **Expires tomorrow · buy 2 L**, **Expired Oct 21 · buy 1 carton**. The amount is what goes on the
   shopping list. An item in date shows **Good until** its date.

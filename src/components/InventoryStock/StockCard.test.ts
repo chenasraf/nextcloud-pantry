@@ -115,7 +115,7 @@ describe('StockCard', () => {
       reorderPoint: null,
     })
     expect(wrapper.find('.stock-card__status').text()).toBe(
-      'Not counted: on hand has no number, so it never runs low.',
+      'No amount: enter how many you have, so Pantry can tell when it runs low.',
     )
   })
 })

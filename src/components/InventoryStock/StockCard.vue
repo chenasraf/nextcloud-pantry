@@ -101,7 +101,7 @@ import {
   type StockDraft,
 } from '@/utils/stock'
 import StockLevelControl from './StockLevelControl.vue'
-import { stockLevelLabel } from './stockStrings'
+import { stockLevelLabel, uncountedHint, uncountedReason } from './stockStrings'
 
 const props = withDefaults(
   defineProps<{
@@ -198,9 +198,7 @@ const statusLine = computed(() => {
       : t('pantry', 'Out.')
   }
   if (stockStatus === 'uncounted') {
-    return firstNumber(draft.value.target) === null
-      ? t('pantry', 'Not counted: the target has no number, so it never runs low.')
-      : t('pantry', 'Not counted: on hand has no number, so it never runs low.')
+    return uncountedHint(uncountedReason(draft.value.target))
   }
   return t('pantry', 'In stock.')
 })

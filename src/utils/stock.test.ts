@@ -15,6 +15,7 @@ import {
   renewOffer,
   gaugeTick,
   startingOnHand,
+  startingTarget,
   todayEpoch,
   type ExpiryInput,
   type StockInput,
@@ -31,6 +32,10 @@ describe('shared stock vectors', () => {
 
   it.each(vectors.startingOnHand)('startingOnHand: $name', ({ quantity, target, result }) => {
     expect(startingOnHand(quantity, target)).toBe(result)
+  })
+
+  it.each(vectors.startingTarget)('startingTarget: $name', ({ quantity, target, result }) => {
+    expect(startingTarget(quantity, target)).toBe(result)
   })
 
   it.each(vectors.convert)('convert: $name', ({ item, toMode, result }) => {
