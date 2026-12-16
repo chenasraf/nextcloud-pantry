@@ -155,6 +155,8 @@ OC.L10N.register(
     "Location" : "Ubicación",
     "Contact" : "Contacto",
     "Task list" : "Lista de tareas",
+    "Off" : "Apagado",
+    "Update" : "Actualizar",
     "Got it" : "Entiendo",
     "Newest first" : "Más nuevas primero",
     "Oldest first" : "Más antiguas primero",

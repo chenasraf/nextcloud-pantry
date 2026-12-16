@@ -11,7 +11,6 @@ OC.L10N.register(
     "Full" : "كامل",
     "Low · buy {amount}" : "منخفض · اشترِ {amount}",
     "Out · buy {amount}" : "نافد · اشترِ {amount}",
-    "Not counted" : "غير محسوب",
     "In stock" : "متوفر",
     "Expired {date}" : "انتهى {date}",
     "Expires today · buy {amount}" : "تنتهي صلاحيته اليوم · اشترِ {amount}",
