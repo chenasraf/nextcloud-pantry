@@ -61,7 +61,7 @@ final class StockRules {
 	 */
 	public static function formatNumber(float $value): string {
 		$rounded = round($value, 6);
-		if ($rounded == floor($rounded)) {
+		if ($rounded === floor($rounded)) {
 			return (string)(int)$rounded;
 		}
 		return rtrim(rtrim(sprintf('%.6F', $rounded), '0'), '.');
@@ -188,7 +188,7 @@ final class StockRules {
 		}
 		$missing = $target - $onHand;
 		return [
-			'stockStatus' => $onHand == 0 ? self::STATUS_OUT : self::STATUS_LOW,
+			'stockStatus' => $onHand === 0.0 ? self::STATUS_OUT : self::STATUS_LOW,
 			'shortfall' => $missing > 0 ? self::withNumber(trim((string)$targetText), $missing) : null,
 		];
 	}

@@ -158,7 +158,7 @@ class TemplateUpdateService {
 					break;
 				case 'image':
 					/** @var array{fileId: int, owner: string} $value */
-					if ($old != $value && $target->getImageFileId() === null) {
+					if (!self::sameValue($old, $value) && $target->getImageFileId() === null) {
 						$fileId = $duplicateImage($value['fileId'], $value['owner']);
 						if ($fileId !== null) {
 							$patch['imageFileId'] = $fileId;
@@ -167,7 +167,7 @@ class TemplateUpdateService {
 					}
 					break;
 				default:
-					if ($old != $value) {
+					if (!self::sameValue($old, $value)) {
 						$patch += $this->patchFor($field, $value, $houseId, $listId, $templateId, $now);
 					}
 			}
@@ -201,7 +201,7 @@ class TemplateUpdateService {
 			$templateValues = $this->values($entry['template'], $entry['item']);
 			$fields = [];
 			foreach ($values as $field => $value) {
-				if ($comparable($field, $value) != $comparable($field, $templateValues[$field] ?? null)) {
+				if (!self::sameValue($comparable($field, $value), $comparable($field, $templateValues[$field] ?? null))) {
 					$fields[] = $field;
 				}
 			}
@@ -467,7 +467,7 @@ class TemplateUpdateService {
 				continue;
 			}
 			/** @var array<string, mixed> $value */
-			if (!self::isEmptyFieldValue($value) && ($before[$fieldId] ?? null) != $value) {
+			if (!self::isEmptyFieldValue($value) && !self::sameValue($before[$fieldId] ?? null, $value)) {
 				$changed[] = $value;
 			}
 		}
@@ -494,6 +494,18 @@ class TemplateUpdateService {
 			'stock' => is_array($value) && array_filter($value, static fn ($v): bool => $v !== null) === [],
 			default => $value === null || $value === [],
 		};
+	}
+
+	/**
+	 * Compares loosely on purpose: the values are rows read from the database,
+	 * where the same number arrives as an int, a float or a string depending on
+	 * the driver, and arrays hold the same entries in a different key order.
+	 * A strict comparison would report those as changes.
+	 *
+	 * @psalm-suppress LooseEqualityComparison
+	 */
+	private static function sameValue(mixed $a, mixed $b): bool {
+		return $a == $b;
 	}
 
 	/**
