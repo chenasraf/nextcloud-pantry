@@ -97,6 +97,18 @@ export default createAppConfig(
           template: 'treemap',
         }),
       ],
+      experimental: {
+        // The preset builds runtime URLs relative to the app root, but the
+        // output lives under dist/. Without the prefix every chunk preload
+        // requests a missing file, and the server answers each with a full
+        // PHP error page.
+        renderBuiltUrl(filename, { hostType }) {
+          if (hostType === 'css') {
+            return path.relative('../css', `../${filename}`)
+          }
+          return { runtime: `window.OC.filePath('pantry', '', 'dist/${filename}')` }
+        },
+      },
       build: {
         outDir: '../dist',
         manifest: true,
