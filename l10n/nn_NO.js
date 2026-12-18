@@ -81,6 +81,7 @@ OC.L10N.register(
     "Added by {user}" : "Lagt til av {user}",
     "Next: {next}" : "Neste: {next}",
     "Has a description" : "Har ei skildring",
+    "Archived" : "Arkivert",
     "Select item" : "Vel oppføring",
     "View image" : "Vis bilete",
     "View item" : "Vis oppføring",

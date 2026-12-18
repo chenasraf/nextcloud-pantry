@@ -31,6 +31,7 @@ OC.L10N.register(
     "Clear" : "Notīrīt",
     "Everyone" : "Visi",
     "Remove image" : "Novākt attēlu",
+    "Archived" : "Arhivēta",
     "Delete permanently" : "Neatgriezeniski izdzēst",
     "Restore" : "Atjaunot",
     "you" : "Tu",

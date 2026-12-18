@@ -20,6 +20,7 @@ OC.L10N.register(
     "Add" : "Dodaj",
     "Currency" : "Valuta",
     "Clear" : "Očisti",
+    "Archived" : "Arhiviran",
     "Delete permanently" : "Obriši zauvek",
     "Yes" : "Da",
     "No" : "Ne",

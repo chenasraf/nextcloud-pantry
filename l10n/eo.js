@@ -24,6 +24,7 @@ OC.L10N.register(
     "Clear" : "Viŝi",
     "Everyone" : "Ĉiuj",
     "Remove image" : "Forigi bildon",
+    "Archived" : "Arĥivita",
     "Delete permanently" : "Forigi por ĉiam",
     "Restore" : "Restaŭri",
     "you" : "vi",
