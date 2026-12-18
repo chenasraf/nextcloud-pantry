@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.41.2](https://github.com/chenasraf/nextcloud-pantry/compare/v0.41.0...v0.41.2) (2026-12-18)
+
+
+### Features
+
+* **api:** allow connected apps to limit how many results a list returns ([443a4d1](https://github.com/chenasraf/nextcloud-pantry/commit/443a4d12bda63b9caddb7b2bcfe7ae00a839afce))
+
+
+### Bug Fixes
+
+* **app:** pages will now load faster in the browser ([355cf69](https://github.com/chenasraf/nextcloud-pantry/commit/355cf6956ff36404a2272d61a40f2690745372bd)), closes [#389](https://github.com/chenasraf/nextcloud-pantry/issues/389)
+* **inventory:** items will now explain what is missing instead of saying "Not counted" ([862121f](https://github.com/chenasraf/nextcloud-pantry/commit/862121f4c5f8528c8740b435f3923850c0e24b20))
+* **l10n:** Update translations from Transifex ([235b03d](https://github.com/chenasraf/nextcloud-pantry/commit/235b03d7fdf3c6cf989dcd2bbfc1edf90bd369d8))
+* **l10n:** Update translations from Transifex ([4d310a6](https://github.com/chenasraf/nextcloud-pantry/commit/4d310a646e206536eec45917c24560b5a0786516))
+* **l10n:** Update translations from Transifex ([86f0add](https://github.com/chenasraf/nextcloud-pantry/commit/86f0adde144ee0a12a344f9816c37d73b33a0558))
+* **l10n:** Update translations from Transifex ([8765f0b](https://github.com/chenasraf/nextcloud-pantry/commit/8765f0b8a4a6c8356d50fe44dcc2542603897f97))
+* **l10n:** Update translations from Transifex ([77e1624](https://github.com/chenasraf/nextcloud-pantry/commit/77e162479d8211efdfeb12c45a108b3652097e00))
+* **l10n:** Update translations from Transifex ([79d50ed](https://github.com/chenasraf/nextcloud-pantry/commit/79d50ed8a33a5bb205c5f8b3ba7e1b4ac7e90716))
+* **l10n:** Update translations from Transifex ([a1ce74a](https://github.com/chenasraf/nextcloud-pantry/commit/a1ce74a922073da98d37e56a87321a04ce1036ec))
+* **l10n:** Update translations from Transifex ([db6bf73](https://github.com/chenasraf/nextcloud-pantry/commit/db6bf73eb50d5ef8a2818aa7e61946760ae0d6d5))
+* **l10n:** Update translations from Transifex ([1ad2187](https://github.com/chenasraf/nextcloud-pantry/commit/1ad2187fd5d1047859ad83a5bff04206cfc71554))
+* **l10n:** Update translations from Transifex ([7393508](https://github.com/chenasraf/nextcloud-pantry/commit/739350834500fb0a9d0d0b9e9adac45ef8d4aa8a))
+* **l10n:** Update translations from Transifex ([f7e40af](https://github.com/chenasraf/nextcloud-pantry/commit/f7e40af4a83f48a89766d79d49c37498c1da5313))
+
+
+### Miscellaneous Chores
+
+* **release:** add release notes for 0.41.2 ([ef89ed9](https://github.com/chenasraf/nextcloud-pantry/commit/ef89ed9bf07d885e7868683ce368b93a6aadaa19))
+
 ## [0.41.0](https://github.com/chenasraf/nextcloud-pantry/compare/v0.40.0...v0.41.0) (2026-12-04)
 
 
