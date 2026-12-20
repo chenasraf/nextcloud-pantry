@@ -362,6 +362,7 @@ class TemplateUpdateService {
 		$labels = null;
 		$fieldDefs = null;
 		$options = [];
+		/** @return array<int, string> */
 		$categoryNames = function () use (&$categories, $houseId): array {
 			if ($categories === null) {
 				$categories = [];
@@ -371,6 +372,7 @@ class TemplateUpdateService {
 			}
 			return $categories;
 		};
+		/** @return array<int, string> */
 		$labelNames = function () use (&$labels, $houseId): array {
 			if ($labels === null) {
 				$labels = [];
@@ -380,6 +382,7 @@ class TemplateUpdateService {
 			}
 			return $labels;
 		};
+		/** @return array<int, string> */
 		$fieldKeys = function () use (&$fieldDefs, $houseId): array {
 			if ($fieldDefs === null) {
 				$fieldDefs = [];
