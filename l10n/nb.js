@@ -87,6 +87,7 @@ OC.L10N.register(
     "Checked" : "Avmerket",
     "Join" : "Bli med",
     "New label" : "Ny etikett",
+    "Delete label" : "Slett etikett",
     "Rich text" : "Rik tekst",
     "Export to Markdown" : "Eksporter til Markdown",
     "Close" : "Lukk",

@@ -103,6 +103,7 @@ OC.L10N.register(
     "Join" : "加入",
     "New label" : "新標籤",
     "Edit label" : "編輯標籤",
+    "Delete label" : "刪除標籤",
     "Rich text" : "RTF",
     "Export to Markdown" : "匯出為 Markdown",
     "Close" : "關閉",

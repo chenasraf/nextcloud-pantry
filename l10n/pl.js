@@ -90,6 +90,7 @@ OC.L10N.register(
     "Checked" : "Sprawdzono",
     "Join" : "Dołącz",
     "New label" : "Nowa etykieta",
+    "Delete label" : "Usuń etykietę",
     "Rich text" : "Tekst sformatowany",
     "Export to Markdown" : "Eksportuj do Markdown",
     "Close" : "Zamknij",

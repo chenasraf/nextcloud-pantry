@@ -76,6 +76,8 @@ OC.L10N.register(
     "Not set" : "ບໍ່ໄດ້ຕັ້ງຄ່າ",
     "Checked" : "ກວດສອບແລ້ວ",
     "Join" : "ເຂົ້າຮ່ວມ",
+    "New label" : "ປ້າຍກຳກັບໃໝ່",
+    "Delete label" : "ລຶບປ້າຍກຳກັບ",
     "Rich text" : "ຂໍ້ຄວາມອຸດົມສົມບູນ",
     "Close" : "ປິດ",
     "Copied to clipboard" : "ສໍາເນົາຄລິບ",

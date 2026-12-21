@@ -160,6 +160,7 @@ OC.L10N.register(
     "Join" : "Připojit se",
     "New label" : "Nový štítek",
     "Edit label" : "Upravit jmenovku",
+    "Delete label" : "Smazat štítek",
     "Rich text" : "Formátovaný text",
     "Export to Markdown" : "Exportovat do Markdown formátu",
     "Close" : "Zavřít",

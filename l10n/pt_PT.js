@@ -171,6 +171,7 @@ OC.L10N.register(
     "Comes back on a schedule." : "Volta em horário programado.",
     "Join" : "Aderir",
     "New label" : "Nova etiqueta",
+    "Delete label" : "Eliminar etiqueta",
     "Rich text" : "Texto rich",
     "Export to Markdown" : "Exportar para Markdown",
     "Include completed items" : "Incluir itens concluídos",

@@ -88,6 +88,7 @@ OC.L10N.register(
     "Checked" : "Bejelölt",
     "Join" : "Csatlakozás",
     "New label" : "Új címke",
+    "Delete label" : "Címke törlése",
     "Rich text" : "Formázott szöveg",
     "Export to Markdown" : "Exportálás Markdownként",
     "Close" : "Bezárás",

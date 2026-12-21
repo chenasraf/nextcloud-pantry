@@ -178,6 +178,7 @@ OC.L10N.register(
     "Join" : "Συμμετοχή",
     "New label" : "Νέα ετικέτα",
     "Edit label" : "Επεξεργασία ετικέτας",
+    "Delete label" : "Διαγραφή ετικέτας",
     "Rich text" : "Εμπλουτισμένο κείμενο",
     "Export to Markdown" : "Εξαγωγή σε Markdown",
     "Include completed items" : "Να συμπεριλαμβάνονται τα ολοκληρωμένα στοιχεία",

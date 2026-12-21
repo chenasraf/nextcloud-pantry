@@ -88,6 +88,7 @@ OC.L10N.register(
     "Checked" : "Проверено",
     "Join" : "Придружи се",
     "New label" : "Нова ознака",
+    "Delete label" : "Обриши ознаку",
     "Rich text" : "Обогаћени текст",
     "Export to Markdown" : "Извези у Markdown",
     "Close" : "Затвори",

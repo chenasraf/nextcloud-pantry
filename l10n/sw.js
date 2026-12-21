@@ -80,6 +80,8 @@ OC.L10N.register(
     "Not set" : "Haijawekwa",
     "Checked" : "Iliyoangaliwa",
     "Join" : "Jiunge",
+    "New label" : "Lebo mpya",
+    "Delete label" : "Futa lebo",
     "Export to Markdown" : "Hamisha kwa Markdown",
     "Close" : "Funga",
     "Copied to clipboard" : "Nakili katika ubao wa kunakili",

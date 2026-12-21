@@ -93,6 +93,8 @@ OC.L10N.register(
     "Checked" : "Valittu",
     "Add image" : "Lisää kuva",
     "Join" : "Liity",
+    "New label" : "Uusi etiketti",
+    "Delete label" : "Poista etiketti",
     "Rich text" : "Rikas teksti",
     "Export to Markdown" : "Vie Markdown-muotoon",
     "Close" : "Sulje",

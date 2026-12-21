@@ -94,6 +94,7 @@ OC.L10N.register(
     "Checked" : "Verificado",
     "Join" : "Unirse",
     "New label" : "Nova etiqueta",
+    "Delete label" : "Eliminar a etiqueta",
     "Rich text" : "Texto mellorado",
     "Export to Markdown" : "Exportar a Markdown",
     "Close" : "Pechar",

@@ -81,6 +81,7 @@ OC.L10N.register(
     "Not set" : "Nije postavljeno",
     "Join" : "Pridruži se",
     "New label" : "Nova oznaka",
+    "Delete label" : "Izbriši oznaku",
     "Rich text" : "Bogat tekst",
     "Export to Markdown" : "Izvezi u Markdown",
     "Close" : "Zatvori",

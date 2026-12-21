@@ -107,6 +107,7 @@ OC.L10N.register(
     "Add image" : "Pridėti paveikslėlį",
     "Join" : "Prisijungti",
     "New label" : "Nauja etiketė",
+    "Delete label" : "Ištrinti etiketę",
     "Rich text" : "Raiškusis tekstas",
     "Export to Markdown" : "Eksportuoti į Markdown",
     "Edit the text below to modify the exported list" : "Redaguokite toliau pateiktą tekstą, kad pakeistumėte eksportuotą sąrašą.",

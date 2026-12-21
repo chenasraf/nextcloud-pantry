@@ -90,6 +90,8 @@ OC.L10N.register(
     "Not set" : "تەڭشەلمىدى",
     "Checked" : "تەكشۈرۈلدى",
     "Join" : "قوشۇلۇڭ",
+    "New label" : "يېڭى بەلگە",
+    "Delete label" : "بەلگىنى ئۆچۈرۈڭ",
     "Rich text" : "مول تېكىست",
     "Export to Markdown" : "Markdown قىلىپ چىقىرىش",
     "Close" : "ياپ",

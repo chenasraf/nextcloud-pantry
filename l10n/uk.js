@@ -86,6 +86,8 @@ OC.L10N.register(
     "Not set" : "Не встановлено",
     "Checked" : "Вибрано",
     "Join" : "Приєднатися",
+    "New label" : "Нова етикетка",
+    "Delete label" : "Вилучити етикетку",
     "Rich text" : "Текст з форматуванням",
     "Export to Markdown" : "Експорт на уцінку",
     "Close" : "Закрити",

@@ -85,6 +85,7 @@ OC.L10N.register(
     "Not set" : "Non impostato",
     "Join" : "Partecipa",
     "New label" : "Nuova etichetta",
+    "Delete label" : "Elimina etichetta",
     "Rich text" : "Testo formattato",
     "Export to Markdown" : "Esporta in Markdown",
     "Close" : "Chiudi",
