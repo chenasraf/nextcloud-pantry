@@ -545,7 +545,7 @@ OC.L10N.register(
     "Note actions" : "Notitieacties",
     "Import to list" : "Naar lijst importeren",
     "Remove" : "Verwijderen",
-    "Pin to top" : "Bovenaan vastprikken",
+    "Pin to top" : "Bovenaan vastmaken",
     "Unpin" : "Losmaken",
     "Sync to file …" : "Synchroniseren met bestand …",
     "Stop syncing" : "Synchroniseren stoppen",
