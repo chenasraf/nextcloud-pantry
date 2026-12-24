@@ -34,14 +34,16 @@ final class BarcodeController extends OCSController {
         }
 
         /**
-         * Look up a barcode in the shared cache, falling back to server-side
-         * provider resolution (Open Food Facts / Open Beauty Facts / Open Products Facts).
+         * Look up a barcode in the shared cache
+         *
+         * Cache-only: never makes an external call. A miss returns 404 so the
+         * client resolves it from its own IP and writes the result back.
          *
          * @param string $ean Barcode digits (EAN/UPC).
          *
          * @return DataResponse<Http::STATUS_OK, PantryBarcode, array{}>
          *
-         * 200: Barcode found
+         * 200: Barcode found in cache
          */
         #[ApiRoute(verb: 'GET', url: '/api/barcode/{ean}', requirements: ['ean' => '\d+'])]
         #[NoAdminRequired]
@@ -49,19 +51,7 @@ final class BarcodeController extends OCSController {
                 return $this->runAction(function () use ($ean): DataResponse {
                         $cached = $this->barcodes->getFromCache($ean);
                         if ($cached === null) {
-                                $resolved = $this->barcodes->resolveViaProvider($ean);
-                                if ($resolved === null) {
-                                        throw new NotFoundException('Barcode not found');
-                                }
-                                $cached = $this->barcodes->saveResult([
-                                        'ean' => $resolved->ean,
-                                        'name' => $resolved->name,
-                                        'brand' => $resolved->brand,
-                                        'category' => $resolved->category,
-                                        'imageUrl' => $resolved->imageUrl,
-                                        'provider' => $resolved->provider,
-                                        'raw' => $resolved->raw,
-                                ]);
+                                throw new NotFoundException('Barcode not found');
                         }
                         return new DataResponse($this->serialize($cached));
                 });
