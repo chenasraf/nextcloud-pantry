@@ -121,4 +121,3 @@ final class BarcodeController extends OCSController {
                 ];
         }
 }
-EOF
