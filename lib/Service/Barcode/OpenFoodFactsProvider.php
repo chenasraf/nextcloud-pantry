@@ -21,9 +21,9 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
         public const ID = 'openfoodfacts';
 
         private const ENDPOINTS = [
-                'https://world.openfoodfacts.org',
-                'https://world.openbeautyfacts.org',
-                'https://world.openproductsfacts.org',
+                'https://world.openfoodfacts.org/api/v2/product/%s.json',
+                'https://world.openbeautyfacts.org/api/v2/product/%s.json',
+                'https://world.openproductsfacts.org/api/v2/product/%s.json',
         ];
         private const USER_AGENT = 'NextcloudPantry - https://github.com';
 
