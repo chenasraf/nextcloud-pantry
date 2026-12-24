@@ -145,6 +145,7 @@ OC.L10N.register(
     "Newest first" : "Mpya kwanza",
     "Oldest first" : "Ya zamani kwanza",
     "Uncheck all" : "Batilisha uteuzi wote",
+    "Trash" : "Tupio",
     "Archive" : "Weka kumbukumbu",
     "Export" : "Agiza",
     "Import" : "Ingiza",
