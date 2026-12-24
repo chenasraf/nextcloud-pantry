@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Resolves barcodes against Open Food Facts, with fallbacks to Open Beauty Facts
- * and Open Products Facts.
+ * and Open Products Facts (supporting both 12-digit UPC-A and 13-digit EAN-13).
  *
  * No API key required; the API asks only for a descriptive User-Agent.
  * @see https://github.io
@@ -38,79 +38,79 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
         }
 
         public function lookup(string $ean): ?BarcodeResult {
-                $encodedEan = rawurlencode($ean);
+                $candidates = [$ean];
+                if (strlen($ean) === 12) {
+                        $candidates[] = '0' . $ean;
+                } elseif (strlen($ean) === 13 && str_starts_with($ean, '0')) {
+                        $candidates[] = substr($ean, 1);
+                }
 
-                foreach (self::ENDPOINTS as $endpoint) {
-                        $url = sprintf($endpoint, $encodedEan);
-                        try {
-                                $response = $this->clientService->newClient()->get($url, [
-                                        'headers' => ['User-Agent' => self::USER_AGENT],
-                                        'timeout' => 10,
-                                ]);
-                        } catch (\Throwable $e) {
-                                $this->logger->info('Open Facts lookup failed for {ean} at {url}: {message}', [
-                                        'ean' => $ean,
-                                        'url' => $url,
-                                        'message' => $e->getMessage(),
-                                        'app' => 'pantry',
-                                ]);
-                                continue;
+                foreach ($candidates as $candidate) {
+                        $encodedEan = rawurlencode($candidate);
+
+                        foreach (self::ENDPOINTS as $endpoint) {
+                                $url = sprintf($endpoint, $encodedEan);
+                                try {
+                                        $response = $this->clientService->newClient()->get($url, [
+                                                'headers' => ['User-Agent' => self::USER_AGENT],
+                                                'timeout' => 10,
+                                        ]);
+                                } catch (\Throwable $e) {
+                                        $this->logger->info('Open Facts lookup failed for {ean} at {url}: {message}', [
+                                                'ean' => $candidate,
+                                                'url' => $url,
+                                                'message' => $e->getMessage(),
+                                                'app' => 'pantry',
+                                        ]);
+                                        continue;
+                                }
+
+                                $body = json_decode((string)$response->getBody(), true);
+                                if (!is_array($body) || (int)($body['status'] ?? 0) !== 1 || !is_array($body['product'] ?? null)) {
+                                        continue;
+                                }
+
+                                /** @var array<string, mixed> $product */
+                                $product = $body['product'];
+                                $brand = $this->firstOf((string)($product['brands'] ?? ''));
+                                $category = $this->firstOf((string)($product['categories'] ?? ''));
+                                $rawName = $this->pickName($product);
+                                $size = $this->strOrNull($product['quantity'] ?? null);
+
+                                $baseName = $rawName ?? $category;
+                                $parts = [];
+
+                                if ($brand !== null && ($baseName === null || stripos($baseName, $brand) !== 0)) {
+                                        $parts[] = $brand;
+                                }
+                                if ($baseName !== null) {
+                                        $parts[] = $baseName;
+                                }
+                                if ($size !== null && ($baseName === null || stripos($baseName, $size) === false)) {
+                                        $parts[] = $size;
+                                }
+
+                                $name = $parts !== [] ? implode(' - ', $parts) : null;
+                                if ($name === null) {
+                                        continue;
+                                }
+
+                                $raw = json_encode($product);
+                                return new BarcodeResult(
+                                        ean: $ean,
+                                        name: $name,
+                                        brand: $brand,
+                                        category: $category,
+                                        imageUrl: $this->strOrNull($product['image_url'] ?? null),
+                                        provider: self::ID,
+                                        raw: $raw === false ? null : $raw,
+                                );
                         }
-
-                        $body = json_decode((string)$response->getBody(), true);
-                        if (!is_array($body) || (int)($body['status'] ?? 0) !== 1 || !is_array($body['product'] ?? null)) {
-                                // status 0 => product not found on this endpoint; try next fallback.
-                                continue;
-                        }
-
-                        /** @var array<string, mixed> $product */
-                        $product = $body['product'];
-                        $brand = $this->firstOf((string)($product['brands'] ?? ''));
-                        $category = $this->firstOf((string)($product['categories'] ?? ''));
-                        $rawName = $this->pickName($product);
-                        $size = $this->strOrNull($product['quantity'] ?? null);
-
-                        $baseName = $rawName ?? $category;
-                        $parts = [];
-
-                        if ($brand !== null && ($baseName === null || stripos($baseName, $brand) !== 0)) {
-                                $parts[] = $brand;
-                        }
-                        if ($baseName !== null) {
-                                $parts[] = $baseName;
-                        }
-                        if ($size !== null && ($baseName === null || stripos($baseName, $size) === false)) {
-                                $parts[] = $size;
-                        }
-
-                        $name = $parts !== [] ? implode(' - ', $parts) : null;
-                        if ($name === null) {
-                                // A row with no usable name is not worth caching; try next fallback.
-                                continue;
-                        }
-
-                        $raw = json_encode($product);
-                        return new BarcodeResult(
-                                ean: $ean,
-                                name: $name,
-                                brand: $brand,
-                                category: $category,
-                                imageUrl: $this->strOrNull($product['image_url'] ?? null),
-                                provider: self::ID,
-                                raw: $raw === false ? null : $raw,
-                        );
                 }
 
                 return null;
         }
 
-        /**
-         * Products often carry their name only under a language-suffixed key, and
-         * some carry none at all — callers fall back to the category or brand so a
-         * known product never reads as "not found".
-         *
-         * @param array<string, mixed> $product
-         */
         private function pickName(array $product): ?string {
                 $lang = $this->strOrNull($product['lang'] ?? null);
                 $keys = [];
@@ -132,10 +132,6 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
                 return null;
         }
 
-        /**
-         * Open Food Facts returns comma-separated lists for brands/categories.
-         * Keep the first entry, which is the most specific/primary one.
-         */
         private function firstOf(string $csv): ?string {
                 $first = trim(explode(',', $csv)[0] ?? '');
                 return $first === '' ? null : $first;
