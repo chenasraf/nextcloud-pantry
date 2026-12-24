@@ -49,8 +49,20 @@ class BarcodeService {
                 }
 
                 $brand = $this->strOrNull($data['brand'] ?? null);
+                $rawStr = $this->strOrNull($data['raw'] ?? null);
+                $size = null;
+                if ($rawStr !== null) {
+                        $decodedRaw = json_decode($rawStr, true);
+                        if (is_array($decodedRaw)) {
+                                $size = $this->strOrNull($decodedRaw['quantity'] ?? ($decodedRaw['product']['quantity'] ?? null));
+                        }
+                }
+
                 if ($brand !== null && stripos($name, $brand) !== 0) {
                         $name = $brand . ' - ' . $name;
+                }
+                if ($size !== null && stripos($name, $size) === false) {
+                        $name = $name . ' - ' . $size;
                 }
 
                 $existing = $this->mapper->findByEan($ean);
@@ -61,7 +73,7 @@ class BarcodeService {
                 $entity->setCategory($this->strOrNull($data['category'] ?? null));
                 $entity->setImageUrl($this->strOrNull($data['imageUrl'] ?? null));
                 $entity->setProvider($this->strOrNull($data['provider'] ?? null) ?? 'client');
-                $entity->setRaw($this->strOrNull($data['raw'] ?? null));
+                $entity->setRaw($rawStr);
                 $entity->setResolvedAt(time());
 
                 $saved = $existing !== null ? $this->mapper->update($entity) : $this->mapper->insert($entity);
