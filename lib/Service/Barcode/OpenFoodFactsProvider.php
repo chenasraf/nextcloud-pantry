@@ -68,13 +68,22 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
                         $brand = $this->firstOf((string)($product['brands'] ?? ''));
                         $category = $this->firstOf((string)($product['categories'] ?? ''));
                         $rawName = $this->pickName($product);
+                        $size = $this->strOrNull($product['quantity'] ?? null);
 
-                        if ($rawName !== null && $brand !== null && stripos($rawName, $brand) !== 0) {
-                                $name = $brand . ' - ' . $rawName;
-                        } else {
-                                $name = $rawName ?? $category ?? $brand;
+                        $baseName = $rawName ?? $category;
+                        $parts = [];
+
+                        if ($brand !== null && ($baseName === null || stripos($baseName, $brand) !== 0)) {
+                                $parts[] = $brand;
+                        }
+                        if ($baseName !== null) {
+                                $parts[] = $baseName;
+                        }
+                        if ($size !== null && ($baseName === null || stripos($baseName, $size) === false)) {
+                                $parts[] = $size;
                         }
 
+                        $name = $parts !== [] ? implode(' - ', $parts) : null;
                         if ($name === null) {
                                 // A row with no usable name is not worth caching; try next fallback.
                                 continue;
