@@ -140,4 +140,3 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
                 return $value === '' ? null : $value;
         }
 }
-EOF
