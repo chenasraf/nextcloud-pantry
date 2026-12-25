@@ -40,9 +40,9 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 			foreach (self::ENDPOINTS as $endpoint) {
 				$url = sprintf($endpoint, rawurlencode($candidate));
 				try {
-					$response = $this->clientService->newClient()->get($url, [
-						'headers' => ['User-Agent' => 'NextcloudPantry'],
-						'timeout' => 10,
+				$response = $this->clientService->newClient()->get($url, [
+					'headers' => ['User-Agent' => self::USER_AGENT],
+					'timeout' => 10,
 					]);
 				} catch (\Throwable $e) {
 					$this->logger->info('Open Facts lookup failed for {ean}: {message}', [
