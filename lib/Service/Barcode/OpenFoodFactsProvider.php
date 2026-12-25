@@ -58,6 +58,7 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 					continue;
 				}
 
+				/** @var array<string, mixed> $product */
 				$product = $body['product'];
 				$brand = $this->firstCsv($product['brands'] ?? null);
 				$category = $this->firstCsv($product['categories'] ?? null);
@@ -89,6 +90,13 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 		return null;
 	}
 
+	/**
+	 * Products often carry their name only under a language-suffixed key, and
+	 * some carry none at all — callers fall back to the category or brand so a
+	 * known product never reads as "not found".
+	 *
+	 * @param array<string, mixed> $product
+	 */
 	private function pickName(array $product): ?string {
 		$lang = $this->clean($product['lang'] ?? null);
 		$keys = array_filter([
@@ -109,6 +117,10 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 		return null;
 	}
 
+	/**
+	 * Open Food Facts returns comma-separated lists for brands/categories.
+	 * Keep the first entry, which is the most specific/primary one.
+	 */
 	private function firstCsv(mixed $csv): ?string {
 		return is_string($csv) ? $this->clean(explode(',', $csv)[0] ?? '') : null;
 	}
