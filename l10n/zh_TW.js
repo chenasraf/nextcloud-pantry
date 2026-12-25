@@ -41,6 +41,7 @@ OC.L10N.register(
     "All categories" : "所有類別",
     "No category" : "未分類",
     "Categories" : "分類",
+    "No label" : "無標籤",
     "Min" : "最小",
     "Max" : "最大",
     "Currency" : "貨幣",
