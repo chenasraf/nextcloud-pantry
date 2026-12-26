@@ -79,6 +79,17 @@
         <LabelChipList v-model="editLabelIds" :house-id="houseId" :list-id="item.listId" />
       </FieldCard>
 
+      <FieldCard :label="strings.barcodeLabel">
+        <NcTextField
+          v-model="editBarcode"
+          :label="strings.barcodeLabel"
+          label-outside
+          :placeholder="strings.barcodePlaceholder"
+          inputmode="numeric"
+          autocomplete="off"
+        />
+      </FieldCard>
+
       <template v-if="hasCustomFields">
         <ItemCustomFieldsEditor
           v-model="editCustomFields"
@@ -234,6 +245,7 @@ const emit = defineEmits<{
 const editName = ref('')
 const editDescription = ref('')
 const editQuantity = ref('')
+const editBarcode = ref('')
 const editCategoryId = ref<number | null>(null)
 const editStoreIds = ref<number[]>([])
 const editLabelIds = ref<number[]>([])
@@ -329,6 +341,7 @@ watch(
       editName.value = props.item.name
       editDescription.value = props.item.description ?? ''
       editQuantity.value = props.item.quantity ?? ''
+      editBarcode.value = props.item.barcode ?? ''
       editCategoryId.value = props.item.categoryId ?? null
       editStoreIds.value = [...(props.item.storeIds ?? [])]
       editLabelIds.value = [...(props.item.labelIds ?? [])]
@@ -410,6 +423,7 @@ function submitEdit() {
             ...expiryPatch(editExpiry.value, storedExpiry.value),
           }
         : {}),
+      barcode: editBarcode.value.trim(),
       categoryId: editCategoryId.value,
       storeIds: editStoreIds.value,
       labelIds: editLabelIds.value,
@@ -468,6 +482,8 @@ const strings = {
   descriptionLabel: t('pantry', 'Description'),
   descriptionPlaceholder: t('pantry', 'Add a description …'),
   quantityLabel: t('pantry', 'Quantity'),
+  barcodeLabel: t('pantry', 'Barcode'),
+  barcodePlaceholder: t('pantry', 'e.g. 0062338016108'),
   categoryLabel: t('pantry', 'Category'),
   // TRANSLATORS: Noun (plural), shops where this item can be bought. Field label.
   storesLabel: t('pantry', 'Stores'),
@@ -515,4 +531,3 @@ const strings = {
     display: none;
   }
 }
-</style>

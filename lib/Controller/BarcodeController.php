@@ -5,109 +5,115 @@ declare(strict_types=1);
 // SPDX-FileCopyrightText: Chen Asraf <contact@casraf.dev>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-namespace OCA\Pantry\Controller;
+namespace OCA\Pantry\Service\Barcode;
 
-use OCA\Pantry\Db\BarcodeCache;
-use OCA\Pantry\Exception\NotFoundException;
-use OCA\Pantry\ResponseDefinitions;
-use OCA\Pantry\Service\BarcodeService;
-use OCP\AppFramework\Http;
-use OCP\AppFramework\Http\Attribute\ApiRoute;
-use OCP\AppFramework\Http\Attribute\NoAdminRequired;
-use OCP\AppFramework\Http\DataResponse;
-use OCP\AppFramework\OCSController;
-use OCP\IRequest;
+use OCP\Http\Client\IClientService;
+use Psr\Log\LoggerInterface;
 
-/**
- * @psalm-import-type PantryBarcode from ResponseDefinitions
- * @psalm-api
- */
-final class BarcodeController extends OCSController {
-	use TranslatesDomainExceptions;
+class OpenFoodFactsProvider implements BarcodeLookupProvider {
+	public const ID = 'openfoodfacts';
+
+	private const ENDPOINTS = [
+		'https://world.openfoodfacts.org/api/v2/product/%s.json',
+		'https://world.openbeautyfacts.org/api/v2/product/%s.json',
+		'https://world.openproductsfacts.org/api/v2/product/%s.json',
+	];
 
 	public function __construct(
-		string $appName,
-		IRequest $request,
-		private BarcodeService $barcodes,
+		private IClientService $clientService,
+		private LoggerInterface $logger,
 	) {
-		parent::__construct($appName, $request);
 	}
 
-	/**
-	 * Look up a barcode in the shared cache
-	 *
-	 * Cache-only: never makes an external call. A miss returns 404 so the
-	 * client resolves it from its own IP and writes the result back.
-	 *
-	 * @param string $ean Barcode digits (EAN/UPC).
-	 *
-	 * @return DataResponse<Http::STATUS_OK, PantryBarcode, array{}>
-	 *
-	 * 200: Barcode found in cache
-	 */
-	#[ApiRoute(verb: 'GET', url: '/api/barcode/{ean}', requirements: ['ean' => '\d+'])]
-	#[NoAdminRequired]
-	public function show(string $ean): DataResponse {
-		return $this->runAction(function () use ($ean): DataResponse {
-			$cached = $this->barcodes->getFromCache($ean);
-			if ($cached === null) {
-				throw new NotFoundException('Barcode not found');
+	public function getId(): string {
+		return self::ID;
+	}
+
+	public function lookup(string $ean): ?BarcodeResult {
+		$candidates = match (true) {
+			strlen($ean) === 12 => [$ean, '0' . $ean],
+			strlen($ean) === 13 && str_starts_with($ean, '0') => [$ean, substr($ean, 1)],
+			default => [$ean],
+		};
+
+		foreach ($candidates as $candidate) {
+			foreach (self::ENDPOINTS as $endpoint) {
+				$url = sprintf($endpoint, rawurlencode($candidate));
+				try {
+					$response = $this->clientService->newClient()->get($url, [
+						'headers' => ['User-Agent' => 'NextcloudPantry'],
+						'timeout' => 10,
+					]);
+				} catch (\Throwable $e) {
+					$this->logger->info('Open Facts lookup failed for {ean}: {message}', [
+						'ean' => $candidate,
+						'message' => $e->getMessage(),
+						'app' => 'pantry',
+					]);
+					continue;
+				}
+
+				$body = json_decode((string)$response->getBody(), true);
+				if (!is_array($body) || (int)($body['status'] ?? 0) !== 1 || !is_array($body['product'] ?? null)) {
+					continue;
+				}
+
+				$product = $body['product'];
+				$brand = $this->firstCsv($product['brands'] ?? null);
+				$category = $this->firstCsv($product['categories'] ?? null);
+				$baseName = $this->pickName($product) ?? $category;
+				$size = $this->clean($product['quantity'] ?? null);
+
+				$parts = array_filter([
+					$brand !== null && ($baseName === null || stripos($baseName, $brand) !== 0) ? $brand : null,
+					$baseName,
+					$size !== null && ($baseName === null || stripos($baseName, $size) === false) ? $size : null,
+				]);
+
+				if ($parts === []) {
+					continue;
+				}
+
+				return new BarcodeResult(
+					ean: $ean,
+					name: implode(' - ', $parts),
+					brand: $brand,
+					category: $category,
+					imageUrl: $this->clean($product['image_url'] ?? null),
+					provider: self::ID,
+					raw: json_encode($product) ?: null,
+				);
 			}
-			return new DataResponse($this->serialize($cached));
-		});
+		}
+
+		return null;
 	}
 
-	/**
-	 * Write a resolved barcode back to the shared cache
-	 *
-	 * @param string $ean Barcode digits (EAN/UPC).
-	 * @param string $name Resolved product name.
-	 * @param string|null $brand Brand name.
-	 * @param string|null $category Provider category hint (for best-match).
-	 * @param string|null $imageUrl Product image URL.
-	 * @param string|null $provider Id of the source that resolved it.
-	 * @param string|null $raw Raw provider payload.
-	 *
-	 * @return DataResponse<Http::STATUS_OK, PantryBarcode, array{}>
-	 *
-	 * 200: Barcode cached
-	 */
-	#[ApiRoute(verb: 'POST', url: '/api/barcode')]
-	#[NoAdminRequired]
-	public function store(
-		string $ean,
-		string $name,
-		?string $brand = null,
-		?string $category = null,
-		?string $imageUrl = null,
-		?string $provider = null,
-		?string $raw = null,
-	): DataResponse {
-		return $this->runAction(function () use ($ean, $name, $brand, $category, $imageUrl, $provider, $raw): DataResponse {
-			$cached = $this->barcodes->saveResult([
-				'ean' => $ean,
-				'name' => $name,
-				'brand' => $brand,
-				'category' => $category,
-				'imageUrl' => $imageUrl,
-				'provider' => $provider,
-				'raw' => $raw,
-			]);
-			return new DataResponse($this->serialize($cached));
-		});
+	private function pickName(array $product): ?string {
+		$lang = $this->clean($product['lang'] ?? null);
+		$keys = array_filter([
+			'product_name',
+			$lang ? "product_name_$lang" : null,
+			'product_name_en',
+			'generic_name',
+			$lang ? "generic_name_$lang" : null,
+			'generic_name_en',
+			'abbreviated_product_name',
+		]);
+
+		foreach ($keys as $key) {
+			if (($val = $this->clean($product[$key] ?? null)) !== null) {
+				return $val;
+			}
+		}
+		return null;
 	}
 
-	/**
-	 * @return PantryBarcode
-	 */
-	private function serialize(BarcodeCache $cache): array {
-		return [
-			'ean' => $cache->getEan(),
-			'name' => $cache->getName(),
-			'brand' => $cache->getBrand(),
-			'category' => $cache->getCategory(),
-			'imageUrl' => $cache->getImageUrl(),
-			'provider' => $cache->getProvider(),
-		];
+	private function firstCsv(mixed $csv): ?string {
+		return is_string($csv) ? $this->clean(explode(',', $csv)[0] ?? '') : null;
+	}
+
+	private function clean(mixed $value): ?string {
+		return is_string($value) && trim($value) !== '' ? trim($value) : null;
 	}
 }
