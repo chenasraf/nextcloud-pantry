@@ -396,6 +396,50 @@ class ListKindControllerTest extends TestCase {
 			->updateInventoryItem(1, 7, 3, stockMode: 'level', target: '');
 	}
 
+	private function itemWithImage(): ChecklistItem {
+		$item = new ChecklistItem();
+		$item->setId(3);
+		$item->setListId(7);
+		$item->setName('Eggs');
+		$item->setImageFileId(50);
+		$item->setImageUploadedBy('bob');
+		return $item;
+	}
+
+	public function testItemUpdatesRefuseToPointTheImageAtAnotherFile(): void {
+		$this->lists->method('getList')->willReturn($this->makeList(Checklist::KIND_INVENTORY));
+		$this->lists->method('getItem')->willReturn($this->itemWithImage());
+		$this->lists->expects($this->never())->method('updateItem');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSBadRequestException::class);
+		$this->makeController(InventoryController::class)
+			->updateInventoryItem(1, 7, 3, imageFileId: 51);
+	}
+
+	public function testItemUpdatesClearTheImageAndItsUploader(): void {
+		$item = $this->itemWithImage();
+		$this->lists->method('getList')->willReturn($this->makeList(Checklist::KIND_INVENTORY));
+		$this->lists->method('getItem')->willReturn($item);
+		$this->lists->expects($this->once())->method('updateItem')
+			->with(3, ['imageFileId' => null, 'imageUploadedBy' => null])
+			->willReturn($item);
+
+		$this->makeController(InventoryController::class)
+			->updateInventoryItem(1, 7, 3, imageFileId: 0);
+	}
+
+	public function testItemUpdatesAcceptTheImageResentUnchanged(): void {
+		$item = $this->itemWithImage();
+		$this->lists->method('getList')->willReturn($this->makeList(Checklist::KIND_INVENTORY));
+		$this->lists->method('getItem')->willReturn($item);
+		$this->lists->expects($this->once())->method('updateItem')
+			->with(3, ['name' => 'Free-range eggs'])
+			->willReturn($item);
+
+		$this->makeController(InventoryController::class)
+			->updateInventoryItem(1, 7, 3, name: 'Free-range eggs', imageFileId: 50);
+	}
+
 	public function testInventoryItemsAreAddedWithoutRecurrence(): void {
 		$item = new ChecklistItem();
 		$item->setId(3);

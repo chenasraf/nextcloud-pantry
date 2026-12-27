@@ -124,8 +124,8 @@ final class ImageController extends OCSController {
 		}
 
 		$file = $nodes[0];
-		if (!$file instanceof File) {
-			return new DataResponse(['error' => 'Not a file'], Http::STATUS_NOT_FOUND);
+		if (!$file instanceof File || !str_starts_with($file->getMimetype(), 'image/')) {
+			return new DataResponse(['error' => 'File not found'], Http::STATUS_NOT_FOUND);
 		}
 
 		if ($this->previewManager->isAvailable($file)) {

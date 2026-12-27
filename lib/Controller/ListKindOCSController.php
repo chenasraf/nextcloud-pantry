@@ -835,8 +835,15 @@ abstract class ListKindOCSController extends OCSController {
 			if ($deleteOnDone !== null) {
 				$patch['deleteOnDone'] = $deleteOnDone;
 			}
-			if ($imageFileId !== null) {
-				$patch['imageFileId'] = $imageFileId > 0 ? $imageFileId : null;
+			// Images are read from the uploader's storage, so a file id is only
+			// ever set by the image endpoints, which check the caller owns it.
+			// Here it can be cleared or resent unchanged, nothing else.
+			if ($imageFileId !== null && $imageFileId !== $before->getImageFileId()) {
+				if ($imageFileId > 0) {
+					throw new \InvalidArgumentException('Set item images through the image endpoints');
+				}
+				$patch['imageFileId'] = null;
+				$patch['imageUploadedBy'] = null;
 			}
 			if ($sortOrder !== null) {
 				$patch['sortOrder'] = $sortOrder;

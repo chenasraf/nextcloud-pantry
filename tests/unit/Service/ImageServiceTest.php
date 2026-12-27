@@ -91,6 +91,16 @@ class ImageServiceTest extends TestCase {
 		$this->svc->attachItemImageFromFiles('alice', 1, 42, ImageService::MODE_LINK);
 	}
 
+	public function testDuplicateRefusesNonImage(): void {
+		$file = $this->createMock(File::class);
+		$file->method('getMimetype')->willReturn('application/pdf');
+		$file->expects($this->never())->method('getContent');
+		$this->userFolder->method('getById')->with(42)->willReturn([$file]);
+		$this->userFolder->expects($this->never())->method('newFile');
+
+		$this->assertNull($this->svc->duplicateItemImage('alice', 42, 'alice', 1));
+	}
+
 	public function testRejectsUnknownMode(): void {
 		$this->pickedFile();
 
