@@ -61,6 +61,7 @@ OC.L10N.register(
     "Enabled" : "Activate",
     "Link" : "Ligamine",
     "Location" : "Loco",
+    "Contact" : "Contacto",
     "Update" : "Actualisation",
     "Trash" : "Corbe a papiro",
     "Export" : "Exportar",
