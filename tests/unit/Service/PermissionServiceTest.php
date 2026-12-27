@@ -129,10 +129,10 @@ class PermissionServiceTest extends TestCase {
 		$share = new Share();
 		$share->setPermission(Share::PERM_VIEW);
 		$this->shareMapper->method('findForUserAndEntity')
-			->with('alice', Share::TYPE_CHECKLIST, 99)
+			->with(1, 'alice', Share::TYPE_CHECKLIST, 99)
 			->willReturn($share);
 
 		$this->assertTrue($this->svc->canAccessList(1, 'alice', 99));
-		$this->assertSame(Share::PERM_VIEW, $this->svc->listShareLevel('alice', 99));
+		$this->assertSame(Share::PERM_VIEW, $this->svc->listShareLevel(1, 'alice', 99));
 	}
 }

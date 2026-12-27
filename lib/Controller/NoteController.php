@@ -189,7 +189,7 @@ final class NoteController extends OCSController {
 			$this->assertInHouse($existing->getHouseId(), $houseId);
 			// Editing needs the role capability or an editor share on this note.
 			if (!$this->permissions->can($houseId, $uid, 'canUpdateNotes')
-				&& !$this->shares->hasEditShare($uid, Share::TYPE_NOTE, $noteId)) {
+				&& !$this->shares->hasEditShare($houseId, $uid, Share::TYPE_NOTE, $noteId)) {
 				throw new ForbiddenException('Missing permission: canUpdateNotes');
 			}
 			$patch = [];

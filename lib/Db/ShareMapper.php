@@ -25,11 +25,12 @@ class ShareMapper extends QBMapper {
 	 *
 	 * @return Share[]
 	 */
-	public function findForEntity(string $type, int $entityId): array {
+	public function findForEntity(int $houseId, string $type, int $entityId): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')
 			->from($this->getTableName())
-			->where($qb->expr()->eq('entity_type', $qb->createNamedParameter($type, IQueryBuilder::PARAM_STR)))
+			->where($qb->expr()->eq('house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('entity_type', $qb->createNamedParameter($type, IQueryBuilder::PARAM_STR)))
 			->andWhere($qb->expr()->eq('entity_id', $qb->createNamedParameter($entityId, IQueryBuilder::PARAM_INT)));
 		return $this->findEntities($qb);
 	}
@@ -37,11 +38,12 @@ class ShareMapper extends QBMapper {
 	/**
 	 * The share (if any) granting a specific user access to a specific entity.
 	 */
-	public function findForUserAndEntity(string $uid, string $type, int $entityId): ?Share {
+	public function findForUserAndEntity(int $houseId, string $uid, string $type, int $entityId): ?Share {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')
 			->from($this->getTableName())
-			->where($qb->expr()->eq('entity_type', $qb->createNamedParameter($type, IQueryBuilder::PARAM_STR)))
+			->where($qb->expr()->eq('house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('entity_type', $qb->createNamedParameter($type, IQueryBuilder::PARAM_STR)))
 			->andWhere($qb->expr()->eq('entity_id', $qb->createNamedParameter($entityId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->eq('shared_with_uid', $qb->createNamedParameter($uid, IQueryBuilder::PARAM_STR)));
 		$rows = $this->findEntities($qb);

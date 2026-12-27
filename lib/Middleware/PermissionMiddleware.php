@@ -90,7 +90,7 @@ class PermissionMiddleware extends Middleware {
 		if ($this->permissions->hasRoleAccessToList($houseId, $uid, $listId)) {
 			return;
 		}
-		$shareLevel = $this->permissions->listShareLevel($uid, $listId);
+		$shareLevel = $this->permissions->listShareLevel($houseId, $uid, $listId);
 		if ($shareLevel === null) {
 			throw new OCSForbiddenException('No access to this list');
 		}

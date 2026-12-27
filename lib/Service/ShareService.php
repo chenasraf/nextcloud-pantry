@@ -7,8 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Pantry\Service;
 
+use OCA\Pantry\Db\ChecklistMapper;
 use OCA\Pantry\Db\HouseMemberMapper;
 use OCA\Pantry\Db\NoteMapper;
+use OCA\Pantry\Db\PhotoFolderMapper;
 use OCA\Pantry\Db\PhotoMapper;
 use OCA\Pantry\Db\Share;
 use OCA\Pantry\Db\ShareMapper;
@@ -38,6 +40,8 @@ class ShareService {
 		private NoteMapper $noteMapper,
 		private HouseMemberMapper $memberMapper,
 		private IEventDispatcher $dispatcher,
+		private ChecklistMapper $checklistMapper,
+		private PhotoFolderMapper $photoFolderMapper,
 	) {
 	}
 
@@ -49,13 +53,17 @@ class ShareService {
 	 * @param Share::TYPE_* $type
 	 */
 	public function effectiveLevel(int $houseId, string $uid, string $type, int $entityId): string {
+		// Role levels are per house, so they only apply to the house's own entities.
+		if (!$this->entityInHouse($houseId, $type, $entityId)) {
+			return PermissionService::LEVEL_NONE;
+		}
 		$level = $this->permissions->roleLevel($houseId, $uid, $type, $entityId);
-		$level = $this->max($level, $this->shareLevel($uid, $type, $entityId));
+		$level = $this->max($level, $this->shareLevel($houseId, $uid, $type, $entityId));
 
 		if ($type === Share::TYPE_PHOTO) {
 			$folderId = $this->photoFolderId($entityId);
 			if ($folderId !== null) {
-				$level = $this->max($level, $this->shareLevel($uid, Share::TYPE_PHOTO_FOLDER, $folderId));
+				$level = $this->max($level, $this->shareLevel($houseId, $uid, Share::TYPE_PHOTO_FOLDER, $folderId));
 			}
 		}
 
@@ -83,13 +91,13 @@ class ShareService {
 	 *
 	 * @param Share::TYPE_* $type
 	 */
-	public function hasEditShare(string $uid, string $type, int $entityId): bool {
-		if ($this->shareLevel($uid, $type, $entityId) === Share::PERM_EDIT) {
+	public function hasEditShare(int $houseId, string $uid, string $type, int $entityId): bool {
+		if ($this->shareLevel($houseId, $uid, $type, $entityId) === Share::PERM_EDIT) {
 			return true;
 		}
 		if ($type === Share::TYPE_PHOTO) {
 			$folderId = $this->photoFolderId($entityId);
-			if ($folderId !== null && $this->shareLevel($uid, Share::TYPE_PHOTO_FOLDER, $folderId) === Share::PERM_EDIT) {
+			if ($folderId !== null && $this->shareLevel($houseId, $uid, Share::TYPE_PHOTO_FOLDER, $folderId) === Share::PERM_EDIT) {
 				return true;
 			}
 		}
@@ -103,8 +111,8 @@ class ShareService {
 	 *
 	 * @return Share[]
 	 */
-	public function listForEntity(string $type, int $entityId): array {
-		return $this->shareMapper->findForEntity($type, $entityId);
+	public function listForEntity(int $houseId, string $type, int $entityId): array {
+		return $this->shareMapper->findForEntity($houseId, $type, $entityId);
 	}
 
 	/**
@@ -175,6 +183,9 @@ class ShareService {
 	 * @param Share::TYPE_* $type
 	 */
 	public function canManageShares(int $houseId, string $uid, string $type, int $entityId): bool {
+		if (!$this->entityInHouse($houseId, $type, $entityId)) {
+			return false;
+		}
 		if ($this->permissions->isAdmin($houseId, $uid)) {
 			return true;
 		}
@@ -194,9 +205,27 @@ class ShareService {
 	/**
 	 * @param Share::TYPE_* $type
 	 */
-	private function shareLevel(string $uid, string $type, int $entityId): string {
-		$share = $this->shareMapper->findForUserAndEntity($uid, $type, $entityId);
+	private function shareLevel(int $houseId, string $uid, string $type, int $entityId): string {
+		$share = $this->shareMapper->findForUserAndEntity($houseId, $uid, $type, $entityId);
 		return $share?->getPermission() ?? PermissionService::LEVEL_NONE;
+	}
+
+	/**
+	 * @param Share::TYPE_* $type
+	 */
+	private function entityInHouse(int $houseId, string $type, int $entityId): bool {
+		try {
+			$entityHouseId = match ($type) {
+				Share::TYPE_CHECKLIST => $this->checklistMapper->findById($entityId, true)->getHouseId(),
+				Share::TYPE_NOTE => $this->noteMapper->findById($entityId, true)->getHouseId(),
+				Share::TYPE_PHOTO => $this->photoMapper->findById($entityId, true)->getHouseId(),
+				Share::TYPE_PHOTO_FOLDER => $this->photoFolderMapper->findById($entityId)->getHouseId(),
+				default => null,
+			};
+		} catch (DoesNotExistException) {
+			return false;
+		}
+		return $entityHouseId === $houseId;
 	}
 
 	private function photoFolderId(int $photoId): ?int {

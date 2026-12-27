@@ -104,6 +104,6 @@ class ShoppingListProviderService {
 			return static fn (int $listId): bool => false;
 		}
 		return fn (int $listId): bool => $this->permissions->hasRoleAccessToList($houseId, $uid, $listId)
-			|| $this->permissions->listShareLevel($uid, $listId) === Share::PERM_EDIT;
+			|| $this->permissions->listShareLevel($houseId, $uid, $listId) === Share::PERM_EDIT;
 	}
 }

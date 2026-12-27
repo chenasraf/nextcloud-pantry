@@ -110,15 +110,15 @@ class PermissionService {
 		if ($this->hasRoleAccessToList($houseId, $uid, $listId)) {
 			return true;
 		}
-		return $this->listShareLevel($uid, $listId) !== null;
+		return $this->listShareLevel($houseId, $uid, $listId) !== null;
 	}
 
 	/**
 	 * The level of a direct per-user share on a checklist, or null if none.
 	 * One of LEVEL_VIEW, LEVEL_EDIT.
 	 */
-	public function listShareLevel(string $uid, int $listId): ?string {
-		$share = $this->shareMapper->findForUserAndEntity($uid, Share::TYPE_CHECKLIST, $listId);
+	public function listShareLevel(int $houseId, string $uid, int $listId): ?string {
+		$share = $this->shareMapper->findForUserAndEntity($houseId, $uid, Share::TYPE_CHECKLIST, $listId);
 		return $share?->getPermission();
 	}
 
