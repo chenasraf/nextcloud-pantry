@@ -134,5 +134,20 @@
                 <referencedFunction name="OCP\AppFramework\Bootstrap\IRegistrationContext::registerConfigLexicon" />
             </errorLevel>
         </InvalidArgument>
+        <UnanalyzedCode>
+            <errorLevel type="suppress">
+                <file name="lib/Config/ConfigLexicon.php" />
+            </errorLevel>
+        </UnanalyzedCode>
+
+        <!--
+            `IResult` takes a type argument from server 34 onwards; naming one
+            breaks analysis against the older servers, where it takes none.
+        -->
+        <MissingTypeArguments>
+            <errorLevel type="suppress">
+                <file name="lib/Db/IntColumn.php" />
+            </errorLevel>
+        </MissingTypeArguments>
     </issueHandlers>
 </psalm>
