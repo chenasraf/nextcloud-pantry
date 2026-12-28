@@ -629,7 +629,7 @@
     "Interface" : "Interface",
     "Default item click action" : "Standaardactie bij klikken op een item",
     "What happens when you click an item row." : "Wat er gebeurt als je op de regel van een item klikt.",
-    "Mark as done" : "Als voltooid markeren",
+    "Mark as done" : "Markeren als voltooid",
     "Reuse existing items when adding" : "Bestaande items hergebruiken bij toevoegen",
     "When you try to add an item that already exists in the list, reuse that item." : "Als je een item toevoegt dat al op de lijst staat, dat item hergebruiken.",
     "Always ask" : "Altijd vragen",
