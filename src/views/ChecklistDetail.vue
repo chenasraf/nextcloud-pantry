@@ -2307,6 +2307,13 @@ async function submitEditList(data: ChecklistFormData) {
       icon: data.icon,
       color: data.color || null,
     })
+    if (data.newOwnerUid) {
+      await setListOwner(listIdNum.value, data.newOwnerUid)
+      editingList.value = false
+      // A list handed to someone else is no longer the caller's to open.
+      await router.push({ name: kindRoutes.index, params: { houseId: String(houseIdNum.value) } })
+      return
+    }
     if (data.isPrivate !== !!list.value.isPrivate) {
       list.value = await setListPrivacy(listIdNum.value, data.isPrivate)
     }
@@ -2727,6 +2734,7 @@ const {
   load: loadLists,
   replace: replaceList,
   setPrivacy: setListPrivacy,
+  setOwner: setListOwner,
   duplicate: duplicateList,
 } = useChecklists(houseIdNum.value, props.kind)
 

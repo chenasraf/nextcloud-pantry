@@ -95,6 +95,20 @@
         </NcCheckboxRadioSwitch>
         <p class="pantry-access-hint">{{ privacyHint }}</p>
       </div>
+      <div v-if="list && showPrivacy">
+        <label class="pantry-icon-picker__label">{{ strings.handOverLabel }}</label>
+        <NcSelect
+          v-model="newOwner"
+          class="pantry-access-select"
+          :options="handOverOptions"
+          :placeholder="strings.handOverPlaceholder"
+          label="label"
+          autocomplete="off"
+        />
+        <p class="pantry-access-hint">
+          {{ list.isPrivate ? strings.handOverPrivateHint : strings.handOverHouseHint }}
+        </p>
+      </div>
       <div v-if="showAccess">
         <label class="pantry-icon-picker__label">{{ strings.accessLabel }}</label>
         <NcSelect
@@ -147,6 +161,7 @@ import { CHECKLIST_ICONS, DEFAULT_CHECKLIST_ICON_KEY } from './checklistIcons'
 import { checklistColorOptions, contrastColor } from './checklistColors'
 import { useCurrentHouse } from '@/composables/useCurrentHouse'
 import { useRoles } from '@/composables/useRoles'
+import { useHouseMembers } from '@/composables/useHouseMembers'
 import { getListRoles, setListRoles } from '@/api/roles'
 import { ShareEditor } from '@/components/ShareEditor'
 import { getCurrentUserId } from '@/utils/currentUser'
@@ -191,6 +206,21 @@ const privacyHint = computed(() => {
   }
   return strings.privateHint
 })
+// The owner of a private list, or an admin on a house list, can hand it to a
+// member as that member's private list.
+interface MemberOption {
+  id: string
+  label: string
+}
+const membersApi = computed(() => (houseId.value !== null ? useHouseMembers(houseId.value) : null))
+const handOverOptions = computed<MemberOption[]>(
+  () =>
+    membersApi.value?.members.value
+      .filter((m) => m.userId !== props.list?.ownerUid)
+      .map((m) => ({ id: m.userId, label: m.displayName })) ?? [],
+)
+const newOwner = ref<MemberOption | null>(null)
+
 const canManageShares = computed(() => (props.list?.isPrivate ? isListOwner.value : isAdmin.value))
 
 // -------- Access (admin-only, edit mode, house lists) --------
@@ -296,6 +326,7 @@ watch(
         iconValue.value = props.list.icon ?? DEFAULT_CHECKLIST_ICON_KEY
         colorValue.value = props.list.color ?? ''
         privateValue.value = !!props.list.isPrivate
+        newOwner.value = null
         if (isAdmin.value && !props.list.isPrivate) void loadListAccess()
         void loadAttachments(props.list).catch(() => {})
       } else {
@@ -330,6 +361,7 @@ function submit() {
     icon: iconValue.value,
     color: colorValue.value,
     isPrivate: privateValue.value,
+    newOwnerUid: newOwner.value?.id ?? null,
     ...(props.list
       ? {}
       : {
@@ -369,6 +401,16 @@ const strings = {
   privateTakeoverHint: t(
     'pantry',
     'The list becomes yours. Everyone else loses access unless you share it with them.',
+  ),
+  handOverLabel: t('pantry', 'Give to:'),
+  handOverPlaceholder: t('pantry', 'Choose a member'),
+  handOverPrivateHint: t(
+    'pantry',
+    'They become the owner. You lose access unless they share it with you.',
+  ),
+  handOverHouseHint: t(
+    'pantry',
+    'The list becomes private to them. Everyone else, you included, loses access unless they share it.',
   ),
   accessLabel: t('pantry', 'Access:'),
   accessEveryone: t('pantry', 'Everyone'),

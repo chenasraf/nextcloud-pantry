@@ -146,6 +146,15 @@ export function listApi(kind: ListKind) {
       return resp.data
     },
 
+    /**
+     * Hand a list to another member as their private list: a private list by
+     * its owner, a house list by an admin.
+     */
+    async setOwner(houseId: number, listId: number, ownerUid: string): Promise<Checklist> {
+      const resp = await ocs.put<Checklist>(`${base(houseId)}/${listId}/owner`, { ownerUid })
+      return resp.data
+    },
+
     async getList(houseId: number, listId: number): Promise<Checklist> {
       const resp = await ocs.get<Checklist>(`${base(houseId)}/${listId}`)
       return resp.data

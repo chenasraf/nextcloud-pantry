@@ -207,6 +207,27 @@ final class InventoryController extends ListKindOCSController {
 	}
 
 	/**
+	 * Hand an inventory to another member as their private inventory
+	 *
+	 * The owner of a private inventory can hand it to any member of the house.
+	 * A house admin can make a house inventory private for a member.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Inventory id.
+	 * @param string $ownerUid Account of the member who becomes the owner.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryInventory, array{}>
+	 *
+	 * 200: Owner updated
+	 */
+	#[ApiRoute(verb: 'PUT', url: '/api/houses/{houseId}/inventories/{listId}/owner', requirements: ['listId' => '\d+'])]
+	#[NoAdminRequired]
+	#[Permission]
+	public function setInventoryOwner(int $houseId, int $listId, string $ownerUid): DataResponse {
+		return $this->doSetOwner($houseId, $listId, $ownerUid);
+	}
+
+	/**
 	 * List soft-deleted inventories in a house (trash)
 	 *
 	 * Returns inventories whose deleted_at is set, most recently deleted first.
