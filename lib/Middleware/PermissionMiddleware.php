@@ -56,6 +56,13 @@ class PermissionMiddleware extends Middleware {
 			throw new OCSForbiddenException($e->getMessage(), $e);
 		}
 
+		$listId = (int)$this->request->getParam('listId', 0);
+		$owner = $listId > 0 ? $this->permissions->listOwner($listId) : null;
+		if ($owner !== null) {
+			$this->enforcePrivateListAccess($houseId, $uid, $listId, $owner, $attr);
+			return;
+		}
+
 		// Admins bypass every capability and list-access check.
 		if ($this->permissions->isAdmin($houseId, $uid)) {
 			return;
@@ -71,10 +78,30 @@ class PermissionMiddleware extends Middleware {
 			}
 		}
 
-		$listId = (int)$this->request->getParam('listId', 0);
 		if ($listId > 0) {
 			$this->enforceListAccess($houseId, $uid, $listId, $attr->caps);
 		}
+	}
+
+	/**
+	 * A private list belongs to its owner, who has full control over it
+	 * whatever their roles. Everyone else, admins included, reaches it only
+	 * through a share, bounded by the share level. Admin-only actions such as
+	 * allowed roles do not apply to a private list.
+	 */
+	private function enforcePrivateListAccess(int $houseId, string $uid, int $listId, string $owner, Permission $attr): void {
+		if ($attr->admin) {
+			throw new OCSForbiddenException('Not available on a private list');
+		}
+		if ($owner === $uid) {
+			return;
+		}
+		foreach ($attr->caps as $cap) {
+			if (!$this->permissions->can($houseId, $uid, $cap)) {
+				throw new OCSForbiddenException('Missing permission: ' . $cap);
+			}
+		}
+		$this->enforceShareLevel($houseId, $uid, $listId, $attr->caps);
 	}
 
 	/**
@@ -90,6 +117,13 @@ class PermissionMiddleware extends Middleware {
 		if ($this->permissions->hasRoleAccessToList($houseId, $uid, $listId)) {
 			return;
 		}
+		$this->enforceShareLevel($houseId, $uid, $listId, $caps);
+	}
+
+	/**
+	 * @param string[] $caps
+	 */
+	private function enforceShareLevel(int $houseId, string $uid, int $listId, array $caps): void {
 		$shareLevel = $this->permissions->listShareLevel($houseId, $uid, $listId);
 		if ($shareLevel === null) {
 			throw new OCSForbiddenException('No access to this list');

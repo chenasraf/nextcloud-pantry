@@ -6,6 +6,8 @@ export interface ChecklistFormData {
   description: string
   icon: string
   color: string
+  /** Whether the list is private to its owner: only they and the people they share it with see it. */
+  isPrivate: boolean
   /**
    * Attachments picked while creating a list, saved once it exists: templates
    * for a checklist or inventory, lists for a template. Editing saves them as

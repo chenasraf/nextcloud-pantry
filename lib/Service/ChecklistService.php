@@ -83,8 +83,9 @@ class ChecklistService {
 	 *
 	 * @param int $houseId House id.
 	 * @param array<array{id: int, sortOrder: int}> $items Reorder entries.
+	 * @param (\Closure(int): bool)|null $canAccess Skips the lists it rejects.
 	 */
-	public function reorderLists(int $houseId, array $items): void {
+	public function reorderLists(int $houseId, array $items, ?\Closure $canAccess = null): void {
 		foreach ($items as $entry) {
 			$id = (int)($entry['id'] ?? 0);
 			$sortOrder = (int)($entry['sortOrder'] ?? 0);
@@ -96,7 +97,7 @@ class ChecklistService {
 			} catch (DoesNotExistException) {
 				continue;
 			}
-			if ($list->getHouseId() !== $houseId) {
+			if ($list->getHouseId() !== $houseId || ($canAccess !== null && !$canAccess($id))) {
 				continue;
 			}
 			$list->setSortOrder($sortOrder);
@@ -134,7 +135,7 @@ class ChecklistService {
 	/**
 	 * @param array<string, mixed> $recurrenceDefault Recurrence keys accepted by {@see self::applyRecurrenceDefault()}.
 	 */
-	public function createList(int $houseId, string $name, ?string $description, ?string $icon = null, ?string $color = null, array $recurrenceDefault = [], string $kind = Checklist::KIND_CHECKLIST): Checklist {
+	public function createList(int $houseId, string $name, ?string $description, ?string $icon = null, ?string $color = null, array $recurrenceDefault = [], string $kind = Checklist::KIND_CHECKLIST, ?string $ownerUid = null): Checklist {
 		$name = trim($name);
 		if ($name === '') {
 			throw new \InvalidArgumentException('List name cannot be empty');
@@ -157,8 +158,54 @@ class ChecklistService {
 		$this->applyRecurrenceDefault($list, $recurrenceDefault);
 		$list->setCreatedAt($now);
 		$list->setUpdatedAt($now);
+		$list->setOwnerUid($ownerUid !== '' ? $ownerUid : null);
 		$saved = $this->listMapper->insert($list);
 		return $saved;
+	}
+
+	/**
+	 * Make a list private to an account, or a house list again with a null
+	 * owner. A private list ignores allowed roles, so they are cleared, and
+	 * restock links to lists that no longer share its owner are dropped.
+	 */
+	public function setOwner(Checklist $list, ?string $ownerUid): Checklist {
+		$ownerUid = $ownerUid !== '' ? $ownerUid : null;
+		$listId = (int)$list->getId();
+		$this->db->beginTransaction();
+		try {
+			$list->setOwnerUid($ownerUid);
+			$list->setUpdatedAt(time());
+			$restockId = $list->getRestockChecklistId();
+			if ($list->getKind() === Checklist::KIND_INVENTORY && $restockId !== null) {
+				try {
+					$target = $this->listMapper->findById($restockId, true);
+					if (!StockLinkService::sameOwner($list, $target)) {
+						$list->setRestockChecklistId(null);
+					}
+				} catch (DoesNotExistException) {
+					$list->setRestockChecklistId(null);
+				}
+			}
+			$this->listMapper->update($list);
+			if ($ownerUid !== null) {
+				$this->listRoleMapper->deleteByList($listId);
+			}
+			if ($list->isChecklist()) {
+				foreach ($this->listMapper->findRestockingInto($listId) as $inventory) {
+					if (!StockLinkService::sameOwner($list, $inventory)) {
+						$inventory->setRestockChecklistId(null);
+						$inventory->setUpdatedAt(time());
+						$this->listMapper->update($inventory);
+					}
+				}
+			}
+			$this->stockLinks->onOwnerChanged($list);
+			$this->db->commit();
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			throw $e;
+		}
+		return $list;
 	}
 
 	/**
@@ -329,6 +376,15 @@ class ChecklistService {
 	}
 
 	/**
+	 * Permanently remove every private list an account owns, in every house.
+	 */
+	public function deleteOwnedBy(string $uid): void {
+		foreach ($this->listMapper->findOwnedBy($uid) as $list) {
+			$this->permanentlyDeleteList((int)$list->getId());
+		}
+	}
+
+	/**
 	 * Permanently remove a checklist and every item that belongs to it,
 	 * regardless of whether it is currently in trash.
 	 */
@@ -348,9 +404,11 @@ class ChecklistService {
 	/**
 	 * Hard-delete every soft-deleted list of a kind in the house, along with
 	 * any items those lists contained.
+	 *
+	 * @param (\Closure(Checklist): bool)|null $include Leaves the lists it rejects in the trash.
 	 */
-	public function emptyListsTrash(int $houseId, string $kind = Checklist::KIND_CHECKLIST): void {
-		$removed = $this->listMapper->emptyTrashForHouse($houseId, $kind);
+	public function emptyListsTrash(int $houseId, string $kind = Checklist::KIND_CHECKLIST, ?\Closure $include = null): void {
+		$removed = $this->listMapper->emptyTrashForHouse($houseId, $kind, $include);
 		foreach ($removed as $list) {
 			$this->itemMapper->deleteByList((int)$list->getId());
 			$this->listTemplateMapper->deleteByList((int)$list->getId());
@@ -450,7 +508,14 @@ class ChecklistService {
 		$copy->setColor($source->getColor());
 		$copy->setSortOrder($source->getSortOrder());
 		$copy->setFillFromDefaults($source->fillsFromDefaults());
-		if ($kind === Checklist::KIND_INVENTORY && $source->getKind() === Checklist::KIND_INVENTORY) {
+		// A copy of a private list stays private, to whoever made the copy.
+		if ($source->isPrivate()) {
+			$copy->setOwnerUid($addedBy);
+		}
+		// The source's restock checklist shares the source's owner, so it only
+		// carries over to a copy owned by the same person.
+		if ($kind === Checklist::KIND_INVENTORY && $source->getKind() === Checklist::KIND_INVENTORY
+			&& StockLinkService::sameOwner($copy, $source)) {
 			$copy->setRestockChecklistId($source->getRestockChecklistId());
 		}
 		$copy->setCreatedAt($now);
@@ -460,7 +525,9 @@ class ChecklistService {
 
 		// Without this the copy would be reachable by every role while the source
 		// is restricted — a duplicate must not widen who can see the content.
-		$this->listRoleMapper->setRolesForList($copyId, $this->listRoleMapper->findRoleIdsForList($sourceId));
+		if (!$copy->isPrivate()) {
+			$this->listRoleMapper->setRolesForList($copyId, $this->listRoleMapper->findRoleIdsForList($sourceId));
+		}
 
 		$categoryMap = $this->duplicateListCategories($houseId, $sourceId, $copyId, $now);
 		$labelMap = $this->duplicateListLabels($houseId, $sourceId, $copyId, $now);

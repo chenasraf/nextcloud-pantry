@@ -142,6 +142,62 @@ class StockLinkServiceTest extends TestCase {
 		$this->assertNull($this->svc->match($milk, $this->lists[20]));
 	}
 
+	public function testAPrivateRestockChecklistOfSomeoneElseBehavesAsUnset(): void {
+		$this->lists[10]->setOwnerUid('alice');
+		$this->addItem(10, 'Milk');
+		$milk = $this->addItem(20, 'Milk');
+
+		$this->assertNull($this->svc->restockChecklist($this->lists[20]));
+		$this->assertNull($this->svc->match($milk, $this->lists[20]));
+	}
+
+	public function testListsPrivateToTheSamePersonRestockAsUsual(): void {
+		$this->lists[10]->setOwnerUid('alice');
+		$this->lists[20]->setOwnerUid('alice');
+		$row = $this->addItem(10, 'Milk');
+		$milk = $this->addItem(20, 'Milk');
+
+		$this->assertSame($row, $this->svc->match($milk, $this->lists[20]));
+	}
+
+	public function testAHouseInventoryCannotRestockIntoAPrivateChecklist(): void {
+		$this->lists[11]->setOwnerUid('alice');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->svc->assertRestockChecklist($this->lists[20], 11);
+	}
+
+	public function testMakingAChecklistPrivateDropsLinksFromHouseInventories(): void {
+		$row = $this->addItem(10, 'Milk');
+		$milk = $this->addItem(20, 'Milk', ['linkedItemId' => $row->getId()]);
+		$this->lists[10]->setOwnerUid('alice');
+
+		$this->svc->onOwnerChanged($this->lists[10]);
+
+		$this->assertNull($milk->getLinkedItemId());
+	}
+
+	public function testMakingAnInventoryPrivateDropsItsLinksToHouseChecklists(): void {
+		$row = $this->addItem(10, 'Milk');
+		$milk = $this->addItem(20, 'Milk', ['linkedItemId' => $row->getId()]);
+		$this->lists[20]->setOwnerUid('alice');
+
+		$this->svc->onOwnerChanged($this->lists[20]);
+
+		$this->assertNull($milk->getLinkedItemId());
+	}
+
+	public function testMovingALinkedItemToAPrivateInventoryDropsItsLink(): void {
+		$row = $this->addItem(10, 'Milk');
+		$milk = $this->addItem(20, 'Milk', ['linkedItemId' => $row->getId()]);
+		$this->addList(22, Checklist::KIND_INVENTORY, 'Mine')->setOwnerUid('alice');
+		$milk->setListId(22);
+
+		$this->svc->onItemMoved($milk, $this->lists[20], $this->lists[22]);
+
+		$this->assertNull($milk->getLinkedItemId());
+	}
+
 	public function testNoRestockChecklistMatchesNothing(): void {
 		$this->lists[20]->setRestockChecklistId(null);
 		$this->addItem(10, 'Milk');

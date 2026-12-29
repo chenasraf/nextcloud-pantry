@@ -71,12 +71,14 @@ class ReopenRecurringItemsJob extends TimedJob {
 						$list->getHouseId(),
 						$itemNames,
 						$list->getName(),
+						(int)$list->getId(),
 					);
 				} else {
 					$this->notifications->notifyItemsReminder(
 						$list->getHouseId(),
 						$itemNames,
 						$list->getName(),
+						(int)$list->getId(),
 					);
 				}
 			} catch (\Throwable $e) {

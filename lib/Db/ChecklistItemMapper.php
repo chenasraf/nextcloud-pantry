@@ -832,6 +832,8 @@ class ChecklistItemMapper extends QBMapper {
 			->innerJoin('i', $lists, 'l', $qb->expr()->eq('i.list_id', 'l.id'))
 			->where($qb->expr()->eq('l.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->isNull('i.deleted_at'))
+			// House-wide memory would show a private list's item names to everyone.
+			->andWhere($qb->expr()->isNull('l.owner_uid'))
 			->orderBy('i.updated_at', 'ASC')
 			->addOrderBy('i.id', 'ASC');
 		$result = $qb->executeQuery();

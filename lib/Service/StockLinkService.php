@@ -67,20 +67,34 @@ class StockLinkService {
 		}
 		$list = $this->list($id);
 		if ($list === null || $list->getDeletedAt() !== null || $list->getArchivedAt() !== null
-			|| !$list->isChecklist() || $list->getHouseId() !== $inventory->getHouseId()) {
+			|| !$list->isChecklist() || $list->getHouseId() !== $inventory->getHouseId()
+			|| !self::sameOwner($inventory, $list)) {
 			return null;
 		}
 		return $list;
 	}
 
 	/**
+	 * Whether two lists may be linked for restocking: both house lists, or
+	 * both private to the same account. Otherwise one list would show item
+	 * and list names from the other to people who cannot open it.
+	 */
+	public static function sameOwner(Checklist $a, Checklist $b): bool {
+		return ($a->isPrivate() ? $a->getOwnerUid() : null) === ($b->isPrivate() ? $b->getOwnerUid() : null);
+	}
+
+	/**
 	 * Check that a list can be the inventory's restock checklist: an active
-	 * checklist in the same house.
+	 * checklist in the same house, private to the same account when either is
+	 * private.
 	 */
 	public function assertRestockChecklist(Checklist $inventory, int $checklistId): void {
 		$list = $this->list($checklistId);
 		if ($list === null || $list->getDeletedAt() !== null || $list->getHouseId() !== $inventory->getHouseId()) {
 			throw new NotFoundException('Restock checklist not found');
+		}
+		if (!self::sameOwner($inventory, $list)) {
+			throw new \InvalidArgumentException('A private inventory and its restock checklist must belong to the same person');
 		}
 		if (!$list->isChecklist() || $list->getArchivedAt() !== null) {
 			throw new \InvalidArgumentException('The restock checklist must be an active checklist');
@@ -104,6 +118,9 @@ class StockLinkService {
 		}
 		if ($checklist === null || !$checklist->isChecklist() || $checklist->getHouseId() !== $inventory->getHouseId()) {
 			throw new \InvalidArgumentException('Inventory items link only to items on a checklist in the same house');
+		}
+		if (!self::sameOwner($inventory, $checklist)) {
+			throw new \InvalidArgumentException('Items on a private list link only to lists private to the same person');
 		}
 		if ($row->getDeletedAt() !== null) {
 			throw new \InvalidArgumentException('Cannot link to an item in the trash');
@@ -213,7 +230,7 @@ class StockLinkService {
 		}
 		$key = ScopedTaxonomyService::nameKey($row->getName());
 		foreach ($this->listMapper->findRestockingInto((int)$checklist->getId()) as $inventory) {
-			if ($inventory->getHouseId() !== $checklist->getHouseId()) {
+			if ($inventory->getHouseId() !== $checklist->getHouseId() || !self::sameOwner($inventory, $checklist)) {
 				continue;
 			}
 			foreach ($this->itemsOf((int)$inventory->getId()) as $item) {
@@ -225,11 +242,63 @@ class StockLinkService {
 	}
 
 	/**
+	 * A list became private or went back to the house: drop the item links
+	 * between it and lists that no longer share its owner.
+	 */
+	public function onOwnerChanged(Checklist $list): void {
+		$this->lists[(int)$list->getId()] = $list;
+		$items = $this->itemsOf((int)$list->getId());
+		if ($list->getKind() === Checklist::KIND_INVENTORY) {
+			$rowLists = [];
+			foreach ($this->itemMapper->findByIds(array_values(array_filter(array_map(
+				static fn (ChecklistItem $i): ?int => $i->getLinkedItemId(),
+				$items,
+			)))) as $row) {
+				$rowLists[(int)$row->getId()] = $row->getListId();
+			}
+			foreach ($items as $item) {
+				$rowId = $item->getLinkedItemId();
+				if ($rowId === null || !isset($rowLists[$rowId])) {
+					continue;
+				}
+				$checklist = $this->list($rowLists[$rowId]);
+				if ($checklist !== null && !self::sameOwner($list, $checklist)) {
+					$item->setLinkedItemId(null);
+					$item->setLinkedAt(null);
+					$this->itemMapper->update($item);
+				}
+			}
+			return;
+		}
+		if (!$list->isChecklist()) {
+			return;
+		}
+		foreach ($this->itemMapper->findLinkedTo(array_map(static fn (ChecklistItem $i): int => (int)$i->getId(), $items)) as $linked) {
+			$inventory = $this->list($linked->getListId());
+			if ($inventory !== null && !self::sameOwner($list, $inventory)) {
+				$linked->setLinkedItemId(null);
+				$linked->setLinkedAt(null);
+				$this->itemMapper->update($linked);
+			}
+		}
+	}
+
+	/**
 	 * An item moved from one list to another. `$item` already carries its new
 	 * list.
 	 */
 	public function onItemMoved(ChecklistItem $item, Checklist $from, Checklist $to): void {
 		$itemId = (int)$item->getId();
+		if (!self::sameOwner($from, $to)) {
+			if ($from->getKind() === Checklist::KIND_INVENTORY && $item->getLinkedItemId() !== null) {
+				$item->setLinkedItemId(null);
+				$item->setLinkedAt(null);
+				$this->itemMapper->update($item);
+			}
+			if ($from->isChecklist()) {
+				$this->itemMapper->clearLinksTo([$itemId]);
+			}
+		}
 		if ($from->getKind() !== $to->getKind()) {
 			if ($from->getKind() === Checklist::KIND_INVENTORY && $item->getLinkedItemId() !== null) {
 				$item->setLinkedItemId(null);

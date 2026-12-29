@@ -12,6 +12,7 @@ use OCA\Pantry\Permission\Permission;
 use OCA\Pantry\ResponseDefinitions;
 use OCA\Pantry\Service\HouseAuthService;
 use OCA\Pantry\Service\LabelService;
+use OCA\Pantry\Service\PermissionService;
 use OCA\Pantry\Service\PrefsService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
@@ -36,6 +37,7 @@ final class LabelController extends OCSController {
 		private HouseAuthService $auth,
 		private PrefsService $prefs,
 		private IUserSession $userSession,
+		private PermissionService $permissions,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -59,7 +61,10 @@ final class LabelController extends OCSController {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
 			$sortBy = $this->prefs->getLabelSort($uid, $houseId);
-			$all = $this->labels->listForHouse($houseId, $sortBy);
+			$all = array_values(array_filter(
+				$this->labels->listForHouse($houseId, $sortBy),
+				fn ($l) => $this->permissions->canSeeListScoped($houseId, $uid, $l->getListId()),
+			));
 			$sliced = array_slice($all, max(0, $offset), max(0, $limit));
 			return new DataResponse(array_map(fn ($l) => $l->jsonSerialize(), $sliced));
 		});

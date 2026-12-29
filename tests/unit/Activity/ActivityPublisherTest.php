@@ -10,6 +10,7 @@ namespace OCA\Pantry\Tests\Unit\Activity;
 use OCA\Pantry\Activity\ActivityPublisher;
 use OCA\Pantry\Db\HouseMember;
 use OCA\Pantry\Db\HouseMemberMapper;
+use OCA\Pantry\Service\PermissionService;
 use OCP\Activity\IEvent;
 use OCP\Activity\IManager as IActivityManager;
 use OCP\IURLGenerator;
@@ -25,6 +26,8 @@ class ActivityPublisherTest extends TestCase {
 	/** @var IURLGenerator&MockObject */
 	private IURLGenerator $urlGenerator;
 	private ActivityPublisher $publisher;
+	/** @var PermissionService&MockObject */
+	private PermissionService $permissions;
 
 	protected function setUp(): void {
 		$this->activityManager = $this->createMock(IActivityManager::class);
@@ -34,11 +37,13 @@ class ActivityPublisherTest extends TestCase {
 		$this->urlGenerator->method('imagePath')->willReturn('/apps/pantry/img/app-dark.svg');
 		$this->urlGenerator->method('getAbsoluteURL')->willReturnArgument(0);
 
+		$this->permissions = $this->createMock(PermissionService::class);
 		$this->publisher = new ActivityPublisher(
 			$this->activityManager,
 			$this->memberMapper,
 			$this->urlGenerator,
 			$this->createMock(LoggerInterface::class),
+			$this->permissions,
 		);
 	}
 
@@ -79,6 +84,44 @@ class ActivityPublisherTest extends TestCase {
 		$this->activityManager->expects($this->exactly(3))->method('publish');
 
 		$this->publisher->publishListCreated(1, 'My House', 'alice', 42, 'Groceries');
+	}
+
+	public function testPrivateListActivityReachesOnlyThoseWhoCanOpenIt(): void {
+		$this->memberMapper->method('findByHouse')->willReturn([
+			$this->makeMember('alice'),
+			$this->makeMember('bob'),
+			$this->makeMember('admin'),
+		]);
+		$this->permissions->method('listOwner')->willReturn('alice');
+		$this->permissions->method('canAccessList')->willReturnCallback(
+			static fn (int $h, string $uid, int $listId): bool => in_array($uid, ['alice', 'bob'], true),
+		);
+		$affected = [];
+		$this->activityManager->method('generateEvent')->willReturnCallback(function () use (&$affected) {
+			$e = $this->makeEvent();
+			$e->method('setAffectedUser')->willReturnCallback(function (string $uid) use (&$affected, $e) {
+				$affected[] = $uid;
+				return $e;
+			});
+			return $e;
+		});
+
+		$this->publisher->publishItemAdded(1, 'My House', 'alice', 7, 'Milk', 42, 'Groceries');
+
+		$this->assertSame(['alice', 'bob'], $affected);
+	}
+
+	public function testMovingOutOfAPrivateListHidesItFromThoseWhoCannotOpenIt(): void {
+		$this->memberMapper->method('findByHouse')->willReturn([$this->makeMember('alice'), $this->makeMember('bob')]);
+		$this->permissions->method('listOwner')->willReturnCallback(static fn (int $id): ?string => $id === 42 ? 'alice' : null);
+		$this->permissions->method('canAccessList')->willReturnCallback(
+			static fn (int $h, string $uid, int $listId): bool => $uid === 'alice' || $listId !== 42,
+		);
+		$this->activityManager->method('generateEvent')->willReturnCallback(fn () => $this->makeEvent());
+
+		$this->activityManager->expects($this->once())->method('publish');
+
+		$this->publisher->publishItemMoved(1, 'My House', 'alice', 7, 'Milk', 42, 'Mine', 43, 'Groceries');
 	}
 
 	public function testNoMembersPublishesNothing(): void {

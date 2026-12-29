@@ -100,8 +100,13 @@ final class ChecklistController extends ListKindOCSController {
 	#[Permission(['canEditLists'])]
 	public function reorderLists(int $houseId, array $items = []): DataResponse {
 		return $this->runAction(function () use ($houseId, $items): DataResponse {
-			$this->auth->requireMember($houseId, $this->requireUid());
-			$this->lists->reorderLists($houseId, $items);
+			$uid = $this->requireUid();
+			$this->auth->requireMember($houseId, $uid);
+			$this->lists->reorderLists(
+				$houseId,
+				$items,
+				fn (int $listId): bool => $this->permissions->canAccessList($houseId, $uid, $listId),
+			);
 			return new DataResponse(['success' => true]);
 		});
 	}
@@ -117,6 +122,7 @@ final class ChecklistController extends ListKindOCSController {
 	 * @param 'remember'|'none'|'once'|'recurring'|null $defaultRecurrenceMode Recurrence new items start with, or "remember" to follow the last one added.
 	 * @param string|null $defaultRrule Rule new items repeat by when the mode is "recurring".
 	 * @param bool|null $defaultRepeatFromCompletion Whether that rule counts its interval from completion.
+	 * @param bool $private Make the list private to the caller: only they and the people they share it with can see it.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryList, array{}>
 	 *
@@ -125,13 +131,35 @@ final class ChecklistController extends ListKindOCSController {
 	#[ApiRoute(verb: 'POST', url: '/api/houses/{houseId}/lists')]
 	#[NoAdminRequired]
 	#[Permission(['canCreateLists'])]
-	public function createList(int $houseId, string $name, ?string $description = null, ?string $icon = null, ?string $color = null, ?string $defaultRecurrenceMode = null, ?string $defaultRrule = null, ?bool $defaultRepeatFromCompletion = null): DataResponse {
+	public function createList(int $houseId, string $name, ?string $description = null, ?string $icon = null, ?string $color = null, ?string $defaultRecurrenceMode = null, ?string $defaultRrule = null, ?bool $defaultRepeatFromCompletion = null, bool $private = false): DataResponse {
 		$recurrenceDefault = array_filter([
 			'defaultRecurrenceMode' => $defaultRecurrenceMode,
 			'defaultRrule' => $defaultRrule,
 			'defaultRepeatFromCompletion' => $defaultRepeatFromCompletion,
 		], static fn ($v) => $v !== null);
-		return $this->doCreateList($houseId, $name, $description, $icon, $color, $recurrenceDefault);
+		return $this->doCreateList($houseId, $name, $description, $icon, $color, $recurrenceDefault, $private);
+	}
+
+	/**
+	 * Make a checklist private or share it with the house
+	 *
+	 * Only a house admin can make a house checklist private, and it becomes
+	 * theirs. Only the owner of a private checklist can share it with the house
+	 * again.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId List id.
+	 * @param bool $private Whether the list is private to the caller.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryList, array{}>
+	 *
+	 * 200: Privacy updated
+	 */
+	#[ApiRoute(verb: 'PUT', url: '/api/houses/{houseId}/lists/{listId}/privacy', requirements: ['listId' => '\d+'])]
+	#[NoAdminRequired]
+	#[Permission]
+	public function setListPrivacy(int $houseId, int $listId, bool $private): DataResponse {
+		return $this->doSetPrivacy($houseId, $listId, $private);
 	}
 
 	/**
@@ -822,7 +850,7 @@ final class ChecklistController extends ListKindOCSController {
 			}
 			$houseName = $this->houses->get($houseId)->getName();
 			if ($ticked) {
-				$this->notifications->notifyItemDone($houseId, $uid, $toggled->getName(), $list->getName());
+				$this->notifications->notifyItemDone($houseId, $uid, $toggled->getName(), $list->getName(), (int)$list->getId());
 				$this->activity->publishItemDone(
 					$houseId,
 					$houseName,
@@ -992,7 +1020,6 @@ final class ChecklistController extends ListKindOCSController {
 		$valid = [];
 		$skipped = [];
 		$listAccess = [];
-		$isAdmin = $this->permissions->isAdmin($houseId, $uid);
 		foreach ($itemIds as $rawId) {
 			$itemId = (int)$rawId;
 			try {
@@ -1008,7 +1035,7 @@ final class ChecklistController extends ListKindOCSController {
 			}
 			$listId = (int)$item->getListId();
 			if (!isset($listAccess[$listId])) {
-				$listAccess[$listId] = $isAdmin || $this->permissions->canAccessList($houseId, $uid, $listId);
+				$listAccess[$listId] = $this->permissions->canAccessList($houseId, $uid, $listId);
 			}
 			if (!$listAccess[$listId]) {
 				$skipped[] = $itemId;
@@ -1063,8 +1090,7 @@ final class ChecklistController extends ListKindOCSController {
 			$this->auth->requireMember($houseId, $uid);
 			$targetList = $this->lists->getList($targetListId);
 			$this->assertListInHouse($targetList->getHouseId(), $houseId);
-			if (!$this->permissions->isAdmin($houseId, $uid)
-				&& !$this->permissions->canAccessList($houseId, $uid, $targetListId)) {
+			if (!$this->permissions->canAccessList($houseId, $uid, $targetListId)) {
 				throw new ForbiddenException('No access to the destination list');
 			}
 
@@ -1130,8 +1156,7 @@ final class ChecklistController extends ListKindOCSController {
 			$this->auth->requireMember($houseId, $uid);
 			$targetList = $this->lists->getList($targetListId);
 			$this->assertListInHouse($targetList->getHouseId(), $houseId);
-			if (!$this->permissions->isAdmin($houseId, $uid)
-				&& !$this->permissions->canAccessList($houseId, $uid, $targetListId)) {
+			if (!$this->permissions->canAccessList($houseId, $uid, $targetListId)) {
 				throw new ForbiddenException('No access to the destination list');
 			}
 

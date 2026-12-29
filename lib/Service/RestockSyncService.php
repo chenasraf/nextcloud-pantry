@@ -495,7 +495,7 @@ class RestockSyncService {
 		$author = $actorUid ?? '';
 		try {
 			$houseName = $this->houses->get($houseId)->getName();
-			$this->notifications->notifyItemAdded($houseId, $author, $row->getName(), $list->getName());
+			$this->notifications->notifyItemAdded($houseId, $author, $row->getName(), $list->getName(), (int)$list->getId());
 			if ($added) {
 				$this->activity->publishItemAdded($houseId, $houseName, $author, (int)$row->getId(), $row->getName(), (int)$list->getId(), $list->getName());
 			} else {

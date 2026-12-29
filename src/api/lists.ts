@@ -123,12 +123,25 @@ export function listApi(kind: ListKind) {
       description?: string | null,
       icon?: string | null,
       color?: string | null,
+      isPrivate = false,
     ): Promise<Checklist> {
       const resp = await ocs.post<Checklist>(base(houseId), {
         name,
         description: description ?? null,
         icon: icon ?? null,
         color: color ?? null,
+        ...(isPrivate ? { private: true } : {}),
+      })
+      return resp.data
+    },
+
+    /**
+     * Make a house list private to the caller (admins only), or give a
+     * private list back to the house (its owner only).
+     */
+    async setPrivacy(houseId: number, listId: number, isPrivate: boolean): Promise<Checklist> {
+      const resp = await ocs.put<Checklist>(`${base(houseId)}/${listId}/privacy`, {
+        private: isPrivate,
       })
       return resp.data
     },

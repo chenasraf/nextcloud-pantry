@@ -287,7 +287,7 @@ class ShoppingSessionService {
 		$session->setLastSeenAt($now);
 		$session->setClosedAt(null);
 		$session->setIncludeUnassigned($includeUnassigned);
-		$session->setIsPrivate(false);
+		$session->setIsPrivate($this->includesPrivateList($listIds));
 		$session->setCreatedAt($now);
 		$session->setUpdatedAt($now);
 		$saved = $this->sessions->insert($session);
@@ -311,6 +311,24 @@ class ShoppingSessionService {
 			return false;
 		}
 		return $list->getHouseId() === $houseId && $list->isChecklist();
+	}
+
+	/**
+	 * Whether a trip shops a private list. Such a trip is private, so its items
+	 * never show in housemates' presence or history.
+	 *
+	 * @param int[] $listIds
+	 */
+	private function includesPrivateList(array $listIds): bool {
+		foreach ($listIds as $listId) {
+			try {
+				if ($this->checklists->getList($listId, true)->isPrivate()) {
+					return true;
+				}
+			} catch (NotFoundException) {
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -1167,6 +1185,9 @@ class ShoppingSessionService {
 	 * A contextual, per-trip visibility choice — not a lifecycle transition.
 	 */
 	public function setPrivacy(ShoppingSession $session, bool $isPrivate): ShoppingSession {
+		if (!$isPrivate && $this->includesPrivateList($this->sessionLists->findListIdsForSession((int)$session->getId()))) {
+			throw new \InvalidArgumentException('A trip that shops a private list stays private');
+		}
 		$session->setIsPrivate($isPrivate);
 		$session->setUpdatedAt(time());
 		$this->sessions->update($session);

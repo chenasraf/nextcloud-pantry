@@ -37,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 
 class ShoppingSessionServiceTest extends TestCase {
 	private const TEMPLATE_LIST_ID = 99;
+	private const PRIVATE_LIST_ID = 98;
 	private const DISPLAY_NAMES = ['alice' => 'Alice Ångström', 'bob' => 'Bob'];
 
 	/** @var ShoppingSessionMapper&MockObject */
@@ -97,6 +98,7 @@ class ShoppingSessionServiceTest extends TestCase {
 			$list = new Checklist();
 			$list->setHouseId(1);
 			$list->setKind($id === self::TEMPLATE_LIST_ID ? Checklist::KIND_TEMPLATE : Checklist::KIND_CHECKLIST);
+			$list->setOwnerUid($id === self::PRIVATE_LIST_ID ? 'alice' : null);
 			return $list;
 		});
 		$this->storeMapper = $this->createMock(StoreMapper::class);
@@ -1491,6 +1493,37 @@ class ShoppingSessionServiceTest extends TestCase {
 
 		$updated = $this->svc->setPrivacy($session, true);
 		$this->assertTrue($updated->getIsPrivate());
+	}
+
+	public function testATripThatShopsAPrivateListStartsPrivate(): void {
+		$this->sessions->method('findLiveByUser')->willReturn(null);
+		$this->sessions->method('insert')->willReturnCallback(function (ShoppingSession $s) {
+			$ref = new \ReflectionProperty($s, 'id');
+			$ref->setValue($s, 42);
+			return $s;
+		});
+
+		$this->assertTrue($this->svc->create(1, 'alice', [10, self::PRIVATE_LIST_ID], [], true)->getIsPrivate());
+	}
+
+	public function testATripOfHouseListsStartsShared(): void {
+		$this->sessions->method('findLiveByUser')->willReturn(null);
+		$this->sessions->method('insert')->willReturnCallback(function (ShoppingSession $s) {
+			$ref = new \ReflectionProperty($s, 'id');
+			$ref->setValue($s, 42);
+			return $s;
+		});
+
+		$this->assertFalse($this->svc->create(1, 'alice', [10], [], true)->getIsPrivate());
+	}
+
+	public function testATripThatShopsAPrivateListCannotBeShared(): void {
+		$session = $this->makeSession(['id' => 5, 'isPrivate' => true]);
+		$this->sessionLists->method('findListIdsForSession')->with(5)->willReturn([10, self::PRIVATE_LIST_ID]);
+		$this->sessions->expects($this->never())->method('update');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->svc->setPrivacy($session, false);
 	}
 
 	public function testGetWrapsMissingInNotFound(): void {

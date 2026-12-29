@@ -43,6 +43,9 @@
             <template #icon>
               <span class="pantry-nav__list-icon" :style="iconWrapStyle(list.color)">
                 <component :is="checklistIconComponent(list.icon)" :size="16" />
+                <span v-if="list.isPrivate" class="pantry-nav__private">
+                  <PrivateListBadge :size="10" />
+                </span>
               </span>
             </template>
           </NcAppNavigationItem>
@@ -97,6 +100,9 @@
             <template #icon>
               <span class="pantry-nav__list-icon" :style="iconWrapStyle(list.color)">
                 <component :is="checklistIconComponent(list.icon)" :size="16" />
+                <span v-if="list.isPrivate" class="pantry-nav__private">
+                  <PrivateListBadge :size="10" />
+                </span>
               </span>
             </template>
             <template v-if="list.needsRestock" #counter>
@@ -133,6 +139,9 @@
             <template #icon>
               <span class="pantry-nav__list-icon" :style="iconWrapStyle(list.color)">
                 <component :is="checklistIconComponent(list.icon)" :size="16" />
+                <span v-if="list.isPrivate" class="pantry-nav__private">
+                  <PrivateListBadge :size="10" />
+                </span>
               </span>
             </template>
           </NcAppNavigationItem>
@@ -322,6 +331,7 @@ import { useHouses } from '@/composables/useHouses'
 import { NO_CAPS } from '@/composables/useCurrentHouse'
 import type { Capabilities } from '@/api/types'
 import { useChecklists } from '@/composables/useChecklist'
+import { PrivateListBadge } from '@/components/PrivateListBadge'
 import { allListsStrings, listKindStrings } from '@/composables/useListKind'
 import { checklistIconComponent, contrastColor } from '@/components/ChecklistIconPicker'
 
@@ -542,6 +552,24 @@ const strings = {
   &--meta {
     background: var(--color-primary-element);
     color: var(--color-primary-element-text);
+  }
+}
+
+.pantry-nav__list-icon:has(.pantry-nav__private) {
+  position: relative;
+}
+
+.pantry-nav__private {
+  position: absolute;
+  inset-inline-end: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  padding: 1px;
+  border-radius: 50%;
+  background: var(--color-main-background);
+
+  :deep(.pantry-private-badge) {
+    color: var(--color-main-text);
   }
 }
 
