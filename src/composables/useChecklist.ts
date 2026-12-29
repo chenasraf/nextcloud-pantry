@@ -154,6 +154,13 @@ export function useChecklists(houseId: number, kind: ListKind = 'checklist') {
     return updated
   }
 
+  /** Hand a list to another member; it leaves the caller's lists, as it is no longer theirs. */
+  async function setOwner(listId: number, ownerUid: string): Promise<Checklist> {
+    const updated = await resource.setOwner(houseId, listId, ownerUid)
+    lists.value = lists.value.filter((l) => l.id !== listId)
+    return updated
+  }
+
   async function update(
     listId: number,
     patch: {
@@ -259,6 +266,7 @@ export function useChecklists(houseId: number, kind: ListKind = 'checklist') {
     create,
     update,
     setPrivacy,
+    setOwner,
     replace,
     remove,
     restore,

@@ -429,6 +429,7 @@ const {
   create,
   update,
   setPrivacy,
+  setOwner,
   replace,
   remove,
   restore,
@@ -579,12 +580,14 @@ async function submitEdit(data: ChecklistFormData) {
     icon: data.icon,
     color: data.color || null,
   })
-  if (data.isPrivate !== !!target.isPrivate) {
-    try {
+  try {
+    if (data.newOwnerUid) {
+      await setOwner(target.id, data.newOwnerUid)
+    } else if (data.isPrivate !== !!target.isPrivate) {
       await setPrivacy(target.id, data.isPrivate)
-    } catch (e) {
-      showError((e as Error).message)
     }
+  } catch (e) {
+    showError((e as Error).message)
   }
   editing.value = null
 }

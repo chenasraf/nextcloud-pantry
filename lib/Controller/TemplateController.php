@@ -113,6 +113,27 @@ final class TemplateController extends ListKindOCSController {
 	}
 
 	/**
+	 * Hand a template to another member as their private template
+	 *
+	 * The owner of a private template can hand it to any member of the house.
+	 * A house admin can make a house template private for a member.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Template id.
+	 * @param string $ownerUid Account of the member who becomes the owner.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryTemplate, array{}>
+	 *
+	 * 200: Owner updated
+	 */
+	#[ApiRoute(verb: 'PUT', url: '/api/houses/{houseId}/templates/{listId}/owner', requirements: ['listId' => '\d+'])]
+	#[NoAdminRequired]
+	#[Permission]
+	public function setTemplateOwner(int $houseId, int $listId, string $ownerUid): DataResponse {
+		return $this->doSetOwner($houseId, $listId, $ownerUid);
+	}
+
+	/**
 	 * List soft-deleted templates in a house (trash)
 	 *
 	 * Returns templates whose deleted_at is set, most recently deleted first.

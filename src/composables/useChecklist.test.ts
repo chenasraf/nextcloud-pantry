@@ -5,6 +5,7 @@ const mockApi = vi.hoisted(() => ({
   listLists: vi.fn(),
   createList: vi.fn(),
   setPrivacy: vi.fn(),
+  setOwner: vi.fn(),
   updateList: vi.fn(),
   deleteList: vi.fn(),
   reorderLists: vi.fn(),
@@ -217,6 +218,21 @@ describe('useChecklists', () => {
 
       expect(mockApi.setPrivacy).toHaveBeenCalledWith(houseCounter, 3, true)
       expect(c.lists.value[0].isPrivate).toBe(true)
+    })
+  })
+
+  describe('setOwner', () => {
+    it('drops a list handed to someone else', async () => {
+      const houseCounter = 107
+      mockApi.listLists.mockResolvedValue([makeList({ id: 3 }), makeList({ id: 4 })])
+      mockApi.setOwner.mockResolvedValue(makeList({ id: 3, isPrivate: true, ownerUid: 'bob' }))
+
+      const c = useChecklists(houseCounter)
+      await c.load()
+      await c.setOwner(3, 'bob')
+
+      expect(mockApi.setOwner).toHaveBeenCalledWith(houseCounter, 3, 'bob')
+      expect(c.lists.value.map((l) => l.id)).toEqual([4])
     })
   })
 

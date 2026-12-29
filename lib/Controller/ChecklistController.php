@@ -163,6 +163,27 @@ final class ChecklistController extends ListKindOCSController {
 	}
 
 	/**
+	 * Hand a checklist to another member as their private list
+	 *
+	 * The owner of a private checklist can hand it to any member of the house.
+	 * A house admin can make a house checklist private for a member.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId List id.
+	 * @param string $ownerUid Account of the member who becomes the owner.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryList, array{}>
+	 *
+	 * 200: Owner updated
+	 */
+	#[ApiRoute(verb: 'PUT', url: '/api/houses/{houseId}/lists/{listId}/owner', requirements: ['listId' => '\d+'])]
+	#[NoAdminRequired]
+	#[Permission]
+	public function setListOwner(int $houseId, int $listId, string $ownerUid): DataResponse {
+		return $this->doSetOwner($houseId, $listId, $ownerUid);
+	}
+
+	/**
 	 * List soft-deleted checklists in a house (trash)
 	 *
 	 * Returns lists whose deleted_at is set, most recently deleted first.

@@ -434,6 +434,36 @@ abstract class ListKindOCSController extends OCSController {
 	}
 
 	/**
+	 * Hand a list to another member as their private list. The owner of a
+	 * private list can give it to anyone in the house; an admin can make a
+	 * house list private for a member, so it never passes through the admin.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
+	 */
+	protected function doSetOwner(int $houseId, int $listId, string $ownerUid): DataResponse {
+		return $this->runAction(function () use ($houseId, $listId, $ownerUid): DataResponse {
+			$uid = $this->requireUid();
+			$this->auth->requireMember($houseId, $uid);
+			$list = $this->loadList($houseId, $listId, includeDeleted: true);
+			if ($list->isPrivate() ? !$list->isOwnedBy($uid) : !$this->permissions->isAdmin($houseId, $uid)) {
+				throw new ForbiddenException($list->isPrivate()
+					? 'Only the owner can hand over a private list'
+					: 'Only house admins can make a house list private');
+			}
+			try {
+				$this->auth->requireMember($houseId, $ownerUid);
+			} catch (ForbiddenException) {
+				throw new \InvalidArgumentException('A list can only go to a member of this house');
+			}
+			if (!$list->isOwnedBy($ownerUid)) {
+				$list = $this->lists->setOwner($list, $ownerUid);
+				$this->permissions->rememberList($list);
+			}
+			return new DataResponse($this->oneListJson($list, $houseId, $uid));
+		});
+	}
+
+	/**
 	 * @return DataResponse<Http::STATUS_OK, list<array<string, mixed>>, array{}>
 	 */
 	protected function doIndexDeletedLists(int $houseId, int $limit, int $offset): DataResponse {
