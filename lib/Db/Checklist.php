@@ -48,6 +48,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setSummarizedOn(?int $summarizedOn)
  * @method int|null getRestockChecklistId()
  * @method void setRestockChecklistId(?int $restockChecklistId)
+ * @method string|null getOwnerUid()
+ * @method void setOwnerUid(?string $ownerUid)
  */
 class Checklist extends Entity implements \JsonSerializable {
 	public const KIND_CHECKLIST = 'checklist';
@@ -114,6 +116,8 @@ class Checklist extends Entity implements \JsonSerializable {
 	protected ?bool $stockSummary = true;
 	/** Midnight of the day the inventory was last summarised. */
 	protected ?int $summarizedOn = null;
+	/** The account a private list belongs to; only it and the people it is shared with see the list. */
+	protected ?string $ownerUid = null;
 
 	public function __construct() {
 		$this->addType('houseId', 'integer');
@@ -184,6 +188,14 @@ class Checklist extends Entity implements \JsonSerializable {
 		};
 	}
 
+	public function isPrivate(): bool {
+		return $this->ownerUid !== null && $this->ownerUid !== '';
+	}
+
+	public function isOwnedBy(string $uid): bool {
+		return $this->isPrivate() && $this->ownerUid === $uid;
+	}
+
 	public function isChecklist(): bool {
 		return $this->getKind() === self::KIND_CHECKLIST;
 	}
@@ -220,6 +232,8 @@ class Checklist extends Entity implements \JsonSerializable {
 			'deletedAt' => $this->deletedAt,
 			'archivedAt' => $this->archivedAt,
 			'lastCompletedAt' => $this->lastCompletedAt,
+			'isPrivate' => $this->isPrivate(),
+			'ownerUid' => $this->isPrivate() ? $this->ownerUid : null,
 		];
 	}
 }

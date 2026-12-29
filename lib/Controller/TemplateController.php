@@ -77,6 +77,7 @@ final class TemplateController extends ListKindOCSController {
 	 * @param string|null $description Optional description.
 	 * @param string|null $icon Optional icon key.
 	 * @param string|null $color Optional accent color (hex, e.g. "#03a9f4"). Null clears.
+	 * @param bool $private Make the template private to the caller: only they and the people they share it with can see it.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryTemplate, array{}>
 	 *
@@ -85,8 +86,30 @@ final class TemplateController extends ListKindOCSController {
 	#[ApiRoute(verb: 'POST', url: '/api/houses/{houseId}/templates')]
 	#[NoAdminRequired]
 	#[Permission(['canCreateLists'])]
-	public function createTemplate(int $houseId, string $name, ?string $description = null, ?string $icon = null, ?string $color = null): DataResponse {
-		return $this->doCreateList($houseId, $name, $description, $icon, $color);
+	public function createTemplate(int $houseId, string $name, ?string $description = null, ?string $icon = null, ?string $color = null, bool $private = false): DataResponse {
+		return $this->doCreateList($houseId, $name, $description, $icon, $color, [], $private);
+	}
+
+	/**
+	 * Make a template private or share it with the house
+	 *
+	 * Only a house admin can make a house template private, and it becomes
+	 * theirs. Only the owner of a private template can share it with the house
+	 * again.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Template id.
+	 * @param bool $private Whether the template is private to the caller.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryTemplate, array{}>
+	 *
+	 * 200: Privacy updated
+	 */
+	#[ApiRoute(verb: 'PUT', url: '/api/houses/{houseId}/templates/{listId}/privacy', requirements: ['listId' => '\d+'])]
+	#[NoAdminRequired]
+	#[Permission]
+	public function setTemplatePrivacy(int $houseId, int $listId, bool $private): DataResponse {
+		return $this->doSetPrivacy($houseId, $listId, $private);
 	}
 
 	/**

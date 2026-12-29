@@ -35,12 +35,15 @@ class FieldDefinitionControllerTest extends TestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
+		$permissions = $this->createMock(\OCA\Pantry\Service\PermissionService::class);
+		$permissions->method('canSeeListScoped')->willReturn(true);
 		$this->controller = new FieldDefinitionController(
 			'pantry',
 			$this->request,
 			$this->fields,
 			$this->auth,
 			$session,
+			$permissions,
 		);
 	}
 

@@ -132,6 +132,7 @@ final class HouseController extends OCSController {
 					'icon' => $l->getIcon(),
 					'color' => $l->getColor(),
 					'sortOrder' => $l->getSortOrder(),
+					'isPrivate' => $l->isPrivate(),
 				], $lists)],
 			));
 		});

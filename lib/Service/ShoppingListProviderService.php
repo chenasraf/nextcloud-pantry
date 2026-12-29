@@ -97,13 +97,10 @@ class ShoppingListProviderService {
 		} catch (ForbiddenException) {
 			return static fn (int $listId): bool => false;
 		}
-		if ($this->permissions->isAdmin($houseId, $uid)) {
-			return static fn (int $listId): bool => true;
-		}
-		if (!$this->permissions->can($houseId, $uid, 'canAddItems')) {
-			return static fn (int $listId): bool => false;
-		}
-		return fn (int $listId): bool => $this->permissions->hasRoleAccessToList($houseId, $uid, $listId)
-			|| $this->permissions->listShareLevel($houseId, $uid, $listId) === Share::PERM_EDIT;
+		// The owner of a private list adds to it whatever their roles.
+		$canAdd = $this->permissions->can($houseId, $uid, 'canAddItems');
+		return fn (int $listId): bool => $this->permissions->isListOwner($listId, $uid)
+			|| ($canAdd && ($this->permissions->hasRoleAccessToList($houseId, $uid, $listId)
+				|| $this->permissions->listShareLevel($houseId, $uid, $listId) === Share::PERM_EDIT));
 	}
 }

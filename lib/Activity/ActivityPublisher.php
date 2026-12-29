@@ -9,6 +9,7 @@ namespace OCA\Pantry\Activity;
 
 use OCA\Pantry\AppInfo\Application;
 use OCA\Pantry\Db\HouseMemberMapper;
+use OCA\Pantry\Service\PermissionService;
 use OCP\Activity\IManager as IActivityManager;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
@@ -52,11 +53,15 @@ class ActivityPublisher {
 	public const SUBJECT_NOTE_EDITED = 'note_edited';
 	public const SUBJECT_NOTE_DELETED = 'note_deleted';
 
+	/** Activity parameters that name a list. */
+	private const LIST_PARAMS = ['listId', 'fromListId', 'toListId'];
+
 	public function __construct(
 		private IActivityManager $activityManager,
 		private HouseMemberMapper $memberMapper,
 		private IURLGenerator $urlGenerator,
 		private LoggerInterface $logger,
+		private PermissionService $permissions,
 	) {
 	}
 
@@ -528,6 +533,7 @@ class ActivityPublisher {
 		if (empty($members)) {
 			return;
 		}
+		$privateListIds = $this->privateListIds($extraParams);
 
 		$baseParams = array_merge(
 			[
@@ -544,6 +550,9 @@ class ActivityPublisher {
 
 		foreach ($members as $member) {
 			$uid = $member->getUserId();
+			if (!$this->canSeeLists($houseId, $uid, $privateListIds)) {
+				continue;
+			}
 			try {
 				$event = $this->activityManager->generateEvent();
 				$event->setApp(Application::APP_ID)
@@ -566,6 +575,36 @@ class ActivityPublisher {
 				]);
 			}
 		}
+	}
+
+	/**
+	 * The private lists an event names. Only the people who can open every one
+	 * of them see it, so a list's name and items never reach anyone else.
+	 *
+	 * @param array<string, mixed> $params
+	 * @return list<int>
+	 */
+	private function privateListIds(array $params): array {
+		$ids = [];
+		foreach (self::LIST_PARAMS as $key) {
+			$id = isset($params[$key]) && is_int($params[$key]) ? $params[$key] : 0;
+			if ($id > 0 && $this->permissions->listOwner($id) !== null) {
+				$ids[] = $id;
+			}
+		}
+		return array_values(array_unique($ids));
+	}
+
+	/**
+	 * @param list<int> $listIds
+	 */
+	private function canSeeLists(int $houseId, string $uid, array $listIds): bool {
+		foreach ($listIds as $listId) {
+			if (!$this->permissions->canAccessList($houseId, $uid, $listId)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private function houseLink(int $houseId, string $section): string {

@@ -18,6 +18,9 @@
           <component :is="checklistIconComponent(list.icon)" :size="20" />
         </span>
       </template>
+      <template v-if="!isMeta && list?.isPrivate" #after-title>
+        <PrivateListBadge :size="18" />
+      </template>
     </PageToolbar>
 
     <div class="pantry-detail__body">
@@ -902,6 +905,7 @@ import TuneVariantIcon from '@icons/TuneVariant.vue'
 import FileExportIcon from '@icons/FileExport.vue'
 import FileImportIcon from '@icons/FileImport.vue'
 import PageToolbar, { type ToolbarAction } from '@/components/PageToolbar'
+import { PrivateListBadge } from '@/components/PrivateListBadge'
 import { ChecklistAddForm } from '@/components/ChecklistAddForm'
 import ItemDefaultsDialog from '@/components/ItemDefaultsDialog'
 import InventorySettingsDialog from '@/components/InventorySettingsDialog'
@@ -2303,6 +2307,10 @@ async function submitEditList(data: ChecklistFormData) {
       icon: data.icon,
       color: data.color || null,
     })
+    if (data.isPrivate !== !!list.value.isPrivate) {
+      list.value = await setListPrivacy(listIdNum.value, data.isPrivate)
+    }
+    replaceList(list.value)
     editingList.value = false
   } catch (e) {
     showError((e as Error).message)
@@ -2718,6 +2726,7 @@ const {
   create: createList,
   load: loadLists,
   replace: replaceList,
+  setPrivacy: setListPrivacy,
   duplicate: duplicateList,
 } = useChecklists(houseIdNum.value, props.kind)
 
@@ -2858,6 +2867,7 @@ async function submitCreateListAndMove(data: ChecklistFormData) {
     data.icon || null,
     data.color || null,
     data.attachments,
+    data.isPrivate,
   )
   showCreateForMove.value = false
   await submitMoveItem(newList.id)
@@ -2944,6 +2954,7 @@ async function submitCreateListAndCopy(data: ChecklistFormData) {
     data.icon || null,
     data.color || null,
     data.attachments,
+    data.isPrivate,
   )
   showCreateForCopy.value = false
   await submitCopyItem(newList.id)

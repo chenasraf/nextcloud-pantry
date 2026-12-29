@@ -389,11 +389,12 @@ abstract class ListKindOCSController extends OCSController {
 	 * @param array<string, mixed> $recurrenceDefault
 	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
 	 */
-	protected function doCreateList(int $houseId, string $name, ?string $description, ?string $icon, ?string $color, array $recurrenceDefault = []): DataResponse {
-		return $this->runAction(function () use ($houseId, $name, $description, $icon, $color, $recurrenceDefault): DataResponse {
+	protected function doCreateList(int $houseId, string $name, ?string $description, ?string $icon, ?string $color, array $recurrenceDefault = [], bool $private = false): DataResponse {
+		return $this->runAction(function () use ($houseId, $name, $description, $icon, $color, $recurrenceDefault, $private): DataResponse {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
-			$list = $this->lists->createList($houseId, $name, $description, $icon, $color, $recurrenceDefault, $this->kind());
+			$list = $this->lists->createList($houseId, $name, $description, $icon, $color, $recurrenceDefault, $this->kind(), $private ? $uid : null);
+			$this->permissions->rememberList($list);
 			$this->activity->publishListCreated(
 				$houseId,
 				$this->houses->get($houseId)->getName(),
@@ -406,13 +407,43 @@ abstract class ListKindOCSController extends OCSController {
 	}
 
 	/**
+	 * Make a house list private to the caller, or a private list a house list
+	 * again. Only an admin can take a house list private, and only its owner
+	 * can give a private list back to the house.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
+	 */
+	protected function doSetPrivacy(int $houseId, int $listId, bool $private): DataResponse {
+		return $this->runAction(function () use ($houseId, $listId, $private): DataResponse {
+			$uid = $this->requireUid();
+			$this->auth->requireMember($houseId, $uid);
+			$list = $this->loadList($houseId, $listId, includeDeleted: true);
+			if ($private === $list->isPrivate()) {
+				return new DataResponse($this->oneListJson($list, $houseId, $uid));
+			}
+			if ($private && !$this->permissions->isAdmin($houseId, $uid)) {
+				throw new ForbiddenException('Only house admins can make a house list private');
+			}
+			if (!$private && !$list->isOwnedBy($uid)) {
+				throw new ForbiddenException('Only the owner can share a private list with the house');
+			}
+			$list = $this->lists->setOwner($list, $private ? $uid : null);
+			$this->permissions->rememberList($list);
+			return new DataResponse($this->oneListJson($list, $houseId, $uid));
+		});
+	}
+
+	/**
 	 * @return DataResponse<Http::STATUS_OK, list<array<string, mixed>>, array{}>
 	 */
 	protected function doIndexDeletedLists(int $houseId, int $limit, int $offset): DataResponse {
 		return $this->runAction(function () use ($houseId, $limit, $offset): DataResponse {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
-			$all = $this->lists->listDeletedForHouse($houseId, $this->kind());
+			$all = array_values(array_filter(
+				$this->lists->listDeletedForHouse($houseId, $this->kind()),
+				fn (Checklist $l) => $this->permissions->canAccessList($houseId, $uid, (int)$l->getId()),
+			));
 			$sliced = array_slice($all, max(0, $offset), max(0, $limit));
 			return new DataResponse($this->listsJson($sliced, $houseId, $uid));
 		});
@@ -425,7 +456,10 @@ abstract class ListKindOCSController extends OCSController {
 		return $this->runAction(function () use ($houseId, $limit, $offset): DataResponse {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
-			$all = $this->lists->listArchivedForHouse($houseId, $this->kind());
+			$all = array_values(array_filter(
+				$this->lists->listArchivedForHouse($houseId, $this->kind()),
+				fn (Checklist $l) => $this->permissions->canAccessList($houseId, $uid, (int)$l->getId()),
+			));
 			$sliced = array_slice($all, max(0, $offset), max(0, $limit));
 			return new DataResponse($this->listsJson($sliced, $houseId, $uid));
 		});
@@ -436,8 +470,14 @@ abstract class ListKindOCSController extends OCSController {
 	 */
 	protected function doEmptyListsTrash(int $houseId): DataResponse {
 		return $this->runAction(function () use ($houseId): DataResponse {
-			$this->auth->requireMember($houseId, $this->requireUid());
-			$this->lists->emptyListsTrash($houseId, $this->kind());
+			$uid = $this->requireUid();
+			$this->auth->requireMember($houseId, $uid);
+			$this->lists->emptyListsTrash(
+				$houseId,
+				$this->kind(),
+				// A share never grants deleting a list.
+				fn (Checklist $l): bool => $this->permissions->hasRoleAccessToList($houseId, $uid, (int)$l->getId()),
+			);
 			return new DataResponse(['success' => true]);
 		});
 	}
@@ -597,10 +637,7 @@ abstract class ListKindOCSController extends OCSController {
 	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
 	 */
 	private function duplicateAs(int $houseId, string $uid, int $listId, string $name, bool $resetDone): DataResponse {
-		if (!$this->permissions->isAdmin($houseId, $uid)
-			&& !$this->permissions->canAccessList($houseId, $uid, $listId)) {
-			throw new ForbiddenException('No access to this list');
-		}
+		$this->requireListAccess($houseId, $uid, $listId);
 
 		$copy = $this->lists->duplicateList(
 			$listId,
@@ -615,6 +652,7 @@ abstract class ListKindOCSController extends OCSController {
 			),
 			$this->kind(),
 		);
+		$this->permissions->rememberList($copy);
 		$this->attachments->copyAttachments($this->lists->getList($listId), $copy);
 
 		$this->activity->publishListCreated(
@@ -760,7 +798,7 @@ abstract class ListKindOCSController extends OCSController {
 				}
 				$this->templateUpdates->afterCreate($list, $item, $uid, $this->editCheck($houseId, $uid), $this->imageDuplicator($houseId, $uid));
 			});
-			$this->notifications->notifyItemAdded($houseId, $uid, $item->getName(), $list->getName());
+			$this->notifications->notifyItemAdded($houseId, $uid, $item->getName(), $list->getName(), (int)$list->getId());
 			$this->activity->publishItemAdded(
 				$houseId,
 				$this->houses->get($houseId)->getName(),
@@ -874,14 +912,12 @@ abstract class ListKindOCSController extends OCSController {
 			$targetList = null;
 			if ($targetListId !== null && $targetListId !== $listId) {
 				// Moving an item to another list needs the move capability and
-				// access to the destination list (admins bypass both).
-				if (!$this->permissions->isAdmin($houseId, $uid)) {
-					if (!$this->permissions->can($houseId, $uid, 'canMoveItems')) {
-						throw new ForbiddenException('Missing permission: canMoveItems');
-					}
-					if (!$this->permissions->canAccessList($houseId, $uid, $targetListId)) {
-						throw new ForbiddenException('No access to the destination list');
-					}
+				// access to the destination list.
+				if (!$this->permissions->can($houseId, $uid, 'canMoveItems')) {
+					throw new ForbiddenException('Missing permission: canMoveItems');
+				}
+				if (!$this->permissions->canAccessList($houseId, $uid, $targetListId)) {
+					throw new ForbiddenException('No access to the destination list');
 				}
 				$targetList = $this->loadList($houseId, $targetListId);
 				$patch['listId'] = $targetListId;
@@ -952,8 +988,7 @@ abstract class ListKindOCSController extends OCSController {
 			$this->auth->requireMember($houseId, $uid);
 			[$source, $sourceList] = $this->loadItem($houseId, $listId, $itemId);
 			$targetList = $this->loadList($houseId, $targetListId);
-			if (!$this->permissions->isAdmin($houseId, $uid)
-				&& !$this->permissions->canAccessList($houseId, $uid, $targetListId)) {
+			if (!$this->permissions->canAccessList($houseId, $uid, $targetListId)) {
 				throw new ForbiddenException('No access to the destination list');
 			}
 
@@ -1164,7 +1199,7 @@ abstract class ListKindOCSController extends OCSController {
 			$item = $result['item'];
 			if (!$result['reused']) {
 				$item = $this->afterItemWrite($item, null);
-				$this->notifications->notifyItemAdded($houseId, $uid, $item->getName(), $list->getName());
+				$this->notifications->notifyItemAdded($houseId, $uid, $item->getName(), $list->getName(), (int)$list->getId());
 				$this->activity->publishItemAdded(
 					$houseId,
 					$this->houses->get($houseId)->getName(),
@@ -1218,10 +1253,7 @@ abstract class ListKindOCSController extends OCSController {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
 			$list = $this->loadList($houseId, $listId);
-			if (!$this->permissions->isAdmin($houseId, $uid)
-				&& !$this->permissions->canAccessList($houseId, $uid, $listId)) {
-				throw new ForbiddenException('No access to this list');
-			}
+			$this->requireListAccess($houseId, $uid, $listId);
 
 			$rows = $this->attachments->suggestions($list, $this->accessCheck($houseId, $uid));
 			$templateItems = $this->serializeTemplateItems(array_map(static fn (array $row): ChecklistItem => $row['item'], $rows));
@@ -1302,8 +1334,7 @@ abstract class ListKindOCSController extends OCSController {
 	}
 
 	private function requireListAccess(int $houseId, string $uid, int $listId): void {
-		if (!$this->permissions->isAdmin($houseId, $uid)
-			&& !$this->permissions->canAccessList($houseId, $uid, $listId)) {
+		if (!$this->permissions->canAccessList($houseId, $uid, $listId)) {
 			throw new ForbiddenException('No access to this list');
 		}
 	}
@@ -1349,9 +1380,6 @@ abstract class ListKindOCSController extends OCSController {
 	 * @return callable(int $listId): bool Whether the caller can access a list.
 	 */
 	private function accessCheck(int $houseId, string $uid): callable {
-		if ($this->permissions->isAdmin($houseId, $uid)) {
-			return static fn (int $listId): bool => true;
-		}
 		$cache = [];
 		return function (int $listId) use ($houseId, $uid, &$cache): bool {
 			return $cache[$listId] ??= $this->permissions->canAccessList($houseId, $uid, $listId);
@@ -1479,7 +1507,8 @@ abstract class ListKindOCSController extends OCSController {
 	 * @param array<string, array<int, string>> $shareMap
 	 */
 	private function canEditList(Checklist $list, bool $canEditLists, bool $roleAccess, array $shareMap): bool {
-		return $this->shares->canEditFromMap(Share::TYPE_CHECKLIST, (int)$list->getId(), $canEditLists && $roleAccess, $shareMap);
+		$roleEdit = $roleAccess && ($canEditLists || $list->isPrivate());
+		return $this->shares->canEditFromMap(Share::TYPE_CHECKLIST, (int)$list->getId(), $roleEdit, $shareMap);
 	}
 
 	protected function requireUid(): string {

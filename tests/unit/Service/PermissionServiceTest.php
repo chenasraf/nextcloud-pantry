@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Pantry\Tests\Unit\Service;
 
+use OCA\Pantry\Db\Checklist;
+use OCA\Pantry\Db\ChecklistMapper;
 use OCA\Pantry\Db\HouseMemberRoleMapper;
 use OCA\Pantry\Db\ListRoleMapper;
 use OCA\Pantry\Db\Role;
@@ -26,6 +28,8 @@ class PermissionServiceTest extends TestCase {
 	private ListRoleMapper $listRoleMapper;
 	/** @var ShareMapper&MockObject */
 	private ShareMapper $shareMapper;
+	/** @var ChecklistMapper&MockObject */
+	private ChecklistMapper $checklistMapper;
 	private PermissionService $svc;
 
 	protected function setUp(): void {
@@ -33,11 +37,13 @@ class PermissionServiceTest extends TestCase {
 		$this->memberRoleMapper = $this->createMock(HouseMemberRoleMapper::class);
 		$this->listRoleMapper = $this->createMock(ListRoleMapper::class);
 		$this->shareMapper = $this->createMock(ShareMapper::class);
+		$this->checklistMapper = $this->createMock(ChecklistMapper::class);
 		$this->svc = new PermissionService(
 			$this->roleMapper,
 			$this->memberRoleMapper,
 			$this->listRoleMapper,
 			$this->shareMapper,
+			$this->checklistMapper,
 		);
 	}
 
@@ -134,5 +140,66 @@ class PermissionServiceTest extends TestCase {
 
 		$this->assertTrue($this->svc->canAccessList(1, 'alice', 99));
 		$this->assertSame(Share::PERM_VIEW, $this->svc->listShareLevel(1, 'alice', 99));
+	}
+
+	private function asAdmin(): void {
+		$this->memberRoleMapper->method('findRoleIdsForUserInHouse')->willReturn([1]);
+		$this->roleMapper->method('findByHouse')->willReturn([$this->makeRole(1, Role::TYPE_ADMIN)]);
+	}
+
+	public function testPrivateListAdmitsItsOwner(): void {
+		$this->checklistMapper->method('findOwnerUid')->with(99)->willReturn('alice');
+
+		$this->assertTrue($this->svc->canAccessList(1, 'alice', 99));
+		$this->assertTrue($this->svc->isListOwner(99, 'alice'));
+		// The owner edits their list whatever their roles.
+		$this->assertSame(PermissionService::LEVEL_EDIT, $this->svc->roleLevel(1, 'alice', Share::TYPE_CHECKLIST, 99));
+	}
+
+	public function testPrivateListShutsOutAdmins(): void {
+		$this->checklistMapper->method('findOwnerUid')->willReturn('alice');
+		$this->asAdmin();
+
+		$this->assertFalse($this->svc->canAccessList(1, 'admin', 99));
+		$this->assertFalse($this->svc->hasRoleAccessToList(1, 'admin', 99));
+		$this->assertSame(PermissionService::LEVEL_NONE, $this->svc->roleLevel(1, 'admin', Share::TYPE_CHECKLIST, 99));
+	}
+
+	public function testPrivateListIgnoresAllowedRoles(): void {
+		$this->checklistMapper->method('findOwnerUid')->willReturn('alice');
+		$this->listRoleMapper->method('findRoleIdsForList')->willReturn([]);
+
+		$this->assertFalse($this->svc->canAccessList(1, 'bob', 99));
+	}
+
+	public function testPrivateListAdmitsThePeopleItIsSharedWith(): void {
+		$this->checklistMapper->method('findOwnerUid')->willReturn('alice');
+		$share = new Share();
+		$share->setPermission(Share::PERM_EDIT);
+		$this->shareMapper->method('findForUserAndEntity')->willReturn($share);
+
+		$this->assertTrue($this->svc->canAccessList(1, 'bob', 99));
+		$this->assertFalse($this->svc->hasRoleAccessToList(1, 'bob', 99));
+	}
+
+	public function testRememberedListOverridesTheStoredOwner(): void {
+		$this->checklistMapper->expects($this->once())->method('findOwnerUid')->willReturn('alice');
+		$this->assertSame('alice', $this->svc->listOwner(99));
+
+		$list = new Checklist();
+		$list->setId(99);
+		$list->setOwnerUid(null);
+		$this->svc->rememberList($list);
+
+		$this->assertNull($this->svc->listOwner(99));
+	}
+
+	public function testListScopedEntriesOfAPrivateListShowOnlyToThoseWhoCanOpenIt(): void {
+		$this->checklistMapper->method('findOwnerUid')->willReturnCallback(static fn (int $id): ?string => $id === 99 ? 'alice' : null);
+		$this->asAdmin();
+
+		$this->assertTrue($this->svc->canSeeListScoped(1, 'admin', null));
+		$this->assertTrue($this->svc->canSeeListScoped(1, 'admin', 5));
+		$this->assertFalse($this->svc->canSeeListScoped(1, 'admin', 99));
 	}
 }

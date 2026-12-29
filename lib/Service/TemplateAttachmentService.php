@@ -37,7 +37,7 @@ class TemplateAttachmentService {
 	 */
 	public function forList(Checklist $list): array {
 		$this->assertAttachable($list);
-		$active = $this->activeTemplates((int)$list->getHouseId());
+		$active = $this->templatesFor($list);
 		$explicit = array_values(array_filter(
 			$this->attachments->findTemplateIdsForList((int)$list->getId()),
 			static fn (int $id): bool => isset($active[$id]),
@@ -67,6 +67,9 @@ class TemplateAttachmentService {
 			if (!isset($active[$id])) {
 				throw new \InvalidArgumentException('Not a template in this house: ' . $id);
 			}
+			if (!self::fits($active[$id], $list)) {
+				throw new \InvalidArgumentException('A private template attaches only to lists private to the same person');
+			}
 			if (!$canAccess($id)) {
 				throw new ForbiddenException('No access to template ' . $id);
 			}
@@ -90,7 +93,7 @@ class TemplateAttachmentService {
 		$active = $this->activeAttachableLists((int)$template->getHouseId());
 		$listIds = array_values(array_filter(
 			$this->attachments->findListIdsForTemplate((int)$template->getId()),
-			static fn (int $id): bool => isset($active[$id]),
+			static fn (int $id): bool => isset($active[$id]) && self::fits($template, $active[$id]),
 		));
 		return [
 			'everyList' => $template->isEveryList(),
@@ -137,6 +140,9 @@ class TemplateAttachmentService {
 		foreach ($wanted as $id) {
 			if (!isset($active[$id])) {
 				throw new \InvalidArgumentException('Not a checklist or inventory in this house: ' . $id);
+			}
+			if (!self::fits($template, $active[$id])) {
+				throw new \InvalidArgumentException('A private template attaches only to lists private to the same person');
 			}
 			if (!$canAccess($id)) {
 				throw new ForbiddenException('No access to list ' . $id);
@@ -194,7 +200,7 @@ class TemplateAttachmentService {
 	 */
 	public function suggestions(Checklist $list, callable $canAccess): array {
 		$this->assertAttachable($list);
-		$active = $this->activeTemplates((int)$list->getHouseId());
+		$active = $this->templatesFor($list);
 		$explicit = array_flip($this->attachments->findTemplateIdsForList((int)$list->getId()));
 
 		/** @var array<string, array{item: ChecklistItem, explicit: bool, templates: list<array{id: int, name: string}>}> $rows */
@@ -246,16 +252,18 @@ class TemplateAttachmentService {
 		if ($list->getKind() === Checklist::KIND_TEMPLATE) {
 			return null;
 		}
-		$active = $this->activeTemplates((int)$list->getHouseId());
+		$active = $this->templatesFor($list);
 		$explicit = array_flip($this->attachments->findTemplateIdsForList((int)$list->getId()));
 		$attached = array_filter(
 			$active,
 			static fn (Checklist $t, int $id): bool => isset($explicit[$id]) || $t->isEveryList(),
 			ARRAY_FILTER_USE_BOTH,
 		);
+		// A house template never learns from a private list: its items would
+		// show the private list's item names to the whole house.
 		$learners = array_filter(
 			$attached,
-			static fn (Checklist $t, int $id): bool => $t->learnsItems() && $canAccess($id),
+			static fn (Checklist $t, int $id): bool => $t->learnsItems() && $canAccess($id) && StockLinkService::sameOwner($t, $list),
 			ARRAY_FILTER_USE_BOTH,
 		);
 		if ($learners === []) {
@@ -311,7 +319,9 @@ class TemplateAttachmentService {
 	/**
 	 * Each active template attached to a list that has an item of this name,
 	 * with that item: the most recently edited one when the template has the
-	 * name more than once.
+	 * name more than once. Edits flow from the list into these entries, so a
+	 * template private to someone else, or a house template on a private list,
+	 * is left out.
 	 *
 	 * @return list<array{template: Checklist, item: ChecklistItem, explicit: bool}>
 	 */
@@ -324,7 +334,7 @@ class TemplateAttachmentService {
 		$entries = [];
 		foreach ($this->activeTemplates((int)$list->getHouseId()) as $id => $template) {
 			$isExplicit = isset($explicit[$id]);
-			if (!$isExplicit && !$template->isEveryList()) {
+			if ((!$isExplicit && !$template->isEveryList()) || !StockLinkService::sameOwner($template, $list)) {
 				continue;
 			}
 			$found = null;
@@ -368,10 +378,14 @@ class TemplateAttachmentService {
 		}
 		$houseId = (int)$copy->getHouseId();
 		if ($copyIsTemplate) {
+			$lists = $this->activeAttachableLists($houseId);
 			$this->attachments->setListsForTemplate(
 				$houseId,
 				(int)$copy->getId(),
-				$this->attachments->findListIdsForTemplate((int)$source->getId()),
+				array_values(array_filter(
+					$this->attachments->findListIdsForTemplate((int)$source->getId()),
+					static fn (int $id): bool => !isset($lists[$id]) || self::fits($copy, $lists[$id]),
+				)),
 			);
 			$skip = $source->updateSkipFieldList();
 			if ($source->isEveryList() || $source->learnsItems() || $source->updatesItems() || $skip !== []) {
@@ -383,15 +397,37 @@ class TemplateAttachmentService {
 			}
 			return;
 		}
+		$templates = $this->activeTemplates($houseId);
 		$this->attachments->setTemplatesForList(
 			$houseId,
 			(int)$copy->getId(),
-			$this->attachments->findTemplateIdsForList((int)$source->getId()),
+			array_values(array_filter(
+				$this->attachments->findTemplateIdsForList((int)$source->getId()),
+				static fn (int $id): bool => !isset($templates[$id]) || self::fits($templates[$id], $copy),
+			)),
 		);
 	}
 
 	private static function nameKey(string $name): string {
 		return mb_strtolower((string)preg_replace('/\s+/u', ' ', trim($name)));
+	}
+
+	/**
+	 * Whether a template can serve a list: a house template serves every
+	 * list, a private one only lists private to the same person.
+	 */
+	private static function fits(Checklist $template, Checklist $list): bool {
+		return !$template->isPrivate() || StockLinkService::sameOwner($template, $list);
+	}
+
+	/**
+	 * @return array<int, Checklist> The active templates that can serve the list, by id.
+	 */
+	private function templatesFor(Checklist $list): array {
+		return array_filter(
+			$this->activeTemplates((int)$list->getHouseId()),
+			static fn (Checklist $t): bool => self::fits($t, $list),
+		);
 	}
 
 	/**

@@ -176,15 +176,22 @@ class ShareService {
 	}
 
 	/**
-	 * Whether a user may add/remove shares on an entity: house admins always
-	 * may; otherwise only the entity's creator (notes/photos). Checklists and
-	 * folders have no creator column, so those are admin-only.
+	 * Whether a user may add/remove shares on an entity. A private list's
+	 * shares belong to its owner alone. Otherwise house admins always may, and
+	 * so does the entity's creator (notes/photos). House lists and folders
+	 * have no creator column, so those are admin-only.
 	 *
 	 * @param Share::TYPE_* $type
 	 */
 	public function canManageShares(int $houseId, string $uid, string $type, int $entityId): bool {
 		if (!$this->entityInHouse($houseId, $type, $entityId)) {
 			return false;
+		}
+		if ($type === Share::TYPE_CHECKLIST) {
+			$owner = $this->permissions->listOwner($entityId);
+			if ($owner !== null) {
+				return $owner === $uid;
+			}
 		}
 		if ($this->permissions->isAdmin($houseId, $uid)) {
 			return true;

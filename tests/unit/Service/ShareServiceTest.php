@@ -151,6 +151,15 @@ class ShareServiceTest extends TestCase {
 		$this->assertFalse($this->svc->canManageShares(1, 'alice', Share::TYPE_CHECKLIST, 5));
 	}
 
+	public function testPrivateListSharesBelongToItsOwnerAlone(): void {
+		$this->permissions->method('isAdmin')->willReturnCallback(fn ($h, $uid) => $uid === 'admin');
+		$this->permissions->method('listOwner')->willReturn('alice');
+
+		$this->assertTrue($this->svc->canManageShares(1, 'alice', Share::TYPE_CHECKLIST, 5));
+		$this->assertFalse($this->svc->canManageShares(1, 'admin', Share::TYPE_CHECKLIST, 5));
+		$this->assertFalse($this->svc->canManageShares(1, 'bob', Share::TYPE_CHECKLIST, 5));
+	}
+
 	public function testSetSharesRejectsNonMember(): void {
 		$this->permissions->method('isAdmin')->willReturn(true);
 		$this->noteMapper->method('findById')->willReturn($this->note(1));

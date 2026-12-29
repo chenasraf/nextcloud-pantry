@@ -132,6 +132,8 @@ namespace OCA\Pantry;
  *     lastCompletedAt: int|null,
  *     canEdit: bool,
  *     sharedOnly: bool,
+ *     isPrivate: bool,
+ *     ownerUid: string|null,
  * }
  *
  * @psalm-type PantryTemplate = array{
@@ -150,6 +152,8 @@ namespace OCA\Pantry;
  *     archivedAt: int|null,
  *     canEdit: bool,
  *     sharedOnly: bool,
+ *     isPrivate: bool,
+ *     ownerUid: string|null,
  * }
  *
  * @psalm-type PantryInventory = array{
@@ -169,6 +173,8 @@ namespace OCA\Pantry;
  *     archivedAt: int|null,
  *     canEdit: bool,
  *     sharedOnly: bool,
+ *     isPrivate: bool,
+ *     ownerUid: string|null,
  *     needsRestock: int,
  *     expiryLeadDays: int,
  *     stockSummary: bool,
@@ -182,6 +188,7 @@ namespace OCA\Pantry;
  *     icon: PantryChecklistIcon,
  *     color: PantryChecklistColor|null,
  *     sortOrder: int,
+ *     isPrivate: bool,
  * }
  *
  * @psalm-type PantryItemPrice = array{

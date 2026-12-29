@@ -31,6 +31,7 @@ use OCA\Pantry\Listener\TaskChangeListener;
 use OCA\Pantry\Listener\TaskListChangeListener;
 use OCA\Pantry\Listener\TaskRemovedListener;
 use OCA\Pantry\Listener\TaskRestoredListener;
+use OCA\Pantry\Listener\UserDeletedListener;
 use OCA\Pantry\Middleware\PermissionMiddleware;
 use OCA\Pantry\Notification\Notifier;
 use OCP\AppFramework\App;
@@ -46,6 +47,7 @@ use OCP\DB\Events\AddMissingColumnsEvent;
 use OCP\DB\Events\AddMissingIndicesEvent;
 use OCP\Files\Events\Node\NodeRenamedEvent;
 use OCP\Files\Events\Node\NodeWrittenEvent;
+use OCP\User\Events\UserDeletedEvent;
 
 class Application extends App implements IBootstrap {
 	public const APP_ID = 'pantry';
@@ -72,6 +74,7 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(ListStateChangedEvent::class, ItemTaskSyncListener::class);
 		$context->registerEventListener(ListDeletedEvent::class, ItemTaskSyncListener::class);
 		$context->registerEventListener(HouseAccessChangedEvent::class, TaskAccessListener::class);
+		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
 		$context->registerEventListener(CalendarMovedToTrashEvent::class, TaskListChangeListener::class);
 		$context->registerEventListener(CalendarDeletedEvent::class, TaskListChangeListener::class);
 		$context->registerEventListener(CalendarShareUpdatedEvent::class, TaskListChangeListener::class);

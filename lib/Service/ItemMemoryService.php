@@ -32,7 +32,16 @@ class ItemMemoryService {
 		private ItemCategoryMemoryMapper $categories,
 		private ItemQuantityMemoryMapper $quantities,
 		private ChecklistItemMapper $items,
+		private PermissionService $permissions,
 	) {
+	}
+
+	/**
+	 * Category memory is shared by the whole house, so a private list's item
+	 * names never go into it.
+	 */
+	private function learnsCategories(int $listId): bool {
+		return $this->permissions->listOwner($listId) === null;
 	}
 
 	/**
@@ -45,7 +54,7 @@ class ItemMemoryService {
 		}
 		$now ??= time();
 		$categoryId = $item->getCategoryId();
-		if ($categoryId !== null) {
+		if ($categoryId !== null && $this->learnsCategories($item->getListId())) {
 			$this->categories->bump($houseId, $key, $categoryId, 1, 0, $now);
 		}
 		$this->learnRejected($houseId, $item->getListId(), $key, $categoryId, $rejected, $now);
@@ -92,7 +101,7 @@ class ItemMemoryService {
 	 */
 	public function learnCategoryChange(int $houseId, ChecklistItem $before, ChecklistItem $after, ?int $now = null): void {
 		$key = NameKey::of($after->getName());
-		if ($key === '') {
+		if ($key === '' || !$this->learnsCategories($after->getListId())) {
 			return;
 		}
 		$now ??= time();
@@ -213,7 +222,7 @@ class ItemMemoryService {
 		}
 		$categoryId = $rejected['categoryId'] ?? null;
 		// A guess dropped and then picked by hand anyway was not turned down.
-		if ($categoryId !== null && $categoryId !== $savedCategoryId) {
+		if ($categoryId !== null && $categoryId !== $savedCategoryId && $this->learnsCategories($listId)) {
 			$this->categories->bump($houseId, $key, $categoryId, 0, 1, $now);
 		}
 		if ($rejected['quantity'] ?? false) {

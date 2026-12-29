@@ -12,6 +12,7 @@ use OCA\Pantry\Permission\Permission;
 use OCA\Pantry\ResponseDefinitions;
 use OCA\Pantry\Service\FieldDefinitionService;
 use OCA\Pantry\Service\HouseAuthService;
+use OCA\Pantry\Service\PermissionService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -44,6 +45,7 @@ final class FieldDefinitionController extends OCSController {
 		private FieldDefinitionService $fields,
 		private HouseAuthService $auth,
 		private IUserSession $userSession,
+		private PermissionService $permissions,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -66,8 +68,13 @@ final class FieldDefinitionController extends OCSController {
 	#[Permission(['canViewLists'])]
 	public function index(int $houseId, ?int $limit = null): DataResponse {
 		return $this->runAction(function () use ($houseId, $limit): DataResponse {
-			$this->auth->requireMember($houseId, $this->requireUid());
-			return new DataResponse(self::limitList($this->fields->listForHouse($houseId), $limit));
+			$uid = $this->requireUid();
+			$this->auth->requireMember($houseId, $uid);
+			$visible = array_values(array_filter(
+				$this->fields->listForHouse($houseId),
+				fn (array $d): bool => $this->permissions->canSeeListScoped($houseId, $uid, isset($d['listId']) ? (int)$d['listId'] : null),
+			));
+			return new DataResponse(self::limitList($visible, $limit));
 		});
 	}
 

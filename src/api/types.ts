@@ -230,6 +230,13 @@ export interface Checklist {
    * grants access). When true, a viewer share bounds all writes to read-only.
    */
   sharedOnly?: boolean
+  /**
+   * Whether the list is private to one person: only they and the people they
+   * share it with can see it, house admins included.
+   */
+  isPrivate?: boolean
+  /** The account a private list belongs to; null for a house list. */
+  ownerUid?: string | null
   /** Inventories only: how many items are low, out, expiring or expired. */
   needsRestock?: number
   /** Inventories only: how many days before its expiry date an item is expiring. */

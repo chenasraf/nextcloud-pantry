@@ -89,6 +89,12 @@
           @update:model-value="changeTemplateIds"
         />
       </template>
+      <div v-if="showPrivacy">
+        <NcCheckboxRadioSwitch v-model="privateValue" type="switch">
+          {{ strings.privateLabel }}
+        </NcCheckboxRadioSwitch>
+        <p class="pantry-access-hint">{{ privacyHint }}</p>
+      </div>
       <div v-if="showAccess">
         <label class="pantry-icon-picker__label">{{ strings.accessLabel }}</label>
         <NcSelect
@@ -109,7 +115,7 @@
         :house-id="list.houseId"
         entity-type="checklist"
         :entity-id="list.id"
-        :can-manage="isAdmin"
+        :can-manage="canManageShares"
       />
     </form>
     <template #actions>
@@ -128,6 +134,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import CloseIcon from '@icons/Close.vue'
 import TuneIcon from '@icons/TuneVariant.vue'
 import { showError } from '@nextcloud/dialogs'
@@ -142,6 +149,7 @@ import { useCurrentHouse } from '@/composables/useCurrentHouse'
 import { useRoles } from '@/composables/useRoles'
 import { getListRoles, setListRoles } from '@/api/roles'
 import { ShareEditor } from '@/components/ShareEditor'
+import { getCurrentUserId } from '@/utils/currentUser'
 
 const props = defineProps<{
   open: boolean
@@ -164,9 +172,31 @@ const descriptionValue = ref('')
 const iconValue = ref(DEFAULT_CHECKLIST_ICON_KEY)
 const colorValue = ref('')
 
-// -------- Access (admin-only, edit mode) --------
 const { isAdmin, houseId } = useCurrentHouse()
-const showAccess = computed(() => !!props.list && isAdmin.value)
+
+// -------- Privacy --------
+// Anyone creating a list may make it private. Afterwards only an admin can take
+// a house list private, and only the owner can give a private list back.
+const privateValue = ref(false)
+const isListOwner = computed(
+  () => !!props.list?.isPrivate && props.list.ownerUid === getCurrentUserId(),
+)
+const showPrivacy = computed(() => {
+  if (!props.list) return true
+  return props.list.isPrivate ? isListOwner.value : isAdmin.value
+})
+const privacyHint = computed(() => {
+  if (props.list && !props.list.isPrivate && privateValue.value) {
+    return strings.privateTakeoverHint
+  }
+  return strings.privateHint
+})
+const canManageShares = computed(() => (props.list?.isPrivate ? isListOwner.value : isAdmin.value))
+
+// -------- Access (admin-only, edit mode, house lists) --------
+const showAccess = computed(
+  () => !!props.list && !props.list.isPrivate && !privateValue.value && isAdmin.value,
+)
 interface AccessOption {
   id: number
   label: string
@@ -265,13 +295,15 @@ watch(
         descriptionValue.value = props.list.description ?? ''
         iconValue.value = props.list.icon ?? DEFAULT_CHECKLIST_ICON_KEY
         colorValue.value = props.list.color ?? ''
-        if (isAdmin.value) void loadListAccess()
+        privateValue.value = !!props.list.isPrivate
+        if (isAdmin.value && !props.list.isPrivate) void loadListAccess()
         void loadAttachments(props.list).catch(() => {})
       } else {
         nameValue.value = ''
         descriptionValue.value = ''
         iconValue.value = DEFAULT_CHECKLIST_ICON_KEY
         colorValue.value = ''
+        privateValue.value = false
       }
     }
   },
@@ -297,6 +329,7 @@ function submit() {
     description: descriptionValue.value.trim(),
     icon: iconValue.value,
     color: colorValue.value,
+    isPrivate: privateValue.value,
     ...(props.list
       ? {}
       : {
@@ -326,6 +359,16 @@ const strings = {
   noRecurrenceItemDefaultsHint: t(
     'pantry',
     'Pre-fill the stores, category, labels, quantity and custom fields of new items.',
+  ),
+  // TRANSLATORS: Switch in the list settings that keeps a list to its owner and the people they share it with
+  privateLabel: t('pantry', 'Private'),
+  privateHint: t(
+    'pantry',
+    'Only you and the people you share it with can see it. House admins cannot see it either.',
+  ),
+  privateTakeoverHint: t(
+    'pantry',
+    'The list becomes yours. Everyone else loses access unless you share it with them.',
   ),
   accessLabel: t('pantry', 'Access:'),
   accessEveryone: t('pantry', 'Everyone'),
