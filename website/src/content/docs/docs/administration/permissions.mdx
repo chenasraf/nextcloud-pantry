@@ -16,7 +16,8 @@ the model, how to change it, and exactly which capability each action requires.
 - **House** — the top-level container. A user must be a member of a house to touch anything in it.
 - **Role** — a named bundle of capabilities that lives in a house. There are three kinds:
   - **Admin** (`admin`) — a built-in role that grants **everything**, always. Its capabilities are
-    locked on and cannot be edited. Admins also bypass per-list access and sharing restrictions.
+    locked on and cannot be edited. Admins also bypass per-list access and sharing restrictions,
+    except on [private lists](/docs/using/sharing#private-lists), which they can't see at all.
   - **Member** (`default`) — the built-in role assigned to ordinary members. It is fully editable.
   - **Custom** (`normal`) — any additional role an admin creates, with whatever capabilities they
     pick.
@@ -71,7 +72,8 @@ Every write endpoint declares the capabilities it needs. A request is checked in
 
 1. **Authenticated** — must be a logged-in user.
 2. **House member** — must belong to the `{houseId}` in the route.
-3. **Admin short-circuit** — if the user holds an admin role, all remaining checks are skipped.
+3. **Admin short-circuit** — if the user holds an admin role, all remaining checks are skipped,
+   unless the route targets a private list (see below).
 4. **Required capabilities** — the user's effective capabilities must include every capability the
    action requires.
 5. **Per-list access** — when the route targets a specific list, list access is additionally
@@ -89,6 +91,17 @@ otherwise have none, but it is bounded:
 - A **view** share allows read-only actions only.
 - An **edit** share allows editing items but not, e.g., deleting the whole list.
 - Sharing **never** grants deleting the list/entity itself.
+
+### Private lists
+
+A list can be **private** to its owner. Only the owner and the people they share it with can reach a
+private list, and admins are refused like any other member. The owner has full control of it whatever
+roles they hold, and capabilities and role restrictions don't apply to it. Only the owner manages its
+shares.
+
+An admin can make a house list private, becoming its owner, or give it to a member as that member's
+private list. Only the owner can make a private list a house list again or give it to someone else.
+See [Private lists](/docs/using/sharing#private-lists) for how this looks to members.
 
 ## How to change permissions
 
@@ -123,7 +136,8 @@ above.
 ## Action → capability matrices
 
 Each row is an action; each column is a capability. ✅ marks the capability that action requires.
-Admins can perform every action regardless of these matrices. "Trash" means soft-delete
+Admins can perform every action regardless of these matrices, except on private lists, and an owner
+can perform every action on their own private list. "Trash" means soft-delete
 (recoverable); "permanent delete" erases the row.
 
 ### Lists

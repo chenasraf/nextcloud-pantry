@@ -36,6 +36,80 @@ people.
 
 ![The Edit checklist dialog showing the Access control that restricts a list to roles and the Shared with field that shares it with specific people.](/docs/sharing-access.png)
 
+## Private lists
+
+A checklist, inventory or template can be **private**. Only its **owner** and the people they share it
+with can see a private list. House administrators can't see it either, and it doesn't show up in
+anyone else's lists, trash, activity or notifications. A lock next to the list's name marks it as
+private.
+
+Use one to keep personal to-dos, a gift list or a side project to yourself, and share it with only the
+people you choose.
+
+### Make a list private
+
+<Tabs syncKey="platform">
+  <TabItem label="Web">
+    <Steps>
+      1. Select **New checklist** (or **New inventory**, **New template**), or open the edit dialog of
+         a list you manage.
+
+      2. Turn on **Private**.
+
+      3. Save.
+    </Steps>
+  </TabItem>
+
+  <TabItem label="Mobile & desktop">
+    <Steps>
+      1. Open the list switcher and choose **New list**, or open the settings of a list you manage.
+
+      2. Turn on **Private**.
+
+      3. Save.
+    </Steps>
+  </TabItem>
+</Tabs>
+
+- **Anyone who can create lists** can create a private one, and becomes its owner.
+- **An administrator** can make an existing house list private. They become its owner, and everyone
+  else loses access unless the administrator shares it with them.
+- **Only the owner** can turn **Private** off again. The list goes back to being a house list that
+  every member can see.
+
+### Give a list to someone
+
+**Give to** in the list's settings hands a list to another member of the house:
+
+- The owner of a private list can give it to anyone in the house. The new owner takes over, and the
+  previous owner loses access unless the new owner shares it with them.
+- An administrator can give a house list to a member. It becomes private to that member, and
+  everyone else, the administrator included, loses access unless the new owner shares it.
+
+This is how a list made before it could be private can go to the person it belongs to.
+
+### Who can do what on a private list
+
+- The owner can do everything on their private list, whatever roles they hold. Role capabilities and
+  [role restrictions](#restricting-a-list-to-roles) don't apply to private lists.
+- The owner alone decides who it's shared with, under **Shared with** in the list's edit dialog on the
+  web. People they share it with get **View** or **Edit** access as usual.
+- A copy of a private list is private to whoever made the copy.
+
+### Private lists and the rest of Pantry
+
+- A **shopping trip** that includes a private list is always private, and stays private.
+- A restock checklist, linked stock items and template suggestions only connect lists with the same
+  owner, or two house lists. When a list becomes private, or goes back to the house, or changes
+  hands, any links that no longer fit are removed.
+- Categories that Pantry remembers for the whole house never learn from private lists.
+
+### When the owner leaves the house
+
+The owner's private lists stay in the house and stay private: no one else can see them, administrators
+included. If the owner comes back to the house, they find their lists as they left them. Deleting the
+owner's Nextcloud account deletes their private lists.
+
 ## Sharing a single item with people
 
 Independently of house membership, an individual **list, note, photo or photo folder** can be
@@ -69,7 +143,7 @@ shared with specific people at one of two levels:
 
 A share can grant access to someone who would otherwise have none, but it is bounded: it never
 allows deleting the shared item itself, and only the item's creator or a house administrator can
-manage its shares.
+manage its shares. On a [private list](#private-lists), only its owner can.
 
 <Aside type="tip">
   Use a **view** share to let someone follow a list without changing it, and an **edit** share when
