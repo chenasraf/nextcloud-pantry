@@ -87,6 +87,18 @@
         />
       </template>
 
+      <FieldCard :label="strings.barcodeLabel">
+        <NcTextField
+          v-model="editBarcode"
+          :label="strings.barcodeLabel"
+          label-outside
+          :placeholder="strings.barcodePlaceholder"
+          inputmode="numeric"
+          maxlength="64"
+          autocomplete="off"
+        />
+      </FieldCard>
+
       <FieldCard v-if="isChecklist" :label="strings.typeLabel">
         <div class="edit-item-form__type">
           <ItemTypeSelector
@@ -242,6 +254,7 @@ const editRepeatFromCompletion = ref(false)
 const editDeleteOnDone = ref(false)
 const editPrices = ref<ItemPrice[]>([])
 const editCustomFields = ref<ItemCustomFieldValue[]>([])
+const editBarcode = ref('')
 const editStock = ref<StockDraft>({
   stockMode: 'count',
   stockLevel: null,
@@ -337,6 +350,7 @@ watch(
       editDeleteOnDone.value = props.item.deleteOnDone ?? false
       editPrices.value = (props.item.prices ?? []).map((p) => ({ ...p }))
       editCustomFields.value = (props.item.customFields ?? []).map((v) => ({ ...v }))
+      editBarcode.value = props.item.barcode ?? ''
       editStock.value = {
         stockMode: props.item.stockMode ?? 'count',
         stockLevel: props.item.stockLevel ?? 'full',
@@ -424,6 +438,8 @@ function submitEdit() {
       prices: editPrices.value,
       // Likewise, the full custom-field value set is replaced.
       customFields: editCustomFields.value,
+      // An empty string clears the stored barcode.
+      barcode: editBarcode.value.trim(),
     },
     pendingImage.value,
     pendingClearImage.value,
@@ -476,6 +492,10 @@ const strings = {
   priceLabel: t('pantry', 'Price'),
   // TRANSLATORS: Noun, field label for the staple / one-time / recurring choice.
   typeLabel: t('pantry', 'Recurrence'),
+  // TRANSLATORS: Noun, field label for the product barcode (EAN/UPC number) stored on the item.
+  barcodeLabel: t('pantry', 'Barcode'),
+  // TRANSLATORS: Placeholder of the barcode field; the number is an example EAN-13 barcode.
+  barcodePlaceholder: t('pantry', 'e.g. 4006381333931'),
   imageLabel: t('pantry', 'Image'),
   uploadImage: t('pantry', 'Upload image'),
   replaceImage: t('pantry', 'Replace image'),

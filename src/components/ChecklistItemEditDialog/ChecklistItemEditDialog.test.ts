@@ -28,7 +28,7 @@ vi.mock('@nextcloud/vue/components/NcTextField', () => ({
   default: {
     name: 'NcTextField',
     template:
-      '<input class="nc-text-field" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+      '<input class="nc-text-field" :value="modelValue" :placeholder="placeholder" @input="$emit(\'update:modelValue\', $event.target.value)" />',
     props: ['modelValue', 'label', 'placeholder', 'autocomplete'],
     emits: ['update:modelValue'],
   },
@@ -260,6 +260,31 @@ describe('ChecklistItemEditDialog', () => {
     expect(patch.quantity).toBe('2 L')
     expect(pendingImage).toBeNull()
     expect(clearImage).toBe(false)
+  })
+
+  function barcodeField(wrapper: ReturnType<typeof mount>) {
+    return wrapper.find('input[placeholder="e.g. 4006381333931"]')
+  }
+
+  it('pre-fills the barcode and emits the edited value on save', async () => {
+    const wrapper = mount(ChecklistItemEditDialog, {
+      props: { ...defaultProps, item: makeItem({ barcode: '7290000000001' }) },
+    })
+    expect((barcodeField(wrapper).element as HTMLInputElement).value).toBe('7290000000001')
+    await barcodeField(wrapper).setValue(' 4006381333931 ')
+    await wrapper.find('#pantry-edit-item-form').trigger('submit')
+    const patch = wrapper.emitted('save')![0][1] as Record<string, unknown>
+    expect(patch.barcode).toBe('4006381333931')
+  })
+
+  it('emits an empty barcode when the field is cleared', async () => {
+    const wrapper = mount(ChecklistItemEditDialog, {
+      props: { ...defaultProps, item: makeItem({ barcode: '7290000000001' }) },
+    })
+    await barcodeField(wrapper).setValue('')
+    await wrapper.find('#pantry-edit-item-form').trigger('submit')
+    const patch = wrapper.emitted('save')![0][1] as Record<string, unknown>
+    expect(patch.barcode).toBe('')
   })
 
   it('edits an inventory item through the Stock card instead of Quantity', async () => {
