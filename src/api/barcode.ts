@@ -60,57 +60,39 @@ const OPEN_FACTS_SOURCES = [
   { id: 'openproductsfacts', host: ['world', 'openproductsfacts', 'org'].join('.') },
 ]
 
-// Manage different UPC code from different countrys. Some UPC codes are 11 digits, some are 12 digits, and some are 13 digits. We need to generate candidates for each case to ensure we can resolve the barcode correctly.
-function eanCandidates(ean: string): string[] {
-  if (ean.length === 11) {
-    return [`00${ean}`, `0${ean}`, ean]
-  }
-  if (ean.length === 12) {
-    return [`0${ean}`, ean]
-  }
-  if (ean.length === 13 && ean.startsWith('0')) {
-    return [ean, ean.slice(1)]
-  }
-  return [ean]
-}
-
-
 export async function resolveExternally(ean: string): Promise<BarcodeResult | null> {
-  const candidates = eanCandidates(ean)
   const pathPrefix = '/api/v2/product/'
 
-  for (const candidate of candidates) {
-    for (const source of OPEN_FACTS_SOURCES) {
-      const url = `https://${source.host}${pathPrefix}${encodeURIComponent(candidate)}.json`
-      let body: OffResponse
-      try {
-        const resp = await fetch(url, { headers: { Accept: 'application/json' } })
-        if (!resp.ok) {
-          continue
-        }
-        body = (await resp.json()) as OffResponse
-      } catch {
+  for (const source of OPEN_FACTS_SOURCES) {
+    const url = `https://${source.host}${pathPrefix}${encodeURIComponent(ean)}.json`
+    let body: OffResponse
+    try {
+      const resp = await fetch(url, { headers: { Accept: 'application/json' } })
+      if (!resp.ok) {
         continue
       }
+      body = (await resp.json()) as OffResponse
+    } catch {
+      continue
+    }
 
-      if (body.status !== 1 || !body.product) {
-        continue
-      }
-      const p = body.product
-      const brand = firstOf(p.brands)
-      const category = firstOf(p.categories)
-      const name = pickName(p) ?? category ?? brand
-      if (!name) {
-        continue
-      }
-      return {
-        ean,
-        name,
-        brand,
-        category,
-        imageUrl: strOrNull(p.image_url),
-        provider: source.id,
-      }
+    if (body.status !== 1 || !body.product) {
+      continue
+    }
+    const p = body.product
+    const brand = firstOf(p.brands)
+    const category = firstOf(p.categories)
+    const name = pickName(p) ?? category ?? brand
+    if (!name) {
+      continue
+    }
+    return {
+      ean,
+      name,
+      brand,
+      category,
+      imageUrl: strOrNull(p.image_url),
+      provider: source.id,
     }
   }
 

@@ -11,8 +11,7 @@ use OCP\Http\Client\IClientService;
 use Psr\Log\LoggerInterface;
 
 /**
- * Resolves barcodes against the free Open Food Facts, Open Beauty Facts,
- * and Open Products Facts databases.
+ * Resolves barcodes against the free Open Food Facts database.
  *
  * No API key required; the API asks only for a descriptive User-Agent.
  * @see https://openfoodfacts.github.io/openfoodfacts-server/api/
@@ -20,11 +19,7 @@ use Psr\Log\LoggerInterface;
 class OpenFoodFactsProvider implements BarcodeLookupProvider {
 	public const ID = 'openfoodfacts';
 
-	private const ENDPOINTS = [
-		'https://world.openfoodfacts.org/api/v2/product/%s.json',
-		'https://world.openbeautyfacts.org/api/v2/product/%s.json',
-		'https://world.openproductsfacts.org/api/v2/product/%s.json',
-	];
+	private const ENDPOINT = 'https://world.openfoodfacts.org/api/v2/product/%s.json';
 	private const USER_AGENT = 'NextcloudPantry - https://github.com/chenasraf/nextcloud-pantry';
 
 	public function __construct(
@@ -38,60 +33,47 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 	}
 
 	public function lookup(string $ean): ?BarcodeResult {
-		$candidates = match (true) {
-			strlen($ean) === 11 => [$ean, '0' . $ean, '00' . $ean],
-			strlen($ean) === 12 => [$ean, '0' . $ean],
-			strlen($ean) === 13 && str_starts_with($ean, '0') => [$ean, substr($ean, 1)],
-			default => [$ean],
-		};
-
-		foreach ($candidates as $candidate) {
-			foreach (self::ENDPOINTS as $endpoint) {
-				$url = sprintf($endpoint, rawurlencode($candidate));
-				try {
-					$response = $this->clientService->newClient()->get($url, [
-						'headers' => ['User-Agent' => self::USER_AGENT],
-						'timeout' => 10,
-					]);
-				} catch (\Throwable $e) {
-					$this->logger->info('Open Facts lookup failed for {ean}: {message}', [
-						'ean' => $candidate,
-						'message' => $e->getMessage(),
-						'app' => 'pantry',
-					]);
-					continue;
-				}
-
-				$body = json_decode((string)$response->getBody(), true);
-				if (!is_array($body) || (int)($body['status'] ?? 0) !== 1 || !is_array($body['product'] ?? null)) {
-					// status 0 => product not found.
-					continue;
-				}
-
-				/** @var array<string, mixed> $product */
-				$product = $body['product'];
-				$brand = $this->firstOf((string)($product['brands'] ?? ''));
-				$category = $this->firstOf((string)($product['categories'] ?? ''));
-				$name = $this->pickName($product) ?? $category ?? $brand;
-				if ($name === null) {
-					// A row with no usable name is not worth caching.
-					continue;
-				}
-
-				$raw = json_encode($product);
-				return new BarcodeResult(
-					ean: $ean,
-					name: $name,
-					brand: $brand,
-					category: $category,
-					imageUrl: $this->strOrNull($product['image_url'] ?? null),
-					provider: self::ID,
-					raw: $raw === false ? null : $raw,
-				);
-			}
+		$url = sprintf(self::ENDPOINT, rawurlencode($ean));
+		try {
+			$response = $this->clientService->newClient()->get($url, [
+				'headers' => ['User-Agent' => self::USER_AGENT],
+				'timeout' => 10,
+			]);
+		} catch (\Throwable $e) {
+			$this->logger->info('Open Food Facts lookup failed for {ean}: {message}', [
+				'ean' => $ean,
+				'message' => $e->getMessage(),
+				'app' => 'pantry',
+			]);
+			return null;
 		}
 
-		return null;
+		$body = json_decode((string)$response->getBody(), true);
+		if (!is_array($body) || (int)($body['status'] ?? 0) !== 1 || !is_array($body['product'] ?? null)) {
+			// status 0 => product not found.
+			return null;
+		}
+
+		/** @var array<string, mixed> $product */
+		$product = $body['product'];
+		$brand = $this->firstOf((string)($product['brands'] ?? ''));
+		$category = $this->firstOf((string)($product['categories'] ?? ''));
+		$name = $this->pickName($product) ?? $category ?? $brand;
+		if ($name === null) {
+			// A row with no usable name is not worth caching.
+			return null;
+		}
+
+		$raw = json_encode($product);
+		return new BarcodeResult(
+			ean: $ean,
+			name: $name,
+			brand: $brand,
+			category: $category,
+			imageUrl: $this->strOrNull($product['image_url'] ?? null),
+			provider: self::ID,
+			raw: $raw === false ? null : $raw,
+		);
 	}
 
 	/**
