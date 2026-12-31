@@ -44,7 +44,7 @@ final class BarcodeController extends OCSController {
          *
          * 200: Barcode found in cache
          */
-        #[ApiRoute(verb: 'GET', url: '/api/barcode/{ean}', requirements: ['ean'                                                                                                                                                                              => '\d+'])]
+        #[ApiRoute(verb: 'GET', url: '/api/barcode/{ean}', requirements: ['ean' => '\d+'])]
         #[NoAdminRequired]
         public function show(string $ean): DataResponse {
                 return $this->runAction(function () use ($ean): DataResponse {
