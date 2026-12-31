@@ -5,85 +5,112 @@ declare(strict_types=1);
 // SPDX-FileCopyrightText: Chen Asraf <contact@casraf.dev>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-namespace OCA\Pantry\Service;
+namespace OCA\Pantry\Service\Barcode;
 
-use OCA\Pantry\Db\BarcodeCache;
-use OCA\Pantry\Db\BarcodeCacheMapper;
-use OCA\Pantry\Service\Barcode\BarcodeLookupProvider;
-use OCA\Pantry\Service\Barcode\BarcodeResult;
-use OCA\Pantry\Service\Barcode\OpenFoodFactsProvider;
-use OCP\IAppConfig;
+use OCP\Http\Client\IClientService;
+use Psr\Log\LoggerInterface;
 
-class BarcodeService {
-	/** @var array<string, BarcodeLookupProvider> */
-	private array $providers;
+/**
+ * Resolves barcodes against the free Open Food Facts database.
+ *
+ * No API key required; the API asks only for a descriptive User-Agent.
+ * @see https://openfoodfacts.github.io/openfoodfacts-server/api/
+ */
+class OpenFoodFactsProvider implements BarcodeLookupProvider {
+	public const ID = 'openfoodfacts';
+
+	private const ENDPOINT = 'https://world.openfoodfacts.org/api/v2/product/%s.json';
+	private const USER_AGENT = 'NextcloudPantry - https://github.com/chenasraf/nextcloud-pantry';
 
 	public function __construct(
-		private BarcodeCacheMapper $mapper,
-		private IAppConfig $appConfig,
-		OpenFoodFactsProvider $openFoodFacts,
+		private IClientService $clientService,
+		private LoggerInterface $logger,
 	) {
-		// Register available providers by id. Add new providers here.
-		$this->providers = [$openFoodFacts->getId() => $openFoodFacts];
 	}
 
-	/**
-	 * Shared-cache lookup only — never makes an external call. This is the
-	 * common "do you know EAN X?" path.
-	 */
-	public function getFromCache(string $ean): ?BarcodeCache {
-		return $this->mapper->findByEan($this->normalizeEan($ean));
+	public function getId(): string {
+		return self::ID;
 	}
 
-	/**
-	 * Persist a resolved barcode into the shared cache (upsert). Used for
-	 * client write-back and by the server-side proxy path.
-	 *
-	 * @param array{ean?: mixed, name?: mixed, brand?: mixed, category?: mixed, imageUrl?: mixed, provider?: mixed, raw?: mixed} $data
-	 */
-	public function saveResult(array $data): BarcodeCache {
-		$ean = $this->normalizeEan((string)($data['ean'] ?? ''));
-		$name = trim((string)($data['name'] ?? ''));
-		if ($name === '') {
-			throw new \InvalidArgumentException('Barcode name cannot be empty');
+	public function lookup(string $ean): ?BarcodeResult {
+		$url = sprintf(self::ENDPOINT, rawurlencode($ean));
+		try {
+			$response = $this->clientService->newClient()->get($url, [
+				'headers' => ['User-Agent' => self::USER_AGENT],
+				'timeout' => 10,
+			]);
+		} catch (\Throwable $e) {
+			$this->logger->info('Open Food Facts lookup failed for {ean}: {message}', [
+				'ean' => $ean,
+				'message' => $e->getMessage(),
+				'app' => 'pantry',
+			]);
+			return null;
 		}
 
-		$existing = $this->mapper->findByEan($ean);
-		$entity = $existing ?? new BarcodeCache();
-		$entity->setEan($ean);
-		$entity->setName($name);
-		$entity->setBrand($this->strOrNull($data['brand'] ?? null));
-		$entity->setCategory($this->strOrNull($data['category'] ?? null));
-		$entity->setImageUrl($this->strOrNull($data['imageUrl'] ?? null));
-		$entity->setProvider($this->strOrNull($data['provider'] ?? null) ?? 'client');
-		$entity->setRaw($this->strOrNull($data['raw'] ?? null));
-		$entity->setResolvedAt(time());
+		$body = json_decode((string)$response->getBody(), true);
+		if (!is_array($body) || (int)($body['status'] ?? 0) !== 1 || !is_array($body['product'] ?? null)) {
+			// status 0 => product not found.
+			return null;
+		}
 
-		$saved = $existing !== null ? $this->mapper->update($entity) : $this->mapper->insert($entity);
-		return $saved;
+		/** @var array<string, mixed> $product */
+		$product = $body['product'];
+		$brand = $this->firstOf((string)($product['brands'] ?? ''));
+		$category = $this->firstOf((string)($product['categories'] ?? ''));
+		$name = $this->pickName($product) ?? $category ?? $brand;
+		if ($name === null) {
+			// A row with no usable name is not worth caching.
+			return null;
+		}
+
+		$raw = json_encode($product);
+		return new BarcodeResult(
+			ean: $ean,
+			name: $name,
+			brand: $brand,
+			category: $category,
+			imageUrl: $this->strOrNull($product['image_url'] ?? null),
+			provider: self::ID,
+			raw: $raw === false ? null : $raw,
+		);
 	}
 
 	/**
-	 * Server-side resolution via the configured provider. Only used by the
-	 * deferred proxy endpoint — the default path resolves client-side.
+	 * Products often carry their name only under a language-suffixed key, and
+	 * some carry none at all — callers fall back to the category or brand so a
+	 * known product never reads as "not found".
 	 *
-	 * @psalm-api
+	 * @param array<string, mixed> $product
 	 */
-	public function resolveViaProvider(string $ean): ?BarcodeResult {
-		return $this->provider()->lookup($this->normalizeEan($ean));
-	}
-
-	private function provider(): BarcodeLookupProvider {
-		$id = $this->appConfig->getValueString('pantry', 'barcode_provider', OpenFoodFactsProvider::ID);
-		return $this->providers[$id] ?? $this->providers[OpenFoodFactsProvider::ID];
-	}
-
-	private function normalizeEan(string $ean): string {
-		$ean = trim($ean);
-		if (!preg_match('/^\d{6,14}$/', $ean)) {
-			throw new \InvalidArgumentException('Invalid barcode');
+	private function pickName(array $product): ?string {
+		$lang = $this->strOrNull($product['lang'] ?? null);
+		$keys = [];
+		foreach (['product_name', 'generic_name'] as $base) {
+			$keys[] = $base;
+			if ($lang !== null) {
+				$keys[] = $base . '_' . $lang;
+			}
+			$keys[] = $base . '_en';
 		}
-		return $ean;
+		$keys[] = 'abbreviated_product_name';
+
+		foreach ($keys as $key) {
+			$value = $this->strOrNull($product[$key] ?? null);
+			if ($value !== null) {
+				return $value;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Open Food Facts returns comma-separated lists for brands/categories.
+	 * Keep the first entry, which is the most specific/primary one.
+	 */
+	private function firstOf(string $csv): ?string {
+		$first = trim(explode(',', $csv)[0] ?? '');
+		return $first === '' ? null : $first;
 	}
 
 	private function strOrNull(mixed $value): ?string {

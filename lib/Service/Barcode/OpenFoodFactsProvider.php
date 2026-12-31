@@ -10,6 +10,13 @@ namespace OCA\Pantry\Service\Barcode;
 use OCP\Http\Client\IClientService;
 use Psr\Log\LoggerInterface;
 
+/**
+ * Resolves barcodes against the free Open Food Facts, Open Beauty Facts,
+ * and Open Products Facts databases.
+ *
+ * No API key required; the API asks only for a descriptive User-Agent.
+ * @see https://openfoodfacts.github.io/openfoodfacts-server/api/
+ */
 class OpenFoodFactsProvider implements BarcodeLookupProvider {
 	public const ID = 'openfoodfacts';
 
@@ -18,6 +25,7 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 		'https://world.openbeautyfacts.org/api/v2/product/%s.json',
 		'https://world.openproductsfacts.org/api/v2/product/%s.json',
 	];
+	private const USER_AGENT = 'NextcloudPantry - https://github.com/chenasraf/nextcloud-pantry';
 
 	public function __construct(
 		private IClientService $clientService,
@@ -31,6 +39,7 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 
 	public function lookup(string $ean): ?BarcodeResult {
 		$candidates = match (true) {
+			strlen($ean) === 11 => [$ean, '0' . $ean, '00' . $ean],
 			strlen($ean) === 12 => [$ean, '0' . $ean],
 			strlen($ean) === 13 && str_starts_with($ean, '0') => [$ean, substr($ean, 1)],
 			default => [$ean],
@@ -40,9 +49,9 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 			foreach (self::ENDPOINTS as $endpoint) {
 				$url = sprintf($endpoint, rawurlencode($candidate));
 				try {
-				$response = $this->clientService->newClient()->get($url, [
-					'headers' => ['User-Agent' => self::USER_AGENT],
-					'timeout' => 10,
+					$response = $this->clientService->newClient()->get($url, [
+						'headers' => ['User-Agent' => self::USER_AGENT],
+						'timeout' => 10,
 					]);
 				} catch (\Throwable $e) {
 					$this->logger->info('Open Facts lookup failed for {ean}: {message}', [
@@ -55,34 +64,29 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 
 				$body = json_decode((string)$response->getBody(), true);
 				if (!is_array($body) || (int)($body['status'] ?? 0) !== 1 || !is_array($body['product'] ?? null)) {
+					// status 0 => product not found.
 					continue;
 				}
 
 				/** @var array<string, mixed> $product */
 				$product = $body['product'];
-				$brand = $this->firstCsv($product['brands'] ?? null);
-				$category = $this->firstCsv($product['categories'] ?? null);
-				$baseName = $this->pickName($product) ?? $category;
-				$size = $this->clean($product['quantity'] ?? null);
-
-				$parts = array_filter([
-					$brand !== null && ($baseName === null || stripos($baseName, $brand) !== 0) ? $brand : null,
-					$baseName,
-					$size !== null && ($baseName === null || stripos($baseName, $size) === false) ? $size : null,
-				]);
-
-				if ($parts === []) {
+				$brand = $this->firstOf((string)($product['brands'] ?? ''));
+				$category = $this->firstOf((string)($product['categories'] ?? ''));
+				$name = $this->pickName($product) ?? $category ?? $brand;
+				if ($name === null) {
+					// A row with no usable name is not worth caching.
 					continue;
 				}
 
+				$raw = json_encode($product);
 				return new BarcodeResult(
 					ean: $ean,
-					name: implode(' - ', $parts),
+					name: $name,
 					brand: $brand,
 					category: $category,
-					imageUrl: $this->clean($product['image_url'] ?? null),
+					imageUrl: $this->strOrNull($product['image_url'] ?? null),
 					provider: self::ID,
-					raw: json_encode($product) ?: null,
+					raw: $raw === false ? null : $raw,
 				);
 			}
 		}
@@ -98,20 +102,21 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 	 * @param array<string, mixed> $product
 	 */
 	private function pickName(array $product): ?string {
-		$lang = $this->clean($product['lang'] ?? null);
-		$keys = array_filter([
-			'product_name',
-			$lang ? "product_name_$lang" : null,
-			'product_name_en',
-			'generic_name',
-			$lang ? "generic_name_$lang" : null,
-			'generic_name_en',
-			'abbreviated_product_name',
-		]);
+		$lang = $this->strOrNull($product['lang'] ?? null);
+		$keys = [];
+		foreach (['product_name', 'generic_name'] as $base) {
+			$keys[] = $base;
+			if ($lang !== null) {
+				$keys[] = $base . '_' . $lang;
+			}
+			$keys[] = $base . '_en';
+		}
+		$keys[] = 'abbreviated_product_name';
 
 		foreach ($keys as $key) {
-			if (($val = $this->clean($product[$key] ?? null)) !== null) {
-				return $val;
+			$value = $this->strOrNull($product[$key] ?? null);
+			if ($value !== null) {
+				return $value;
 			}
 		}
 		return null;
@@ -121,11 +126,16 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 	 * Open Food Facts returns comma-separated lists for brands/categories.
 	 * Keep the first entry, which is the most specific/primary one.
 	 */
-	private function firstCsv(mixed $csv): ?string {
-		return is_string($csv) ? $this->clean(explode(',', $csv)[0] ?? '') : null;
+	private function firstOf(string $csv): ?string {
+		$first = trim(explode(',', $csv)[0] ?? '');
+		return $first === '' ? null : $first;
 	}
 
-	private function clean(mixed $value): ?string {
-		return is_string($value) && trim($value) !== '' ? trim($value) : null;
+	private function strOrNull(mixed $value): ?string {
+		if (!is_string($value)) {
+			return null;
+		}
+		$value = trim($value);
+		return $value === '' ? null : $value;
 	}
 }
