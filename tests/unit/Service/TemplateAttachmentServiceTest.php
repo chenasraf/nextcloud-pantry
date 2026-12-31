@@ -351,6 +351,36 @@ class TemplateAttachmentServiceTest extends TestCase {
 		$this->assertSame($learner, $this->svc->learningTemplate($list, 'Milk', self::anyone()));
 	}
 
+	public function testAHouseTemplateNeverLearnsFromAPrivateList(): void {
+		$list = $this->makeList(1, Checklist::KIND_CHECKLIST);
+		$list->setOwnerUid('alice');
+		$this->makeList(11, Checklist::KIND_TEMPLATE, 'Staples', everyList: true, learnItems: true);
+		$this->attachments->method('findTemplateIdsForList')->willReturn([]);
+		$this->itemMapper->method('findByList')->willReturn([]);
+
+		$this->assertNull($this->svc->learningTemplate($list, 'Milk', self::anyone()));
+		$this->assertSame([], $this->svc->templateEntries($list, 'Milk'));
+	}
+
+	public function testAPrivateTemplateServesOnlyListsPrivateToTheSamePerson(): void {
+		$house = $this->makeList(1, Checklist::KIND_CHECKLIST);
+		$mine = $this->makeList(2, Checklist::KIND_CHECKLIST);
+		$mine->setOwnerUid('alice');
+		$this->makeList(11, Checklist::KIND_TEMPLATE, 'Mine', everyList: true)->setOwnerUid('alice');
+		$this->attachments->method('findTemplateIdsForList')->willReturn([]);
+
+		$this->assertSame(['templateIds' => [], 'everyListTemplateIds' => []], $this->svc->forList($house));
+		$this->assertSame(['templateIds' => [], 'everyListTemplateIds' => [11]], $this->svc->forList($mine));
+	}
+
+	public function testAPrivateTemplateCannotBeAttachedToAHouseList(): void {
+		$house = $this->makeList(1, Checklist::KIND_CHECKLIST);
+		$this->makeList(11, Checklist::KIND_TEMPLATE, 'Mine')->setOwnerUid('alice');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->svc->setForList($house, [11], self::anyone());
+	}
+
 	public function testANameAnyAttachedTemplateHasIsNotLearned(): void {
 		$list = $this->makeList(1, Checklist::KIND_INVENTORY);
 		$this->makeList(10, Checklist::KIND_TEMPLATE, 'Hand-tuned', everyList: true);

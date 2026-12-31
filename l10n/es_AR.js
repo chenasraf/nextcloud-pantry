@@ -24,6 +24,7 @@ OC.L10N.register(
     "Categories" : "Categoría",
     "Currency" : "Moneda",
     "Clear" : "Borrar",
+    "Private" : "Privado",
     "Everyone" : "Todos",
     "Remove image" : "Eliminar imagen",
     "Archived" : "Archivado",

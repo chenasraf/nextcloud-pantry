@@ -40,6 +40,7 @@ OC.L10N.register(
     "Max" : "Максимално",
     "Currency" : "Валута",
     "Clear" : "Очисти",
+    "Private" : "Приватно",
     "Everyone" : "Сви",
     "Upload image" : "Отпреми слику",
     "Remove image" : "Уклони слику",

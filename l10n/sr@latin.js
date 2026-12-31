@@ -63,6 +63,7 @@ OC.L10N.register(
     "Link" : "Veza",
     "From:" : "Od:",
     "To:" : "Za:",
+    "Contact" : "Kontakt",
     "Newest first" : "Prvo novije",
     "Oldest first" : "prvo starije",
     "Trash" : "Smeće",

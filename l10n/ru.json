@@ -254,6 +254,7 @@
     "Edit item defaults" : "Изменить значения по умолчанию для пунктов",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Заранее заполняет повторение, магазины, категорию, метки, количество и настраиваемые поля новых пунктов.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Предварительно заполнять магазины, категорию, метки, количество и пользовательские поля новых пунктов.",
+    "Private" : "Не показывать",
     "Access:" : "Доступ:",
     "Everyone" : "Для всех",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Оставьте пустым, чтобы доступ к этому списку имели все роли. Выберите роли, чтобы ограничить доступ участниками этих ролей (у администраторов доступ есть всегда).",

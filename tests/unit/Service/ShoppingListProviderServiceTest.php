@@ -77,7 +77,10 @@ class ShoppingListProviderServiceTest extends TestCase {
 	}
 
 	/**
-	 * @param array{member?: bool, admin?: bool, canAddItems?: bool, roleAccess?: bool, share?: string|null} $rule
+	 * An admin holds every capability and role access to every house list, as
+	 * {@see PermissionService} resolves them.
+	 *
+	 * @param array{member?: bool, admin?: bool, owner?: bool, canAddItems?: bool, roleAccess?: bool, share?: string|null} $rule
 	 */
 	private function grant(array $rule): void {
 		if ($rule['member'] ?? true) {
@@ -85,9 +88,11 @@ class ShoppingListProviderServiceTest extends TestCase {
 		} else {
 			$this->auth->method('requireMember')->willThrowException(new ForbiddenException('Not a member of this house'));
 		}
-		$this->permissions->method('isAdmin')->willReturn($rule['admin'] ?? false);
-		$this->permissions->method('can')->willReturnCallback(fn (int $h, string $u, string $cap) => $cap === 'canAddItems' && ($rule['canAddItems'] ?? false));
-		$this->permissions->method('hasRoleAccessToList')->willReturn($rule['roleAccess'] ?? false);
+		$admin = $rule['admin'] ?? false;
+		$this->permissions->method('isAdmin')->willReturn($admin);
+		$this->permissions->method('isListOwner')->willReturn($rule['owner'] ?? false);
+		$this->permissions->method('can')->willReturnCallback(fn (int $h, string $u, string $cap) => $cap === 'canAddItems' && ($rule['canAddItems'] ?? $admin));
+		$this->permissions->method('hasRoleAccessToList')->willReturn($rule['roleAccess'] ?? $admin);
 		$this->permissions->method('listShareLevel')->willReturn($rule['share'] ?? null);
 	}
 
@@ -102,6 +107,8 @@ class ShoppingListProviderServiceTest extends TestCase {
 			'adder with a view share' => [['canAddItems' => true, 'share' => Share::PERM_VIEW], false],
 			'adder without access to the list' => [['canAddItems' => true], false],
 			'role access without canAddItems' => [['roleAccess' => true], false],
+			'owner of a private list without canAddItems' => [['owner' => true], true],
+			'admin without access to a private list' => [['admin' => true, 'roleAccess' => false], false],
 			'not a member' => [['member' => false, 'admin' => true], false],
 		];
 	}

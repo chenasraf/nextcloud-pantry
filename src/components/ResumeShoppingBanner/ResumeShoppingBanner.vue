@@ -68,7 +68,7 @@ const bannerText = computed(() => {
   if (!store) {
     // Storeless trip (or store not yet resolved): elapsed only.
     // TRANSLATORS: Resume banner for a shopping trip with no store. {elapsed} is a duration like "15 min".
-    return t('pantry', 'Shopping · {elapsed}', { elapsed }, undefined, raw)
+    return t('pantry', 'Shopping · {elapsed}', { elapsed }, raw)
   }
   const pos = storePosition(s)
   if (pos) {
@@ -82,12 +82,11 @@ const bannerText = computed(() => {
         total: String(pos.total),
         elapsed,
       },
-      undefined,
       raw,
     )
   }
   // TRANSLATORS: Resume banner. {store} is a store name, {elapsed} a duration like "15 min".
-  return t('pantry', 'Shopping at {store} · {elapsed}', { store, elapsed }, undefined, raw)
+  return t('pantry', 'Shopping at {store} · {elapsed}', { store, elapsed }, raw)
 })
 
 // Fetch `current` on mount and on route changes into a list view — no continuous

@@ -102,6 +102,10 @@ final class ExpectedColumns {
 			// hydration as the item defaults above.
 			self::col('lists', 'restock_checklist_id', Types::BIGINT, ['notnull' => false, 'length' => 20]),
 
+			// lists — private list owner (Version61). Every list access check
+			// reads it, so a missing column would leave private lists open.
+			self::col('lists', 'owner_uid', Types::STRING, ['notnull' => false, 'length' => 64, 'default' => null]),
+
 			// categories — list scoping (Version27); category queries filter on
 			// list_id, so a missing column breaks category loading and the
 			// category-sorted item list.

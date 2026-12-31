@@ -37,6 +37,7 @@ OC.L10N.register(
     "Max" : "Maks.",
     "Currency" : "Valuta",
     "Clear" : "Izbriši",
+    "Private" : "Privatna",
     "Everyone" : "Svi",
     "Upload image" : "Uvezi sliku",
     "Remove image" : "Ukloni sliku",

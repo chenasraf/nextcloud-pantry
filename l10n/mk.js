@@ -30,6 +30,7 @@ OC.L10N.register(
     "Categories" : "Категории",
     "Currency" : "Валута",
     "Clear" : "Исчисти",
+    "Private" : "Приватност",
     "Everyone" : "Сите",
     "Remove image" : "Отстрани ја фотографијата",
     "Archived" : "Архивирано",

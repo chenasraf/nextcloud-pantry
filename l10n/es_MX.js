@@ -29,6 +29,7 @@ OC.L10N.register(
     "Categories" : "Categorías",
     "Currency" : "Divisa",
     "Clear" : "Limpiar",
+    "Private" : "Privado",
     "Everyone" : "Todos",
     "Remove image" : "Eliminar imagen",
     "Archived" : "Archivado",

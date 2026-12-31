@@ -256,6 +256,7 @@ OC.L10N.register(
     "Edit item defaults" : "編輯項目預設值",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "預先填入新項目的重複設定、商店、類別、標籤、數量及自訂欄位。",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "預先填入新項目的商店、分類、標籤、數量及自訂欄位。",
+    "Private" : "私人",
     "Access:" : "存取權限：",
     "Everyone" : "所有人",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "【待校對】Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access).",

@@ -12,6 +12,7 @@ use OCA\Pantry\Permission\Permission;
 use OCA\Pantry\ResponseDefinitions;
 use OCA\Pantry\Service\CategoryService;
 use OCA\Pantry\Service\HouseAuthService;
+use OCA\Pantry\Service\PermissionService;
 use OCA\Pantry\Service\PrefsService;
 use OCA\Pantry\Service\StoreService;
 use OCP\AppFramework\Http;
@@ -39,6 +40,7 @@ final class CategoryController extends OCSController {
 		private HouseAuthService $auth,
 		private PrefsService $prefs,
 		private IUserSession $userSession,
+		private PermissionService $permissions,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -62,7 +64,10 @@ final class CategoryController extends OCSController {
 			$uid = $this->requireUid();
 			$this->auth->requireMember($houseId, $uid);
 			$sortBy = $this->prefs->getCategorySort($uid, $houseId);
-			$all = $this->categories->listForHouse($houseId, $sortBy);
+			$all = array_values(array_filter(
+				$this->categories->listForHouse($houseId, $sortBy),
+				fn ($c) => $this->permissions->canSeeListScoped($houseId, $uid, $c->getListId()),
+			));
 			$sliced = array_slice($all, max(0, $offset), max(0, $limit));
 			return new DataResponse(array_map(fn ($c) => $c->jsonSerialize(), $sliced));
 		});

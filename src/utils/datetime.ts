@@ -11,8 +11,7 @@ export function formatDuration(seconds: number): string {
   const minutes = Math.floor(Math.max(0, seconds) / 60)
   // sanitize:false so the leading "<" is not turned into "&lt;" by DOMPurify
   // (the string is a hardcoded literal and rendered as plain text anyway).
-  if (minutes < 1)
-    return t('pantry', '< 1 min', undefined, undefined, { escape: false, sanitize: false })
+  if (minutes < 1) return t('pantry', '< 1 min', undefined, { escape: false, sanitize: false })
   const hours = Math.floor(minutes / 60)
   const mins = minutes % 60
   if (hours < 1) return n('pantry', '%n min', '%n min', mins)

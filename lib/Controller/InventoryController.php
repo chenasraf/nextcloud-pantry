@@ -171,6 +171,7 @@ final class InventoryController extends ListKindOCSController {
 	 * @param string|null $description Optional description.
 	 * @param string|null $icon Optional icon key.
 	 * @param string|null $color Optional accent color (hex, e.g. "#03a9f4"). Null clears.
+	 * @param bool $private Make the inventory private to the caller: only they and the people they share it with can see it.
 	 *
 	 * @return DataResponse<Http::STATUS_OK, PantryInventory, array{}>
 	 *
@@ -179,8 +180,51 @@ final class InventoryController extends ListKindOCSController {
 	#[ApiRoute(verb: 'POST', url: '/api/houses/{houseId}/inventories')]
 	#[NoAdminRequired]
 	#[Permission(['canCreateLists'])]
-	public function createInventory(int $houseId, string $name, ?string $description = null, ?string $icon = null, ?string $color = null): DataResponse {
-		return $this->doCreateList($houseId, $name, $description, $icon, $color);
+	public function createInventory(int $houseId, string $name, ?string $description = null, ?string $icon = null, ?string $color = null, bool $private = false): DataResponse {
+		return $this->doCreateList($houseId, $name, $description, $icon, $color, [], $private);
+	}
+
+	/**
+	 * Make an inventory private or share it with the house
+	 *
+	 * Only a house admin can make a house inventory private, and it becomes
+	 * theirs. Only the owner of a private inventory can share it with the house
+	 * again.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Inventory id.
+	 * @param bool $private Whether the inventory is private to the caller.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryInventory, array{}>
+	 *
+	 * 200: Privacy updated
+	 */
+	#[ApiRoute(verb: 'PUT', url: '/api/houses/{houseId}/inventories/{listId}/privacy', requirements: ['listId' => '\d+'])]
+	#[NoAdminRequired]
+	#[Permission]
+	public function setInventoryPrivacy(int $houseId, int $listId, bool $private): DataResponse {
+		return $this->doSetPrivacy($houseId, $listId, $private);
+	}
+
+	/**
+	 * Hand an inventory to another member as their private inventory
+	 *
+	 * The owner of a private inventory can hand it to any member of the house.
+	 * A house admin can make a house inventory private for a member.
+	 *
+	 * @param int $houseId House id.
+	 * @param int $listId Inventory id.
+	 * @param string $ownerUid Account of the member who becomes the owner.
+	 *
+	 * @return DataResponse<Http::STATUS_OK, PantryInventory, array{}>
+	 *
+	 * 200: Owner updated
+	 */
+	#[ApiRoute(verb: 'PUT', url: '/api/houses/{houseId}/inventories/{listId}/owner', requirements: ['listId' => '\d+'])]
+	#[NoAdminRequired]
+	#[Permission]
+	public function setInventoryOwner(int $houseId, int $listId, string $ownerUid): DataResponse {
+		return $this->doSetOwner($houseId, $listId, $ownerUid);
 	}
 
 	/**

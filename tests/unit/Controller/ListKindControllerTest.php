@@ -55,6 +55,10 @@ class ListKindControllerTest extends TestCase {
 	private ChecklistService $lists;
 	/** @var PermissionService&MockObject */
 	private PermissionService $permissions;
+	/** @var list<int> Lists the caller cannot open. */
+	private array $deniedLists = [];
+	/** @var (HouseAuthService&MockObject)|null */
+	private ?HouseAuthService $auth = null;
 	/** @var TemplateAttachmentService&MockObject */
 	private TemplateAttachmentService $attachments;
 	/** @var TemplateCopyService&MockObject */
@@ -92,6 +96,10 @@ class ListKindControllerTest extends TestCase {
 		$this->templateCopy = $this->createMock(TemplateCopyService::class);
 		$this->permissions = $this->createMock(PermissionService::class);
 		$this->permissions->method('isAdmin')->willReturn(true);
+		$this->permissions->method('can')->willReturn(true);
+		$this->permissions->method('canAccessList')->willReturnCallback(
+			fn (int $h, string $u, int $listId): bool => !in_array($listId, $this->deniedLists, true),
+		);
 		$this->shares = $this->createMock(ShareService::class);
 		$this->shares->method('userShareMap')->willReturn([]);
 	}
@@ -125,7 +133,7 @@ class ListKindControllerTest extends TestCase {
 			$this->createMock(ItemPriceMapper::class),
 			$this->createMock(FieldValueMapper::class),
 			$this->createMock(FieldDefinitionService::class),
-			$this->createMock(HouseAuthService::class),
+			$this->auth ?? $this->createMock(HouseAuthService::class),
 			$houses,
 			$this->createMock(ImageService::class),
 			$this->notifications,
@@ -153,6 +161,136 @@ class ListKindControllerTest extends TestCase {
 		$list->setKind($kind);
 		$list->setName('Weekly staples');
 		return $list;
+	}
+
+	public function testAnAdminMakesAHouseListPrivateToThemselves(): void {
+		$list = $this->makeList(Checklist::KIND_CHECKLIST);
+		$this->lists->method('getList')->willReturn($list);
+		$this->lists->expects($this->once())->method('setOwner')->with($list, 'alice')
+			->willReturnCallback(static function (Checklist $l, ?string $owner): Checklist {
+				$l->setOwnerUid($owner);
+				return $l;
+			});
+
+		$data = $this->makeController(ChecklistController::class)->setListPrivacy(1, 7, true)->getData();
+
+		$this->assertTrue($data['isPrivate']);
+		$this->assertSame('alice', $data['ownerUid']);
+	}
+
+	public function testOnlyAnAdminMakesAHouseListPrivate(): void {
+		$this->permissions = $this->createMock(PermissionService::class);
+		$this->permissions->method('isAdmin')->willReturn(false);
+		$this->lists->method('getList')->willReturn($this->makeList(Checklist::KIND_CHECKLIST));
+		$this->lists->expects($this->never())->method('setOwner');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->makeController(ChecklistController::class)->setListPrivacy(1, 7, true);
+	}
+
+	public function testOnlyTheOwnerSharesAPrivateListWithTheHouse(): void {
+		$list = $this->makeList(Checklist::KIND_INVENTORY);
+		$list->setOwnerUid('bob');
+		$this->lists->method('getList')->willReturn($list);
+		$this->lists->expects($this->never())->method('setOwner');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->makeController(InventoryController::class)->setInventoryPrivacy(1, 7, false);
+	}
+
+	public function testTheOwnerSharesTheirPrivateListWithTheHouse(): void {
+		$list = $this->makeList(Checklist::KIND_TEMPLATE);
+		$list->setOwnerUid('alice');
+		$this->lists->method('getList')->willReturn($list);
+		$this->lists->expects($this->once())->method('setOwner')->with($list, null)
+			->willReturnCallback(static function (Checklist $l, ?string $owner): Checklist {
+				$l->setOwnerUid($owner);
+				return $l;
+			});
+
+		$data = $this->makeController(TemplateController::class)->setTemplatePrivacy(1, 7, false)->getData();
+
+		$this->assertFalse($data['isPrivate']);
+	}
+
+	private static function ownerSetter(): \Closure {
+		return static function (Checklist $l, ?string $owner): Checklist {
+			$l->setOwnerUid($owner);
+			return $l;
+		};
+	}
+
+	public function testTheOwnerHandsTheirPrivateListToAnotherMember(): void {
+		$list = $this->makeList(Checklist::KIND_CHECKLIST);
+		$list->setOwnerUid('alice');
+		$this->lists->method('getList')->willReturn($list);
+		$this->lists->expects($this->once())->method('setOwner')->with($list, 'bob')->willReturnCallback(self::ownerSetter());
+
+		$data = $this->makeController(ChecklistController::class)->setListOwner(1, 7, 'bob')->getData();
+
+		$this->assertSame('bob', $data['ownerUid']);
+	}
+
+	public function testAnAdminMakesAHouseListPrivateForAMember(): void {
+		$list = $this->makeList(Checklist::KIND_INVENTORY);
+		$this->lists->method('getList')->willReturn($list);
+		$this->lists->expects($this->once())->method('setOwner')->with($list, 'bob')->willReturnCallback(self::ownerSetter());
+
+		$data = $this->makeController(InventoryController::class)->setInventoryOwner(1, 7, 'bob')->getData();
+
+		$this->assertTrue($data['isPrivate']);
+		$this->assertSame('bob', $data['ownerUid']);
+	}
+
+	public function testOnlyTheOwnerHandsOverAPrivateList(): void {
+		$list = $this->makeList(Checklist::KIND_TEMPLATE);
+		$list->setOwnerUid('bob');
+		$this->lists->method('getList')->willReturn($list);
+		$this->lists->expects($this->never())->method('setOwner');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->makeController(TemplateController::class)->setTemplateOwner(1, 7, 'alice');
+	}
+
+	public function testANonAdminCannotGiveAwayAHouseList(): void {
+		$this->permissions = $this->createMock(PermissionService::class);
+		$this->permissions->method('isAdmin')->willReturn(false);
+		$this->lists->method('getList')->willReturn($this->makeList(Checklist::KIND_CHECKLIST));
+		$this->lists->expects($this->never())->method('setOwner');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->makeController(ChecklistController::class)->setListOwner(1, 7, 'bob');
+	}
+
+	public function testAListGoesOnlyToAMemberOfTheHouse(): void {
+		$list = $this->makeList(Checklist::KIND_CHECKLIST);
+		$list->setOwnerUid('alice');
+		$this->lists->method('getList')->willReturn($list);
+		$this->auth = $this->createMock(HouseAuthService::class);
+		$this->auth->method('requireMember')->willReturnCallback(static function (int $h, string $uid): \OCA\Pantry\Db\HouseMember {
+			if ($uid === 'mallory') {
+				throw new \OCA\Pantry\Exception\ForbiddenException('Not a member of this house');
+			}
+			return new \OCA\Pantry\Db\HouseMember();
+		});
+		$this->lists->expects($this->never())->method('setOwner');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSBadRequestException::class);
+		$this->makeController(ChecklistController::class)->setListOwner(1, 7, 'mallory');
+	}
+
+	public function testCreatingAPrivateListMakesTheCallerItsOwner(): void {
+		$this->lists->expects($this->once())->method('createList')
+			->with(1, 'Mine', null, null, null, [], Checklist::KIND_CHECKLIST, 'alice')
+			->willReturnCallback(function (): Checklist {
+				$list = $this->makeList(Checklist::KIND_CHECKLIST);
+				$list->setOwnerUid('alice');
+				return $list;
+			});
+
+		$data = $this->makeController(ChecklistController::class)->createList(1, 'Mine', private: true)->getData();
+
+		$this->assertTrue($data['isPrivate']);
 	}
 
 	public function testTemplateResponseLeavesOutChecklistOnlyFields(): void {
@@ -258,7 +396,7 @@ class ListKindControllerTest extends TestCase {
 				return $items;
 			},
 		);
-		$this->permissions->method('canAccessList')->willReturnCallback(static fn (int $h, string $u, int $listId): bool => $listId !== 8);
+		$this->deniedLists = [8];
 
 		$data = $this->makeController(InventoryController::class)->indexHouseInventoryItems(1)->getData();
 
@@ -394,6 +532,50 @@ class ListKindControllerTest extends TestCase {
 
 		$this->makeController(InventoryController::class)
 			->updateInventoryItem(1, 7, 3, stockMode: 'level', target: '');
+	}
+
+	private function itemWithImage(): ChecklistItem {
+		$item = new ChecklistItem();
+		$item->setId(3);
+		$item->setListId(7);
+		$item->setName('Eggs');
+		$item->setImageFileId(50);
+		$item->setImageUploadedBy('bob');
+		return $item;
+	}
+
+	public function testItemUpdatesRefuseToPointTheImageAtAnotherFile(): void {
+		$this->lists->method('getList')->willReturn($this->makeList(Checklist::KIND_INVENTORY));
+		$this->lists->method('getItem')->willReturn($this->itemWithImage());
+		$this->lists->expects($this->never())->method('updateItem');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSBadRequestException::class);
+		$this->makeController(InventoryController::class)
+			->updateInventoryItem(1, 7, 3, imageFileId: 51);
+	}
+
+	public function testItemUpdatesClearTheImageAndItsUploader(): void {
+		$item = $this->itemWithImage();
+		$this->lists->method('getList')->willReturn($this->makeList(Checklist::KIND_INVENTORY));
+		$this->lists->method('getItem')->willReturn($item);
+		$this->lists->expects($this->once())->method('updateItem')
+			->with(3, ['imageFileId' => null, 'imageUploadedBy' => null])
+			->willReturn($item);
+
+		$this->makeController(InventoryController::class)
+			->updateInventoryItem(1, 7, 3, imageFileId: 0);
+	}
+
+	public function testItemUpdatesAcceptTheImageResentUnchanged(): void {
+		$item = $this->itemWithImage();
+		$this->lists->method('getList')->willReturn($this->makeList(Checklist::KIND_INVENTORY));
+		$this->lists->method('getItem')->willReturn($item);
+		$this->lists->expects($this->once())->method('updateItem')
+			->with(3, ['name' => 'Free-range eggs'])
+			->willReturn($item);
+
+		$this->makeController(InventoryController::class)
+			->updateInventoryItem(1, 7, 3, name: 'Free-range eggs', imageFileId: 50);
 	}
 
 	public function testInventoryItemsAreAddedWithoutRecurrence(): void {

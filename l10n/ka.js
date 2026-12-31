@@ -28,6 +28,7 @@ OC.L10N.register(
     "No category" : "No category",
     "Categories" : "Categories",
     "Clear" : "Clear",
+    "Private" : "Private",
     "Everyone" : "Everyone",
     "Delete permanently" : "Delete permanently",
     "Restore" : "Restore",

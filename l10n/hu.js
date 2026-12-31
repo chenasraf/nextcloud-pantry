@@ -40,6 +40,7 @@ OC.L10N.register(
     "Max" : "Max",
     "Currency" : "Pénznem",
     "Clear" : "Törlés",
+    "Private" : "Privát",
     "Everyone" : "Mindenki",
     "Upload image" : "Kép feltöltése",
     "Remove image" : "Kép eltávolítása",

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Pantry\Db;
 
 use OCA\Pantry\AppInfo\Application;
+use OCA\Pantry\Event\HouseAccessChangedEvent;
 use OCA\Pantry\Event\ListDeletedEvent;
 use OCA\Pantry\Event\ListStateChangedEvent;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -33,6 +34,9 @@ class ChecklistMapper extends QBMapper {
 		$list = parent::update($entity);
 		if (isset($changed['deletedAt']) || isset($changed['archivedAt'])) {
 			$this->dispatcher->dispatchTyped(new ListStateChangedEvent((int)$list->getId()));
+		}
+		if (isset($changed['ownerUid'])) {
+			$this->dispatcher->dispatchTyped(new HouseAccessChangedEvent($list->getHouseId()));
 		}
 		return $list;
 	}
@@ -195,12 +199,44 @@ class ChecklistMapper extends QBMapper {
 	}
 
 	/**
-	 * Hard-delete every soft-deleted list of a kind in the house.
+	 * The owner of a private list, or null for a house list or a missing one.
+	 */
+	public function findOwnerUid(int $id): ?string {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('owner_uid')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+		$result = $qb->executeQuery();
+		$owner = $result->fetchOne();
+		$result->closeCursor();
+		return is_string($owner) && $owner !== '' ? $owner : null;
+	}
+
+	/**
+	 * Every private list an account owns, in any house and any state.
 	 *
+	 * @return Checklist[]
+	 */
+	public function findOwnedBy(string $uid): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('owner_uid', $qb->createNamedParameter($uid)));
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Hard-delete every soft-deleted list of a kind in the house that
+	 * `$include` accepts (all of them when it is null).
+	 *
+	 * @param (\Closure(Checklist): bool)|null $include
 	 * @return Checklist[] The rows that were removed (so callers can clean items).
 	 */
-	public function emptyTrashForHouse(int $houseId, ?string $kind = null): array {
+	public function emptyTrashForHouse(int $houseId, ?string $kind = null, ?\Closure $include = null): array {
 		$rows = $this->findDeletedByHouse($houseId, $kind);
+		if ($include !== null) {
+			$rows = array_values(array_filter($rows, $include));
+		}
 		foreach ($rows as $row) {
 			$this->delete($row);
 		}

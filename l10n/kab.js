@@ -29,6 +29,7 @@ OC.L10N.register(
     "All categories" : "Akk taggayin",
     "Categories" : "Taggayin",
     "Clear" : "Ṣfeḍ",
+    "Private" : "Uslig",
     "Everyone" : "Yal yiwen",
     "Archived" : "Aɣbar",
     "Delete permanently" : "Kkes-it i lebda",

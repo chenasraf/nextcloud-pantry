@@ -41,6 +41,7 @@ OC.L10N.register(
     "Max" : "Щонайбільше",
     "Currency" : "Валюта",
     "Clear" : "Очистити",
+    "Private" : "Приватно",
     "Everyone" : "Всі",
     "Upload image" : "Завантажити зображення",
     "Remove image" : "Вилучити зображення",

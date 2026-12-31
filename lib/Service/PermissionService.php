@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Pantry\Service;
 
+use OCA\Pantry\Db\Checklist;
+use OCA\Pantry\Db\ChecklistMapper;
 use OCA\Pantry\Db\HouseMemberRoleMapper;
 use OCA\Pantry\Db\ListRoleMapper;
 use OCA\Pantry\Db\Role;
@@ -24,12 +26,50 @@ class PermissionService {
 	public const LEVEL_VIEW = Share::PERM_VIEW;
 	public const LEVEL_EDIT = Share::PERM_EDIT;
 
+	/** @var array<int, string|null> */
+	private array $owners = [];
+
 	public function __construct(
 		private RoleMapper $roleMapper,
 		private HouseMemberRoleMapper $memberRoleMapper,
 		private ListRoleMapper $listRoleMapper,
 		private ShareMapper $shareMapper,
+		private ChecklistMapper $checklistMapper,
 	) {
+	}
+
+	/**
+	 * The owner of a private list, or null for a house list.
+	 */
+	public function listOwner(int $listId): ?string {
+		if (!array_key_exists($listId, $this->owners)) {
+			$this->owners[$listId] = $this->checklistMapper->findOwnerUid($listId);
+		}
+		return $this->owners[$listId];
+	}
+
+	/**
+	 * Record a list's owner after it changes, so checks later in the same
+	 * request see the new value.
+	 */
+	public function rememberList(Checklist $list): void {
+		$this->owners[(int)$list->getId()] = $list->isPrivate() ? $list->getOwnerUid() : null;
+	}
+
+	public function isListOwner(int $listId, string $uid): bool {
+		return $this->listOwner($listId) === $uid;
+	}
+
+	/**
+	 * Whether a house-wide listing may show something scoped to a list (a
+	 * category, label or field): always for a house-wide one or a house
+	 * list's, and for a private list's only to those who can open the list.
+	 */
+	public function canSeeListScoped(int $houseId, string $uid, ?int $listId): bool {
+		if ($listId === null || $this->listOwner($listId) === null) {
+			return true;
+		}
+		return $this->canAccessList($houseId, $uid, $listId);
 	}
 
 	/**
@@ -102,32 +142,36 @@ class PermissionService {
 	}
 
 	/**
-	 * Whether a user may access a specific checklist. Admins always may; a list
-	 * with no explicit role rows is open to everyone; a user holding one of the
-	 * list's allowed roles may; and a user with a direct share on the list may.
+	 * Whether a user may access a specific checklist: through
+	 * {@see self::hasRoleAccessToList()}, or a direct share on the list.
 	 */
 	public function canAccessList(int $houseId, string $uid, int $listId): bool {
 		if ($this->hasRoleAccessToList($houseId, $uid, $listId)) {
 			return true;
 		}
-		return $this->listShareLevel($uid, $listId) !== null;
+		return $this->listShareLevel($houseId, $uid, $listId) !== null;
 	}
 
 	/**
 	 * The level of a direct per-user share on a checklist, or null if none.
 	 * One of LEVEL_VIEW, LEVEL_EDIT.
 	 */
-	public function listShareLevel(string $uid, int $listId): ?string {
-		$share = $this->shareMapper->findForUserAndEntity($uid, Share::TYPE_CHECKLIST, $listId);
+	public function listShareLevel(int $houseId, string $uid, int $listId): ?string {
+		$share = $this->shareMapper->findForUserAndEntity($houseId, $uid, Share::TYPE_CHECKLIST, $listId);
 		return $share?->getPermission();
 	}
 
 	/**
-	 * Role-based access to a checklist, ignoring per-user shares. Admins always
-	 * may; a list with no explicit role rows is open to everyone; otherwise the
-	 * user must hold at least one of the list's allowed roles.
+	 * Access to a checklist without counting per-user shares. A private list
+	 * admits only its owner, admins included in the refusal. Otherwise admins
+	 * always may; a list with no explicit role rows is open to everyone; and
+	 * anyone else must hold at least one of the list's allowed roles.
 	 */
 	public function hasRoleAccessToList(int $houseId, string $uid, int $listId): bool {
+		$owner = $this->listOwner($listId);
+		if ($owner !== null) {
+			return $owner === $uid;
+		}
 		$allowed = $this->listRoleMapper->findRoleIdsForList($listId);
 		if ($allowed === []) {
 			return true;
@@ -150,6 +194,9 @@ class PermissionService {
 			case Share::TYPE_CHECKLIST:
 				if (!$this->hasRoleAccessToList($houseId, $uid, $entityId)) {
 					return self::LEVEL_NONE;
+				}
+				if ($this->isListOwner($entityId, $uid)) {
+					return self::LEVEL_EDIT;
 				}
 				return $this->can($houseId, $uid, 'canEditLists') ? self::LEVEL_EDIT : self::LEVEL_VIEW;
 			case Share::TYPE_NOTE:

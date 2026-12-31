@@ -39,6 +39,7 @@ OC.L10N.register(
     "Max" : "Največ",
     "Currency" : "Denarna enota",
     "Clear" : "Počisti",
+    "Private" : "Zasebno",
     "Everyone" : "Vsi",
     "Remove image" : "Odstrani sliko",
     "Archived" : "Arhivirano",

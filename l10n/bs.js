@@ -58,6 +58,7 @@ OC.L10N.register(
     "Enabled" : "Aktivirano",
     "Link" : "Veza",
     "Location" : "Lokacija",
+    "Contact" : "Kontakt",
     "Update" : "Ažuriraj",
     "Trash" : "Smeće",
     "Export" : "Izvezi",

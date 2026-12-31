@@ -63,7 +63,7 @@ final class ShareController extends OCSController {
 			if (!$this->shares->canView($houseId, $uid, $type, $entityId)) {
 				throw new ForbiddenException('No access to this item');
 			}
-			$shares = self::limitList($this->shares->listForEntity($type, $entityId), $limit);
+			$shares = self::limitList($this->shares->listForEntity($houseId, $type, $entityId), $limit);
 			return new DataResponse(array_map(fn ($s) => $s->jsonSerialize(), $shares));
 		});
 	}

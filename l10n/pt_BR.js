@@ -252,6 +252,7 @@ OC.L10N.register(
     "Edit item defaults" : "Editar os valores padrão para itens",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Preencher previamente a recorrência, as lojas, a categoria, as etiquetas, a quantidade e os campos personalizados dos novos itens.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Preencha previamente os campos “lojas”, “categoria”, “rótulos”, “quantidade” e “campos personalizados” dos novos itens.",
+    "Private" : "Privado",
     "Access:" : "Acesso:",
     "Everyone" : "Todos",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Deixe em branco para permitir que todas as funções tenham acesso a esta lista. Selecione as funções para restringir o acesso aos seus membros (os administradores sempre têm acesso).",

@@ -121,8 +121,9 @@ export function useChecklists(houseId: number, kind: ListKind = 'checklist') {
     icon?: string | null,
     color?: string | null,
     attachments?: ChecklistFormData['attachments'],
+    isPrivate = false,
   ): Promise<Checklist> {
-    const created = await resource.createList(houseId, name, description, icon, color)
+    const created = await resource.createList(houseId, name, description, icon, color, isPrivate)
     lists.value = [...lists.value, created]
     if (attachments && 'templateLists' in attachments) {
       const { everyList, listIds, learnItems, updateItems, updateSkipFields } =
@@ -145,6 +146,19 @@ export function useChecklists(houseId: number, kind: ListKind = 'checklist') {
   /** Swap in a list the server returned from an update made elsewhere. */
   function replace(updated: Checklist): void {
     lists.value = lists.value.map((l) => (l.id === updated.id ? updated : l))
+  }
+
+  async function setPrivacy(listId: number, isPrivate: boolean): Promise<Checklist> {
+    const updated = await resource.setPrivacy(houseId, listId, isPrivate)
+    replace(updated)
+    return updated
+  }
+
+  /** Hand a list to another member; it leaves the caller's lists, as it is no longer theirs. */
+  async function setOwner(listId: number, ownerUid: string): Promise<Checklist> {
+    const updated = await resource.setOwner(houseId, listId, ownerUid)
+    lists.value = lists.value.filter((l) => l.id !== listId)
+    return updated
   }
 
   async function update(
@@ -251,6 +265,8 @@ export function useChecklists(houseId: number, kind: ListKind = 'checklist') {
     loadArchived,
     create,
     update,
+    setPrivacy,
+    setOwner,
     replace,
     remove,
     restore,

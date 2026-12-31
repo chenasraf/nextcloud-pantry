@@ -76,7 +76,7 @@ class ImageService {
 			return null;
 		}
 		$node = $nodes[0];
-		if (!$node instanceof File) {
+		if (!$node instanceof File || !str_starts_with($node->getMimetype(), 'image/')) {
 			return null;
 		}
 		$bytes = $node->getContent();

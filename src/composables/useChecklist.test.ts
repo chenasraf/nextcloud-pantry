@@ -4,6 +4,8 @@ import type { Checklist, ChecklistItem } from '@/api/types'
 const mockApi = vi.hoisted(() => ({
   listLists: vi.fn(),
   createList: vi.fn(),
+  setPrivacy: vi.fn(),
+  setOwner: vi.fn(),
   updateList: vi.fn(),
   deleteList: vi.fn(),
   reorderLists: vi.fn(),
@@ -185,9 +187,52 @@ describe('useChecklists', () => {
         'desc',
         'cart',
         undefined,
+        false,
       )
       expect(result).toEqual(newList)
       expect(c.lists.value).toHaveLength(1)
+    })
+
+    it('creates a private list', async () => {
+      const houseCounter = 105
+      mockApi.listLists.mockResolvedValue([])
+      mockApi.createList.mockResolvedValue(makeList({ id: 9, isPrivate: true }))
+
+      const c = useChecklists(houseCounter)
+      await c.load()
+      await c.create('Mine', null, null, null, undefined, true)
+
+      expect(mockApi.createList).toHaveBeenCalledWith(houseCounter, 'Mine', null, null, null, true)
+    })
+  })
+
+  describe('setPrivacy', () => {
+    it('swaps in the list the server returns', async () => {
+      const houseCounter = 106
+      mockApi.listLists.mockResolvedValue([makeList({ id: 3 })])
+      mockApi.setPrivacy.mockResolvedValue(makeList({ id: 3, isPrivate: true, ownerUid: 'alice' }))
+
+      const c = useChecklists(houseCounter)
+      await c.load()
+      await c.setPrivacy(3, true)
+
+      expect(mockApi.setPrivacy).toHaveBeenCalledWith(houseCounter, 3, true)
+      expect(c.lists.value[0].isPrivate).toBe(true)
+    })
+  })
+
+  describe('setOwner', () => {
+    it('drops a list handed to someone else', async () => {
+      const houseCounter = 107
+      mockApi.listLists.mockResolvedValue([makeList({ id: 3 }), makeList({ id: 4 })])
+      mockApi.setOwner.mockResolvedValue(makeList({ id: 3, isPrivate: true, ownerUid: 'bob' }))
+
+      const c = useChecklists(houseCounter)
+      await c.load()
+      await c.setOwner(3, 'bob')
+
+      expect(mockApi.setOwner).toHaveBeenCalledWith(houseCounter, 3, 'bob')
+      expect(c.lists.value.map((l) => l.id)).toEqual([4])
     })
   })
 

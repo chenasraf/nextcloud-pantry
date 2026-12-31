@@ -44,6 +44,7 @@ OC.L10N.register(
     "Max" : "ئەڭ چوڭ",
     "Currency" : "پۇل",
     "Clear" : "تازلا",
+    "Private" : "شەخسىي",
     "Everyone" : "ھەممەيلەن",
     "Upload image" : "رەسىم يوللاش",
     "Archived" : "ئارخىپلاشتۇرۇلغان",

@@ -29,6 +29,7 @@ OC.L10N.register(
     "Duplicate" : "Хуулбарлах",
     "Categories" : "—Ç”©—Ä”©–ª",
     "Clear" : "Цэвэрлэх",
+    "Private" : "Далд",
     "Everyone" : "–ë“Ø—Ö —Ö—ç—Ä—ç–≥–ª—ç–≥—á–∏–¥",
     "Upload image" : "Зураг байршуулах",
     "Remove image" : "Зургийг хасах",

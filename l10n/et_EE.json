@@ -184,6 +184,7 @@
     "Item defaults:" : "Kirje vaikimisi väärtused:",
     "Edit item defaults" : "Muuda kirjete vaikimisi väärtusi",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Eeltäida uute kirjete korduvust, poodide nimesid, kategooriaid, silte, koguseid ja enda lisatud välju.",
+    "Private" : "Privaatne",
     "Access:" : "Ligipääs:",
     "Everyone" : "Igaüks",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Kui tahad, et kõik rollid saavad loendile ligi, siis jäta tühjaks. Ligipääsu piiramiseks vali soovitud rollid (peakasutajatel on ligipääs alati olemas).",

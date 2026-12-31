@@ -60,6 +60,7 @@ class NotificationServiceTest extends TestCase {
 			$this->userManager,
 			$this->config,
 			$this->createMock(LoggerInterface::class),
+			$this->createMock(\OCA\Pantry\Service\PermissionService::class),
 		);
 
 		$this->urlGenerator->method('linkToRouteAbsolute')->willReturn('https://example.com/apps/pantry/');

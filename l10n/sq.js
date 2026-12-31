@@ -24,6 +24,7 @@ OC.L10N.register(
     "Categories" : "Kategoritë",
     "Currency" : "Monedhë",
     "Clear" : "Pastro",
+    "Private" : "Private",
     "Everyone" : "Kushdo",
     "Remove image" : "Hiqe figurën",
     "Archived" : "I arkivuar",

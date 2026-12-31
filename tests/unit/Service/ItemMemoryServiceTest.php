@@ -14,6 +14,7 @@ use OCA\Pantry\Db\ItemCategoryMemoryMapper;
 use OCA\Pantry\Db\ItemQuantityMemory;
 use OCA\Pantry\Db\ItemQuantityMemoryMapper;
 use OCA\Pantry\Service\ItemMemoryService;
+use OCA\Pantry\Service\PermissionService;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -28,6 +29,8 @@ class ItemMemoryServiceTest extends TestCase {
 	private ItemQuantityMemoryMapper $quantities;
 	/** @var ChecklistItemMapper&MockObject */
 	private ChecklistItemMapper $items;
+	/** @var PermissionService&MockObject */
+	private PermissionService $permissions;
 	private ItemMemoryService $svc;
 
 	/** @var list<array{string, int, int, int}> key, category, uses, rejections */
@@ -49,7 +52,8 @@ class ItemMemoryServiceTest extends TestCase {
 			},
 		);
 		$this->items = $this->createMock(ChecklistItemMapper::class);
-		$this->svc = new ItemMemoryService($this->categories, $this->quantities, $this->items);
+		$this->permissions = $this->createMock(PermissionService::class);
+		$this->svc = new ItemMemoryService($this->categories, $this->quantities, $this->items, $this->permissions);
 	}
 
 	private function item(string $name, ?int $categoryId = null, ?string $quantity = null): ChecklistItem {

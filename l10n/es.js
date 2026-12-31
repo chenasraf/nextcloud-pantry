@@ -43,6 +43,7 @@ OC.L10N.register(
     "Max" : "Máx",
     "Currency" : "Divisa",
     "Clear" : "Limpiar",
+    "Private" : "Privado",
     "Everyone" : "Todo el mundo",
     "Upload image" : "Subir imagen",
     "Remove image" : "Borrar imagen",

@@ -14,6 +14,7 @@ OC.L10N.register(
     "Done" : "დასრულდა",
     "Categories" : "კატეგორიები",
     "Clear" : "გასუფთავება",
+    "Private" : "პირადი",
     "Everyone" : "ყველა",
     "Remove image" : "სურათის წაშლა",
     "Delete permanently" : "სამუდამოდ წაშლა",

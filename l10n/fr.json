@@ -250,6 +250,7 @@
     "Edit item defaults" : "Modifier les valeurs par défaut des articles",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Préremplir les récurrence, magasins, catégorie, étiquettes, quantité et champs personnalisés des nouveaux articles.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Préremplir les magasins, la catégorie, les étiquettes, la quantité et les champs personnalisés des nouveaux articles.",
+    "Private" : "Privé",
     "Access:" : "Accès :",
     "Everyone" : "Tout le monde",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Laissez vide pour permettre à tous les rôles d'accéder à cette liste. Sélectionnez des rôles pour en limiter l'accès à leurs membres (les administrateurs y ont toujours accès).",

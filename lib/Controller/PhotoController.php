@@ -137,7 +137,7 @@ final class PhotoController extends OCSController {
 			$this->assertInHouse($existing->getHouseId(), $houseId, 'Folder');
 			// Editing a folder needs the move capability or an editor share on it.
 			if (!$this->permissions->can($houseId, $uid, 'canMovePhotos')
-				&& !$this->shares->hasEditShare($uid, Share::TYPE_PHOTO_FOLDER, $folderId)) {
+				&& !$this->shares->hasEditShare($houseId, $uid, Share::TYPE_PHOTO_FOLDER, $folderId)) {
 				throw new ForbiddenException('Missing permission: canMovePhotos');
 			}
 			$oldName = $existing->getName();
@@ -432,7 +432,7 @@ final class PhotoController extends OCSController {
 			// Editing needs the role capability or an editor share on the photo
 			// (or its containing folder).
 			if (!$this->permissions->can($houseId, $uid, 'canUpdatePhotos')
-				&& !$this->shares->hasEditShare($uid, Share::TYPE_PHOTO, $photoId)) {
+				&& !$this->shares->hasEditShare($houseId, $uid, Share::TYPE_PHOTO, $photoId)) {
 				throw new ForbiddenException('Missing permission: canUpdatePhotos');
 			}
 			$previousFolderId = $existing->getFolderId();

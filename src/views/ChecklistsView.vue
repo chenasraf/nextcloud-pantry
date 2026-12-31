@@ -44,7 +44,10 @@
                   />
                 </span>
                 <div class="pantry-list-card__body">
-                  <h3>{{ list.name }}</h3>
+                  <h3>
+                    {{ list.name }}
+                    <PrivateListBadge v-if="list.isPrivate" :size="14" />
+                  </h3>
                   <p v-if="list.description">{{ list.description }}</p>
                 </div>
               </router-link>
@@ -90,7 +93,10 @@
                 />
               </span>
               <div class="pantry-list-card__body">
-                <h3>{{ list.name }}</h3>
+                <h3>
+                  {{ list.name }}
+                  <PrivateListBadge v-if="list.isPrivate" :size="14" />
+                </h3>
                 <p v-if="list.description">{{ list.description }}</p>
               </div>
             </router-link>
@@ -172,7 +178,10 @@
                 />
               </span>
               <div class="pantry-list-card__body">
-                <h3>{{ item.list.name }}</h3>
+                <h3>
+                  {{ item.list.name }}
+                  <PrivateListBadge v-if="item.list.isPrivate" :size="14" />
+                </h3>
                 <p v-if="item.list.description">{{ item.list.description }}</p>
                 <p v-if="item.list.lastCompletedAt" class="pantry-list-card__completed">
                   {{ strings.completed }}
@@ -343,6 +352,7 @@ import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcDateTime from '@nextcloud/vue/components/NcDateTime'
 import PageToolbar, { type ToolbarAction } from '@/components/PageToolbar'
+import { PrivateListBadge } from '@/components/PrivateListBadge'
 import { CategoryManagerDialog } from '@/components/CategoryManager'
 import { LabelManagerDialog } from '@/components/LabelManager'
 import { StoreManagerDialog } from '@/components/StoreManager'
@@ -418,6 +428,8 @@ const {
   loadArchived,
   create,
   update,
+  setPrivacy,
+  setOwner,
   replace,
   remove,
   restore,
@@ -544,6 +556,7 @@ async function submitCreate(data: ChecklistFormData) {
     data.icon,
     data.color || null,
     data.attachments,
+    data.isPrivate,
   )
   showCreate.value = false
   await router.push({
@@ -567,6 +580,15 @@ async function submitEdit(data: ChecklistFormData) {
     icon: data.icon,
     color: data.color || null,
   })
+  try {
+    if (data.newOwnerUid) {
+      await setOwner(target.id, data.newOwnerUid)
+    } else if (data.isPrivate !== !!target.isPrivate) {
+      await setPrivacy(target.id, data.isPrivate)
+    }
+  } catch (e) {
+    showError((e as Error).message)
+  }
   editing.value = null
 }
 

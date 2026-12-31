@@ -245,6 +245,7 @@
     "Edit item defaults" : "Editează valorile implicite pentru articole",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Completează în prealabil recurența, magazinele, categoria, etichetele, cantitatea și câmpurile personalizate ale articolelor noi.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Completează în prealabil magazinele, categoria, etichetele, cantitatea și câmpurile personalizate ale articolelor noi.",
+    "Private" : "Privat",
     "Access:" : "Acces:",
     "Everyone" : "Toți",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Lasă gol pentru ca fiecare rol să aibă acces la această listă. Selectează roluri pentru a restricționa accesul la membrii lor (administratorii au întotdeauna acces).",

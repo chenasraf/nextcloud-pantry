@@ -38,6 +38,7 @@ OC.L10N.register(
     "Max" : "Max",
     "Currency" : "Valuta",
     "Clear" : "Pulisci",
+    "Private" : "Privato",
     "Everyone" : "Tutti",
     "Upload image" : "Carica immagine",
     "Remove image" : "Rimuovi immagine",

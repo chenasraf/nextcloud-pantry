@@ -79,6 +79,7 @@
     "Description (optional)" : "Descrição (opcional)",
     "A short description" : "Uma breve descrição",
     "Default (no color)" : "Padrão (sem cor)",
+    "Private" : "Privado",
     "Access:" : "Acesso:",
     "Everyone" : "Para todos",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Deixe em branco para permitir que todas as funções tenham acesso a esta lista. Selecione as funções para restringir o acesso aos seus membros (os administradores sempre têm acesso).",

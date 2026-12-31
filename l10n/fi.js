@@ -42,6 +42,7 @@ OC.L10N.register(
     "Max" : "Enintään",
     "Currency" : "Valuutta",
     "Clear" : "Tyhjennä",
+    "Private" : "Yksityinen",
     "Everyone" : "Kaikki",
     "Add a description …" : "Lisää kuvaus…",
     "Upload image" : "Lähetä kuva",

@@ -196,7 +196,7 @@ class TaskInboundService {
 		$toggled = $result['item'];
 		[$houseName, $listName] = $this->names($sync, $toggled);
 		if ($incoming['done']) {
-			$this->notifications->notifyItemDone($sync->getHouseId(), $uid, $toggled->getName(), $listName);
+			$this->notifications->notifyItemDone($sync->getHouseId(), $uid, $toggled->getName(), $listName, $sync->getListId());
 			$this->activity->publishItemDone(
 				$sync->getHouseId(),
 				$houseName,

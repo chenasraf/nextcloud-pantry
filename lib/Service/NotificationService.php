@@ -44,6 +44,7 @@ class NotificationService {
 		private IUserManager $userManager,
 		private IConfig $config,
 		private LoggerInterface $logger,
+		private PermissionService $permissions,
 	) {
 	}
 
@@ -149,13 +150,13 @@ class NotificationService {
 		}
 	}
 
-	public function notifyItemAdded(int $houseId, string $authorUid, string $itemName, string $listName): void {
+	public function notifyItemAdded(int $houseId, string $authorUid, string $itemName, string $listName, int $listId): void {
 		$this->sendAggregated(
 			$houseId,
 			$authorUid,
 			'item_added',
 			'item',
-			'item_add:' . $authorUid . ':' . $houseId . ':' . $listName,
+			'item_add:' . $authorUid . ':' . $houseId . ':' . $listName . $this->privateScope($listId),
 			self::PREF_NOTIFY_ITEM_ADD,
 			$itemName,
 			function () use ($houseId, $authorUid, $itemName, $listName) {
@@ -170,16 +171,17 @@ class NotificationService {
 					'listName' => $listName,
 				];
 			},
+			$listId,
 		);
 	}
 
-	public function notifyItemDone(int $houseId, string $authorUid, string $itemName, string $listName): void {
+	public function notifyItemDone(int $houseId, string $authorUid, string $itemName, string $listName, int $listId): void {
 		$this->sendAggregated(
 			$houseId,
 			$authorUid,
 			'item_done',
 			'item',
-			'item_done:' . $authorUid . ':' . $houseId . ':' . $listName,
+			'item_done:' . $authorUid . ':' . $houseId . ':' . $listName . $this->privateScope($listId),
 			self::PREF_NOTIFY_ITEM_DONE,
 			$itemName,
 			function () use ($houseId, $authorUid, $itemName, $listName) {
@@ -194,6 +196,7 @@ class NotificationService {
 					'listName' => $listName,
 				];
 			},
+			$listId,
 		);
 	}
 
@@ -202,7 +205,7 @@ class NotificationService {
 	 *
 	 * @param string[] $itemNames Names of the items that are still undone.
 	 */
-	public function notifyItemsReminder(int $houseId, array $itemNames, string $listName): void {
+	public function notifyItemsReminder(int $houseId, array $itemNames, string $listName, int $listId): void {
 		if (empty($itemNames)) {
 			return;
 		}
@@ -215,13 +218,13 @@ class NotificationService {
 				'itemCount' => count($itemNames),
 				'listName' => $listName,
 			];
-		});
+		}, $listId);
 	}
 
 	/**
 	 * @param string[] $itemNames Names of the items that recurred.
 	 */
-	public function notifyItemsRecurred(int $houseId, array $itemNames, string $listName): void {
+	public function notifyItemsRecurred(int $houseId, array $itemNames, string $listName, int $listId): void {
 		if (empty($itemNames)) {
 			return;
 		}
@@ -235,7 +238,26 @@ class NotificationService {
 				'itemCount' => count($itemNames),
 				'listName' => $listName,
 			];
-		});
+		}, $listId);
+	}
+
+	/**
+	 * A private list's events aggregate on their own, never with a house list
+	 * of the same name, whose recipients differ.
+	 */
+	private function privateScope(int $listId): string {
+		return $this->permissions->listOwner($listId) !== null ? ':' . $listId : '';
+	}
+
+	/**
+	 * Whether a member may receive an event about a list. Only private lists
+	 * narrow the house's recipients.
+	 */
+	private function mayHearAbout(int $houseId, string $uid, ?int $listId): bool {
+		if ($listId === null || $this->permissions->listOwner($listId) === null) {
+			return true;
+		}
+		return $this->permissions->canAccessList($houseId, $uid, $listId);
 	}
 
 	/**
@@ -270,6 +292,7 @@ class NotificationService {
 		string $prefKey,
 		?string $sample,
 		callable $paramsFn,
+		?int $listId = null,
 	): void {
 		$members = $this->memberMapper->findByHouse($houseId);
 
@@ -279,7 +302,7 @@ class NotificationService {
 			if ($uid === $authorUid) {
 				continue;
 			}
-			if (!$this->isNotificationEnabled($uid, $houseId, $prefKey)) {
+			if (!$this->isNotificationEnabled($uid, $houseId, $prefKey) || !$this->mayHearAbout($houseId, $uid, $listId)) {
 				continue;
 			}
 			$recipients[] = $uid;
@@ -435,6 +458,7 @@ class NotificationService {
 		string $objectType,
 		string $prefKey,
 		callable $paramsFn,
+		?int $listId = null,
 	): void {
 		$members = $this->memberMapper->findByHouse($houseId);
 
@@ -444,7 +468,7 @@ class NotificationService {
 			if ($authorUid !== '' && $uid === $authorUid) {
 				continue;
 			}
-			if (!$this->isNotificationEnabled($uid, $houseId, $prefKey)) {
+			if (!$this->isNotificationEnabled($uid, $houseId, $prefKey) || !$this->mayHearAbout($houseId, $uid, $listId)) {
 				continue;
 			}
 			$recipients[] = $uid;
