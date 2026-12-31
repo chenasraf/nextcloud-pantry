@@ -59,6 +59,10 @@
         </FieldCard>
       </div>
 
+      <FieldCard v-if="item.barcode" :label="strings.barcode">
+        <span class="item-view__barcode" dir="ltr">{{ item.barcode }}</span>
+      </FieldCard>
+
       <FieldCard v-if="priceRows.length > 0" :label="strings.price">
         <div class="item-view__prices">
           <span v-for="row in priceRows" :key="row.key" class="item-view__price">
@@ -421,6 +425,7 @@ const strings = {
   quantity: t('pantry', 'Quantity'),
   // TRANSLATORS: Noun, the item's staple / one-time / recurring kind. Tile caption.
   type: t('pantry', 'Recurrence'),
+  barcode: t('pantry', 'Barcode'),
   price: t('pantry', 'Price'),
   // TRANSLATORS: Label for the price that applies when no specific store is chosen
   anyStore: t('pantry', 'Any store'),
@@ -559,6 +564,13 @@ const strings = {
   &__tile-sub {
     font-size: 0.85rem;
     color: var(--color-text-maxcontrast);
+  }
+
+  &__barcode {
+    font-family: monospace;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
   }
 
   &__prices {

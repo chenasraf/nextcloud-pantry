@@ -80,6 +80,13 @@ class PageController extends Controller {
 		// origin, so no extra domains are needed — only 'wasm-unsafe-eval'.
 		$csp = new ContentSecurityPolicy();
 		$csp->allowEvalWasm(true);
+		// Allow API requests to download images and product data from the Open Food Facts, Open Beauty Facts, and Open Products Facts APIs.
+		$csp->addAllowedConnectDomain('https://' . '*.openfoodfacts.org');
+		$csp->addAllowedConnectDomain('https://' . '*.openbeautyfacts.org');
+		$csp->addAllowedConnectDomain('https://' . '*.openproductsfacts.org');
+		$csp->addAllowedImageDomain('https://' . '*.openfoodfacts.org');
+		$csp->addAllowedImageDomain('https://' . '*.openbeautyfacts.org');
+		$csp->addAllowedImageDomain('https://' . '*.openproductsfacts.org');
 		$response->setContentSecurityPolicy($csp);
 		return $response;
 	}

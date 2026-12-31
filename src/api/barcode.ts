@@ -52,37 +52,51 @@ export async function saveBarcode(result: BarcodeResult): Promise<BarcodeResult>
  *
  * v1 ships Open Food Facts only; a future provider swap lives here.
  */
+
+// Add fallback sources for Open Beauty Facts and Open Products Facts, which share the same API but have different hostnames. This allows the app to resolve barcodes from these sources as well.
+const OPEN_FACTS_SOURCES = [
+  { id: 'openfoodfacts', host: ['world', 'openfoodfacts', 'org'].join('.') },
+  { id: 'openbeautyfacts', host: ['world', 'openbeautyfacts', 'org'].join('.') },
+  { id: 'openproductsfacts', host: ['world', 'openproductsfacts', 'org'].join('.') },
+]
+
 export async function resolveExternally(ean: string): Promise<BarcodeResult | null> {
-  const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(ean)}.json`
-  let body: OffResponse
-  try {
-    const resp = await fetch(url, { headers: { Accept: 'application/json' } })
-    if (!resp.ok) {
-      return null
+  const pathPrefix = '/api/v2/product/'
+
+  for (const source of OPEN_FACTS_SOURCES) {
+    const url = `https://${source.host}${pathPrefix}${encodeURIComponent(ean)}.json`
+    let body: OffResponse
+    try {
+      const resp = await fetch(url, { headers: { Accept: 'application/json' } })
+      if (!resp.ok) {
+        continue
+      }
+      body = (await resp.json()) as OffResponse
+    } catch {
+      continue
     }
-    body = (await resp.json()) as OffResponse
-  } catch {
-    return null
+
+    if (body.status !== 1 || !body.product) {
+      continue
+    }
+    const p = body.product
+    const brand = firstOf(p.brands)
+    const category = firstOf(p.categories)
+    const name = pickName(p) ?? category ?? brand
+    if (!name) {
+      continue
+    }
+    return {
+      ean,
+      name,
+      brand,
+      category,
+      imageUrl: strOrNull(p.image_url),
+      provider: source.id,
+    }
   }
 
-  if (body.status !== 1 || !body.product) {
-    return null
-  }
-  const p = body.product
-  const brand = firstOf(p.brands)
-  const category = firstOf(p.categories)
-  const name = pickName(p) ?? category ?? brand
-  if (!name) {
-    return null
-  }
-  return {
-    ean,
-    name,
-    brand,
-    category,
-    imageUrl: strOrNull(p.image_url),
-    provider: 'openfoodfacts',
-  }
+  return null
 }
 
 interface OffProduct {
