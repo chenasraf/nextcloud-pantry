@@ -16,7 +16,6 @@
             v-else
             v-model="name"
             class="checklist-add__name"
-            :class="{ 'checklist-add__name--compact': requireListSelector }"
             :label="strings.nameLabel"
             :placeholder="strings.namePlaceholder"
             autocomplete="off"
@@ -55,12 +54,7 @@
         <NcCheckboxRadioSwitch v-model="multiple" class="checklist-add__multiple-toggle">
           {{ strings.multiple }}
         </NcCheckboxRadioSwitch>
-        <NcButton
-          type="submit"
-          variant="primary"
-          :disabled="!canSubmit || adding"
-          :class="{ 'checklist-add__submit--compact': requireListSelector && !multiple }"
-        >
+        <NcButton type="submit" variant="primary" :disabled="!canSubmit || adding">
           <template #icon>
             <PlusIcon :size="20" />
           </template>
@@ -793,42 +787,23 @@ const strings = {
   &__name {
     flex: 1;
     min-width: 0;
-    margin-block-start: 0;
 
-    // NcSelect renders ~36 px tall and is awkward to enlarge. When the list
-    // selector is visible, shrink the text field to match so the two controls
-    // align in the row. NcTextField wraps its input in a label-aware container
-    // whose top space lives outside the box — pull it up to compensate.
-    &--compact {
-      margin-block-start: -6px;
-    }
-
-    &--compact :deep(.input-field__main-wrapper),
-    &--compact :deep(.input-field__input) {
-      height: 36px;
-      min-height: 36px;
-    }
-
-    // Re-center the floating label inside the compact 36 px input. Only when
-    // the input is empty and unfocused — once it has content or focus, the
-    // label floats above as normal.
-    &--compact :deep(.input-field__input:not(:focus):placeholder-shown + .input-field__label) {
-      inset-block-start: calc((var(--default-clickable-area) - 1lh) / 2 + 3px);
+    // NcInputField's own top margin would sit it lower than the row's other controls.
+    &.input-field {
+      margin-block-start: 0;
     }
   }
 
   &__list-select {
-    flex: 0 0 auto;
-    min-width: 180px;
+    // A definite basis keeps the select's size independent of `width`: other
+    // apps can load unscoped `.v-select { width: 100% }` rules on every page,
+    // which would otherwise stretch it across the row and squash the name field.
+    flex: 0 0 260px;
 
-    :deep(.v-select),
-    :deep(.vs__dropdown-toggle) {
-      min-height: 36px;
+    // NcSelect's uneven default margin sits it lower than the row's other controls.
+    &.nc-select.v-select {
+      margin-block: 0;
     }
-  }
-
-  &__submit--compact {
-    margin-block-start: -6px;
   }
 
   // Sits at the end of the chip row, apart from the field chips.
