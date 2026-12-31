@@ -36,6 +36,7 @@ OC.L10N.register(
     "Min" : "분",
     "Max" : "최대치",
     "Clear" : "비우기",
+    "Private" : "개인",
     "Everyone" : "모두",
     "Remove image" : "그림 삭제",
     "Archived" : "보관된",

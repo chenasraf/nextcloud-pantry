@@ -69,6 +69,7 @@
     "Description (optional)" : "Skildring (valfritt)",
     "A short description" : "Ei kort skildring",
     "Default (no color)" : "Standard (inga farge)",
+    "Private" : "Privat",
     "Access:" : "Tilgang:",
     "Everyone" : "Alle",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "La denne vere tom for å la alle roller ha tilgang til denne lista. Vel roller for å avgrense tilgangen til desse rollene (merk at administratorar alltid vil ha tilgang).",

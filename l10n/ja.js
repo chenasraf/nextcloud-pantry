@@ -44,6 +44,7 @@ OC.L10N.register(
     "Max" : "最大",
     "Clear" : "クリア",
     "Description (optional)" : "説明（任意）",
+    "Private" : "非公開",
     "Everyone" : "皆さん",
     "Upload image" : "画像をアップロード",
     "Remove image" : "画像を削除",

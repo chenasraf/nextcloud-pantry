@@ -40,6 +40,7 @@ OC.L10N.register(
     "Max" : "Maks",
     "Currency" : "Valuta",
     "Clear" : "Tøm",
+    "Private" : "Privat",
     "Everyone" : "Alle",
     "Remove image" : "Fjern bilde",
     "Archived" : "Arkivert",

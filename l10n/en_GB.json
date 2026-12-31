@@ -254,6 +254,7 @@
     "Edit item defaults" : "Edit item defaults",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Pre-fill the stores, category, labels, quantity and custom fields of new items.",
+    "Private" : "Private",
     "Access:" : "Access:",
     "Everyone" : "Everyone",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access).",

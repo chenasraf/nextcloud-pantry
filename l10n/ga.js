@@ -256,6 +256,7 @@ OC.L10N.register(
     "Edit item defaults" : "Cuir réamhshocruithe míre in eagar",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Réamhlíon an t-athrá, na siopaí, an chatagóir, na lipéid, an chainníocht agus na réimsí saincheaptha d’ítimí nua.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Réamhlíon na siopaí, an chatagóir, na lipéid, an chainníocht agus na réimsí saincheaptha do mhíreanna nua.",
+    "Private" : "Príobháideach",
     "Access:" : "Rochtain:",
     "Everyone" : "Gach duine",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Fág folamh le ligean do gach ról rochtain a fháil ar an liosta seo. Roghnaigh róil chun rochtain a shrianadh dá mbaill (bíonn rochtain ag riarthóirí i gcónaí).",

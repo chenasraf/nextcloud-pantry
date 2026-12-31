@@ -254,6 +254,7 @@
     "Edit item defaults" : "Editatu elementuen lehenetsiak",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Bete aurretik elementu berrien errepikapena, dendak, kategoria, etiketak, kopurua eta eremu pertsonalizatuak.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Bete aurretik elementu berrien dendak, kategoria, etiketak, kopurua eta eremu pertsonalizatuak.",
+    "Private" : "Pribatua",
     "Access:" : "Sarbidea:",
     "Everyone" : "Guztiak",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Utzi hutsik rol guztiei zerrenda honetarako sarbidea emateko. Hautatu rolak sarbidea haien kideetara mugatzeko (administratzaileek beti dute sarbidea).",

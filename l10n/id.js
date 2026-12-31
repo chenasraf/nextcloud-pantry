@@ -49,6 +49,7 @@ OC.L10N.register(
     "Currency" : "Mata Uang",
     "Clear" : "Bersihkan",
     "Description (optional)" : "Deskripsi (opsional)",
+    "Private" : "Pribadi",
     "Everyone" : "Semua",
     "Upload image" : "Unggah citra",
     "Remove image" : "Hapus gambar",

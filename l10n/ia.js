@@ -20,6 +20,7 @@ OC.L10N.register(
     "Edit" : "Modificar",
     "Done" : "Preste",
     "Clear" : "Rade",
+    "Private" : "Private",
     "Everyone" : "Totos",
     "Remove image" : "Remover imagine",
     "Archived" : "Archivate",

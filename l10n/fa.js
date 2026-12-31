@@ -256,6 +256,7 @@ OC.L10N.register(
     "Edit item defaults" : "ویرایش پیش‌فرض‌های مورد",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "تکرار، فروشگاه‌ها، دسته، برچسب‌ها، مقدار و فیلدهای سفارشی موارد جدید را از پیش پر کنید.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "فروشگاه‌ها، دسته، برچسب‌ها، مقدار و فیلدهای سفارشی موارد جدید را از پیش پر کنید.",
+    "Private" : "خصوصی",
     "Access:" : "دسترسی:",
     "Everyone" : "همه",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "برای دسترسی همهٔ نقش‌ها به این فهرست، خالی بگذارید. برای محدود کردن دسترسی به اعضای نقش‌هایی خاص، آن نقش‌ها را انتخاب کنید (مدیران همیشه دسترسی دارند).",

@@ -249,6 +249,7 @@
     "Edit item defaults" : "Öge varsayılanlarını düzenle",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Yeni ögelerin yineleme, mağaza, kategori, etiket, miktar ve özel alanlarını önceden doldurun.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Yeni ögelerin, mağaza, kategori, etiket, miktar ve özel alanlarını önceden doldurun.",
+    "Private" : "Gizli",
     "Access:" : "Erişim:",
     "Everyone" : "Herkes",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Her rolün bu listeye erişmesine izin vermek için boş bırakın. Erişimi üyeleri ile sınırlamak için rolleri seçin (yöneticiler her zaman erişebilir).",

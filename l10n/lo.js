@@ -37,6 +37,7 @@ OC.L10N.register(
     "Max" : "ສູງສຸດ",
     "Currency" : "ສະກຸນເງິນ",
     "Clear" : "ລຶບລ້າງ",
+    "Private" : "Private",
     "Everyone" : "Everyone",
     "Archived" : "ເກັບໄວ້",
     "Delete permanently" : "Delete permanently",

@@ -40,6 +40,7 @@ OC.L10N.register(
     "Currency" : "Waluta",
     "Clear" : "Wyczyść",
     "Description (optional)" : "Opis (opcjonalny)",
+    "Private" : "Prywatne",
     "Everyone" : "Wszyscy",
     "Upload image" : "Prześlij obraz",
     "Remove image" : "Usuń zdjęcie",

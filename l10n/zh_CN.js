@@ -39,6 +39,7 @@ OC.L10N.register(
     "Max" : "最大值",
     "Currency" : "货币",
     "Clear" : "清除",
+    "Private" : "私密",
     "Everyone" : "所有人",
     "Upload image" : "上传图片",
     "Remove image" : "删除图片",

@@ -23,6 +23,7 @@ OC.L10N.register(
     "Done" : "Farita",
     "Categories" : "Kategorioj",
     "Clear" : "Viŝi",
+    "Private" : "Privata",
     "Everyone" : "Ĉiuj",
     "Remove image" : "Forigi bildon",
     "Archived" : "Arĥivita",

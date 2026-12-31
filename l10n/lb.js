@@ -26,6 +26,7 @@ OC.L10N.register(
     "Add" : "Dobäisetzen",
     "Categories" : "Kategorien",
     "Clear" : "Eidel maachen",
+    "Private" : "Privat",
     "Everyone" : "Jiddereen",
     "Archived" : "Archivéiert",
     "Delete permanently" : "Permanent läschen",

@@ -35,6 +35,7 @@ OC.L10N.register(
     "Min" : "mín",
     "Currency" : "Gjaldmiðill",
     "Clear" : "Hreinsa",
+    "Private" : "Einka",
     "Everyone" : "Allir",
     "Upload image" : "Senda inn mynd",
     "Remove image" : "Fjarlægja mynd",

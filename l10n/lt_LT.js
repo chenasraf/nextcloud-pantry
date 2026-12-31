@@ -47,6 +47,7 @@ OC.L10N.register(
     "Currency" : "Valiuta",
     "Clear" : "Išvalyti",
     "Description (optional)" : "Aprašymas (pasirenkama)",
+    "Private" : "Privatus",
     "Everyone" : "Visi",
     "Upload image" : "Įkelti paveikslą",
     "Remove image" : "Šalinti paveikslą",

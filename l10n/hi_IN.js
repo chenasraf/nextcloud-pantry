@@ -22,6 +22,7 @@ OC.L10N.register(
     "Add" : "जोड़ें",
     "Categories" : "श्रेणियाँ",
     "Clear" : "साफ़ करें",
+    "Private" : "निजी",
     "Archived" : "संग्रहित",
     "Delete permanently" : "स्थायी रूप से हटाएँ",
     "Restore" : "पुनर्स्थापित करें",

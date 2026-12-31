@@ -28,6 +28,7 @@ OC.L10N.register(
     "Categories" : "Các hạng mục",
     "Max" : "Tối đa",
     "Clear" : "Xóa",
+    "Private" : "Riêng tư",
     "Everyone" : "Tất cả mọi người",
     "Remove image" : "Xóa ",
     "Archived" : "Đã lưu trữ",

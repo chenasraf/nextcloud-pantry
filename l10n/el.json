@@ -79,6 +79,7 @@
     "Description (optional)" : "Περιγραφή (προαιρετικό)",
     "A short description" : "Μια σύντομη περιγραφή",
     "Default (no color)" : "Προεπιλογή (χωρίς χρώμα)",
+    "Private" : "Ιδιωτικό",
     "Access:" : "Πρόσβαση:",
     "Everyone" : "Όλοι",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Αφήστε το κενό για να επιτρέψετε την πρόσβαση σε αυτή τη λίστα σε όλους τους ρόλους. Επιλέξτε ρόλους για να περιορίσετε την πρόσβαση στα μέλη τους (οι διαχειριστές έχουν πάντα πρόσβαση).",

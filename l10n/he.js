@@ -33,6 +33,7 @@ OC.L10N.register(
     "Max" : "מרבי",
     "Currency" : "מטבע",
     "Clear" : "פינוי",
+    "Private" : "פרטי",
     "Everyone" : "כולם",
     "Upload image" : "עלה תמונה",
     "Remove image" : "הסרת תמונה",

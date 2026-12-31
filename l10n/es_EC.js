@@ -39,6 +39,7 @@ OC.L10N.register(
     "Max" : "Máx.",
     "Currency" : "Moneda",
     "Clear" : "Limpiar",
+    "Private" : "Privado",
     "Everyone" : "Todos",
     "Remove image" : "Eliminar imagen",
     "Archived" : "Archivado",

@@ -254,6 +254,7 @@
     "Edit item defaults" : "Upraviť predvolené hodnoty položiek",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Predvyplní opakovanie, obchody, kategóriu, štítky, množstvo a vlastné polia nových položiek.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Predvyplňte obchody, kategóriu, štítky, množstvo a vlastné polia nových položiek.",
+    "Private" : "Súkromné",
     "Access:" : "Prístup:",
     "Everyone" : "Všetci",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Ponechajte prázdne, aby mali k tomuto zoznamu prístup všetky roly. Výberom rolí obmedzíte prístup na ich členov (správcovia majú prístup vždy).",

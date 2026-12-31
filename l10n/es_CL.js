@@ -19,6 +19,7 @@ OC.L10N.register(
     "Add" : "Guardar",
     "Categories" : "Categorías",
     "Clear" : "Limpiar",
+    "Private" : "Privado",
     "Everyone" : "Todos",
     "Remove image" : "Eliminar imagen",
     "Archived" : "Archivado",

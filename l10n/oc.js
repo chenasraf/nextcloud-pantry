@@ -20,6 +20,7 @@ OC.L10N.register(
     "Categories" : "Categorias",
     "Max" : "Max",
     "Clear" : "Escafar",
+    "Private" : "Privat",
     "Everyone" : "Tot lo monde",
     "Remove image" : "Suprimir imatge",
     "Delete permanently" : "Suprimir definitivament",

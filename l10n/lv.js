@@ -30,6 +30,7 @@ OC.L10N.register(
     "Max" : "Vislielākais",
     "Currency" : "Valūta",
     "Clear" : "Notīrīt",
+    "Private" : "Privāts",
     "Everyone" : "Visi",
     "Remove image" : "Novākt attēlu",
     "Archived" : "Arhivēta",

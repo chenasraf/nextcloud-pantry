@@ -42,6 +42,7 @@ OC.L10N.register(
     "Max" : "Kiwango cha juu",
     "Currency" : "Sarafu",
     "Clear" : "Futa",
+    "Private" : "Binafsi",
     "Everyone" : "Kila mmoja",
     "Upload image" : "Pakia picha",
     "Archived" : "Imewekwa katika kumbukumbu",

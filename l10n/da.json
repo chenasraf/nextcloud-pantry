@@ -254,6 +254,7 @@
     "Edit item defaults" : "Rediger standardværdier for punkter",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Udfyld nye punkters gentagelse, butikker, kategori, mærkater, mængde og brugerdefinerede felter på forhånd.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "Udfyld butikker, kategori, mærkater, mængde og brugerdefinerede felter på forhånd for nye punkter.",
+    "Private" : "Privat",
     "Access:" : "Adgang:",
     "Everyone" : "Alle",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Lad feltet stå tomt for at give alle roller adgang til listen. Vælg roller for at begrænse adgangen til deres medlemmer (administratorer har altid adgang).",

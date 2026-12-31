@@ -22,6 +22,7 @@ OC.L10N.register(
     "Add" : "Tambah",
     "Categories" : "Kategori",
     "Clear" : "Kosongkan",
+    "Private" : "Peribadi",
     "Archived" : "Diarkibkan",
     "Delete permanently" : "Padam secara kekal",
     "Restore" : "Pulihkan",
