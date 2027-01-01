@@ -127,6 +127,7 @@
     "Item defaults:" : "Valors predeterminats dels elements:",
     "Edit item defaults" : "Edita els valors predeterminats dels elements",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "Preomple la recurrència, les botigues, la categoria, les etiquetes, la quantitat i els camps personalitzats dels elements nous.",
+    "Private" : "Privat",
     "Access:" : "Accés:",
     "Everyone" : "Tothom",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Deixeu-ho buit perquè tots els rols puguin accedir a aquesta llista. Seleccioneu rols per restringir l'accés als seus membres (els administradors sempre hi tenen accés).",
@@ -729,6 +730,7 @@
     "Could not save the setting." : "No s'ha pogut desar la configuració.",
     "< 1 min" : "< 1 min",
     "{hours} h {minutes} min" : "{hours} h {minutes} min",
+    "Choose an image" : "Trieu una imatge",
     "Exported {date}" : "Exportat {date}",
     "Starts after completion" : "Comença després de completar-se"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"

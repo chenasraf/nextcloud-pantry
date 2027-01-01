@@ -256,6 +256,7 @@ OC.L10N.register(
     "Edit item defaults" : "تعديل القيم الافتراضية للعناصر",
     "Pre-fill the recurrence, stores, category, labels, quantity and custom fields of new items." : "املأ مسبقًا التكرار والمتاجر والتصنيف والعناوين والكمية والحقول المخصصة للعناصر الجديدة.",
     "Pre-fill the stores, category, labels, quantity and custom fields of new items." : "املأ مسبقًا المتاجر والتصنيف والعناوين والكمية والحقول المخصصة للعناصر الجديدة.",
+    "Private" : "خاصٌّ",
     "Access:" : "الوصول:",
     "Everyone" : "الكل",
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "اتركه فارغًا للسماح لجميع الأدوار بالوصول إلى هذه القائمة. حدّد أدوارًا لقصر الوصول على أعضائها (يتمتع المشرفون بالوصول دائمًا).",

@@ -15,6 +15,7 @@ OC.L10N.register(
     "Done" : "Graet",
     "Categories" : "Rummadoù",
     "Clear" : "Netaat",
+    "Private" : "Prevez",
     "Everyone" : "Toud an dud",
     "Remove image" : "Lemel skeudenn",
     "Delete permanently" : "Dilemel da viken",

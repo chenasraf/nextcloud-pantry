@@ -29,6 +29,7 @@ OC.L10N.register(
     "Categories" : "Катэгорыі",
     "Currency" : "Валюта",
     "Clear" : "Ачысціць",
+    "Private" : "Прыватна",
     "Everyone" : "Усе",
     "Archived" : "Архіваванае",
     "Delete permanently" : "Выдаліць назаўжды",

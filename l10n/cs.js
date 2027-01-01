@@ -75,6 +75,7 @@ OC.L10N.register(
     "Any currency" : "Libovolná měna",
     "Clear" : "Vyčistit",
     "Description (optional)" : "Popis (volitelný)",
+    "Private" : "Soukromá",
     "Access:" : "Přístup:",
     "Everyone" : "Všichni",
     "Edit item" : "Upravit položku",

@@ -32,6 +32,7 @@ OC.L10N.register(
     "No category" : "Nun hai nenguna categoría",
     "Categories" : "Categories",
     "Clear" : "Borrar",
+    "Private" : "Priváu",
     "Everyone" : "Tol mundu",
     "Archived" : "Archivóse",
     "Delete permanently" : "Desaniciar permanentemente",
