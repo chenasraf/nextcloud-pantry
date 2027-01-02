@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "sabre/uri",
-            "version": "2.3.6",
+            "version": "2.3.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sabre-io/uri.git",
-                "reference": "8d99fdebc651ea562d58344a57c14e0657cca0f5"
+                "reference": "59fb2a653f17a620917145e38c832596fe1b7cba"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sabre-io/uri/zipball/8d99fdebc651ea562d58344a57c14e0657cca0f5",
-                "reference": "8d99fdebc651ea562d58344a57c14e0657cca0f5",
+                "url": "https://api.github.com/repos/sabre-io/uri/zipball/59fb2a653f17a620917145e38c832596fe1b7cba",
+                "reference": "59fb2a653f17a620917145e38c832596fe1b7cba",
                 "shasum": ""
             },
             "require": {
@@ -64,7 +64,7 @@
                 "issues": "https://github.com/sabre-io/uri/issues",
                 "source": "https://github.com/fruux/sabre-uri"
             },
-            "time": "2026-12-24T10:18:35+00:00"
+            "time": "2026-12-29T23:10:56+00:00"
         },
         {
             "name": "sabre/vobject",
