@@ -266,6 +266,7 @@
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Leer lassen, damit jede Rolle auf diese Liste zugreifen kann. Wählen Sie Rollen aus, um den Zugriff auf deren Mitglieder einzuschränken (Die Administration hat immer Zugriff).",
     "Edit item" : "Element bearbeiten",
     "Add a description …" : "Beschreibung hinzufügen …",
+    "e.g. 4006381333931" : "Z. B. 4006381333931",
     "Upload image" : "Bild hochladen",
     "Replace image" : "Bild ersetzen",
     "Remove image" : "Bild entfernen",

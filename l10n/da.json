@@ -266,6 +266,7 @@
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Lad feltet stå tomt for at give alle roller adgang til listen. Vælg roller for at begrænse adgangen til deres medlemmer (administratorer har altid adgang).",
     "Edit item" : "Rediger punkt",
     "Add a description …" : "Tilføj en beskrivelse …",
+    "e.g. 4006381333931" : "f.eks. 4006381333931",
     "Upload image" : "Overfør billede",
     "Replace image" : "Erstat billede",
     "Remove image" : "Fjern billede",

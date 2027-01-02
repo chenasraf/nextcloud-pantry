@@ -266,6 +266,7 @@
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access).",
     "Edit item" : "Edit item",
     "Add a description …" : "Add a description …",
+    "e.g. 4006381333931" : "e.g. 4006381333931",
     "Upload image" : "Upload image",
     "Replace image" : "Replace image",
     "Remove image" : "Remove image",

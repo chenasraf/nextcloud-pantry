@@ -268,6 +268,7 @@ OC.L10N.register(
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Lämna tomt för att ge alla roller åtkomst till listan. Välj roller för att begränsa åtkomsten till medlemmarna i dessa roller (administratörer har alltid åtkomst).",
     "Edit item" : "Redigera objekt",
     "Add a description …" : "Lägg till en beskrivning …",
+    "e.g. 4006381333931" : "t.ex. 4006381333931",
     "Upload image" : "Ladda upp bild",
     "Replace image" : "Ersätt bild",
     "Remove image" : "Ta bort bild",

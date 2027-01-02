@@ -266,6 +266,7 @@
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Ponechajte prázdne, aby mali k tomuto zoznamu prístup všetky roly. Výberom rolí obmedzíte prístup na ich členov (správcovia majú prístup vždy).",
     "Edit item" : "Upraviť položku",
     "Add a description …" : "Pridať popis …",
+    "e.g. 4006381333931" : "napr. 4006381333931",
     "Upload image" : "Nahrať obrázok",
     "Replace image" : "Nahradiť obrázok",
     "Remove image" : "Odstrániť obrázok",

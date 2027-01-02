@@ -268,6 +268,7 @@ OC.L10N.register(
     "Leave empty to let every role access this list. Select roles to restrict access to their members (admins always have access)." : "Оставьте пустым, чтобы доступ к этому списку имели все роли. Выберите роли, чтобы ограничить доступ участниками этих ролей (у администраторов доступ есть всегда).",
     "Edit item" : "Изменить пункт",
     "Add a description …" : "Добавить описание…",
+    "e.g. 4006381333931" : "например, 4006381333931",
     "Upload image" : "Загрузить изображение",
     "Replace image" : "Заменить изображение",
     "Remove image" : "Удалить изображение",
