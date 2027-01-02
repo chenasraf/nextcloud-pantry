@@ -151,11 +151,21 @@ describe('NoteDialog', () => {
       expect((wrapper.emitted('save')![0][0] as SavePayload).title).toBe('New Note')
     })
 
-    it('does not save on close when title is empty', async () => {
+    it('does not save on close when title and content are empty', async () => {
       const wrapper = mount(NoteDialog, { props: { open: true } })
       wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
       await wrapper.vm.$nextTick()
       expect(wrapper.emitted('save')).toBeFalsy()
+    })
+
+    it('saves content without a title, titled by its first line', async () => {
+      const wrapper = mount(NoteDialog, { props: { open: true } })
+      await wrapper.find('.nc-text-area').setValue('# Plumber\nCall on Tuesday')
+      wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+      await wrapper.vm.$nextTick()
+      const payload = wrapper.emitted('save')![0][0] as SavePayload
+      expect(payload.title).toBe('Plumber')
+      expect(payload.content).toBe('# Plumber\nCall on Tuesday')
     })
   })
 

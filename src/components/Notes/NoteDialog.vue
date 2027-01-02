@@ -153,6 +153,7 @@ import PencilIcon from '@icons/Pencil.vue'
 import EyeIcon from '@icons/Eye.vue'
 import ShareVariantIcon from '@icons/ShareVariant.vue'
 import { contrastColor, noteColorOptions } from './noteColors'
+import { deriveNoteTitle } from './noteTitle'
 import { toggleMarkdownTask } from '@/utils/markdownTask'
 import type { Note } from '@/api/types'
 import { ShareEditor } from '@/components/ShareEditor'
@@ -320,7 +321,11 @@ function flushSave() {
     clearTimeout(debounceTimer)
     debounceTimer = null
   }
-  const title = titleValue.value.trim()
+  emitSave()
+}
+
+function emitSave() {
+  const title = deriveNoteTitle(titleValue.value, contentValue.value)
   if (!title) return
   emit('save', {
     title,
@@ -344,15 +349,7 @@ onBeforeUnmount(() => {
 function toggleColor(c: string) {
   colorValue.value = colorValue.value === c ? '' : c
   if (isExisting.value) {
-    if (debounceTimer) clearTimeout(debounceTimer)
-    debounceTimer = null
-    const title = titleValue.value.trim()
-    if (!title) return
-    emit('save', {
-      title,
-      content: contentValue.value,
-      color: colorValue.value,
-    })
+    flushSave()
   }
 }
 
@@ -410,14 +407,7 @@ function onClose(v: boolean) {
     if (isExisting.value) {
       flushSave()
     } else {
-      const title = titleValue.value.trim()
-      if (title) {
-        emit('save', {
-          title,
-          content: contentValue.value,
-          color: colorValue.value,
-        })
-      }
+      emitSave()
     }
     emit('update:open', false)
   }
