@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.42.0](https://github.com/chenasraf/nextcloud-pantry/compare/v0.41.2...v0.42.0) (2027-01-02)
+
+
+### Features
+
+* **barcode:** allow scanning beauty and household products ([#401](https://github.com/chenasraf/nextcloud-pantry/issues/401)) ([d9fdcf7](https://github.com/chenasraf/nextcloud-pantry/commit/d9fdcf7340d3d5f2befff65ef7d514714763316a))
+* **barcode:** suggest clearer names for scanned products, starting with the name your house already uses ([901b3cf](https://github.com/chenasraf/nextcloud-pantry/commit/901b3cfc36e46d57aae7b5fff0b9b042f4caefd1)), closes [#407](https://github.com/chenasraf/nextcloud-pantry/issues/407)
+* **items:** allow editing an item's barcode ([d53c92b](https://github.com/chenasraf/nextcloud-pantry/commit/d53c92bab68c1f1d44e0a3a0d469d9bfc18f604f))
+* **lists:** allow handing a list to another member ([392ea76](https://github.com/chenasraf/nextcloud-pantry/commit/392ea76bb3856fd234fb67c63cd70d377c464680))
+* **lists:** allow lists to be private to the person who made them ([ad0e68d](https://github.com/chenasraf/nextcloud-pantry/commit/ad0e68d329f6a05c1ab0ea7833d08669bff05ec1))
+* **photos:** allow the mobile app to save and share photos at full size ([06a7df7](https://github.com/chenasraf/nextcloud-pantry/commit/06a7df76b54474530fa91d7bcce4fde7ec4963a4))
+
+
+### Bug Fixes
+
+* **items:** item images will now only use files their uploader picked ([255f3c3](https://github.com/chenasraf/nextcloud-pantry/commit/255f3c396160e542910edb4e0fab32ece00b7281))
+* **l10n:** Update translations from Transifex ([cae7be9](https://github.com/chenasraf/nextcloud-pantry/commit/cae7be9c082bfd216e745bfdf69bf1dbf1cf9756))
+* **l10n:** Update translations from Transifex ([23ad6f8](https://github.com/chenasraf/nextcloud-pantry/commit/23ad6f8b648deed2fd0562469a26ff47d78f1f48))
+* **l10n:** Update translations from Transifex ([d42292b](https://github.com/chenasraf/nextcloud-pantry/commit/d42292baa15055f340d4464158a55bf62fa1db04))
+* **l10n:** Update translations from Transifex ([58ebb71](https://github.com/chenasraf/nextcloud-pantry/commit/58ebb710b6ba8ba41b1d0962af132c57fffba30f))
+* **l10n:** Update translations from Transifex ([c06364b](https://github.com/chenasraf/nextcloud-pantry/commit/c06364bf653f3766a274e8e2b35b6d1fe02cb47d))
+* **l10n:** Update translations from Transifex ([2c34b68](https://github.com/chenasraf/nextcloud-pantry/commit/2c34b68d703be75e370d189efce937bb6e25e782))
+* **l10n:** Update translations from Transifex ([eec271f](https://github.com/chenasraf/nextcloud-pantry/commit/eec271f355bb1e551256d733f58f87fad125b77f))
+* **l10n:** Update translations from Transifex ([f13ce25](https://github.com/chenasraf/nextcloud-pantry/commit/f13ce25e00746250e98f1befe035c17c3197d6cf))
+* **l10n:** Update translations from Transifex ([6e7ff3d](https://github.com/chenasraf/nextcloud-pantry/commit/6e7ff3d890582bfe95a626c13faa3823d2d29334))
+* **l10n:** Update translations from Transifex ([9228a43](https://github.com/chenasraf/nextcloud-pantry/commit/9228a43e03339f077a34779ce21425cc5f25c016))
+* **l10n:** Update translations from Transifex ([2e20dea](https://github.com/chenasraf/nextcloud-pantry/commit/2e20dea3318b00fe294ed1bead23ba709c6bd22d))
+* **l10n:** Update translations from Transifex ([d57f2b7](https://github.com/chenasraf/nextcloud-pantry/commit/d57f2b7ece702afe1e9c945b73935ac14386c238))
+* **l10n:** Update translations from Transifex ([ad00a20](https://github.com/chenasraf/nextcloud-pantry/commit/ad00a20134a41c495f10b5deaa0258c56c2ff794))
+* **l10n:** Update translations from Transifex ([a9ed51f](https://github.com/chenasraf/nextcloud-pantry/commit/a9ed51f2cc8a21111c2db7e95fef98b6b3851037))
+* **l10n:** Update translations from Transifex ([cd18b33](https://github.com/chenasraf/nextcloud-pantry/commit/cd18b33ba1fc69b8ae2bb8ddb936e5406e38d8d0))
+* **lists:** the add item bar will now keep the list picker beside the item name ([e98aaf3](https://github.com/chenasraf/nextcloud-pantry/commit/e98aaf3533d48c427a1d65244de019fabd33e24f)), closes [#414](https://github.com/chenasraf/nextcloud-pantry/issues/414)
+* **notes:** notes written without a title will now be saved, titled by their first line ([5e80e74](https://github.com/chenasraf/nextcloud-pantry/commit/5e80e747d032ac4e7ba9a74406ad314b31607ed8)), closes [#420](https://github.com/chenasraf/nextcloud-pantry/issues/420)
+* **shares:** sharing will now only change items in their own house ([07f7ee0](https://github.com/chenasraf/nextcloud-pantry/commit/07f7ee079c87408ac19a5b8007e6ac19fcd422ed))
+
 ## [0.41.2](https://github.com/chenasraf/nextcloud-pantry/compare/v0.41.0...v0.41.2) (2026-12-18)
 
 
