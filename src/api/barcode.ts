@@ -1,4 +1,5 @@
 import { ocs } from '../axios'
+import { barcodeDisplayName, parseBrands, type BarcodeNames } from '@/utils/barcodeName'
 
 /**
  * A resolved barcode, matching the backend `PantryBarcode` shape.
@@ -11,6 +12,35 @@ export interface BarcodeResult {
   category: string | null
   imageUrl: string | null
   provider: string
+  /** Null on rows cached before the name parts were kept. */
+  names: BarcodeNames | null
+}
+
+/** What the house named the latest item carrying a barcode. */
+export interface HouseBarcodeName {
+  name: string
+  categoryId: number | null
+}
+
+/**
+ * The name and category the house gave the latest item with this barcode, or
+ * null when no item the account can see carries it.
+ */
+export async function lookupHouseBarcode(
+  houseId: number,
+  ean: string,
+): Promise<HouseBarcodeName | null> {
+  try {
+    const resp = await ocs.get<HouseBarcodeName>(
+      `/houses/${houseId}/barcode/${encodeURIComponent(ean)}`,
+    )
+    return resp.data
+  } catch (err: unknown) {
+    if (isNotFound(err)) {
+      return null
+    }
+    throw err
+  }
 }
 
 /**
@@ -41,6 +71,7 @@ export async function saveBarcode(result: BarcodeResult): Promise<BarcodeResult>
     category: result.category ?? undefined,
     imageUrl: result.imageUrl ?? undefined,
     provider: result.provider,
+    names: result.names ?? undefined,
   })
   return resp.data
 }
@@ -80,19 +111,24 @@ export async function resolveExternally(ean: string): Promise<BarcodeResult | nu
       continue
     }
     const p = body.product
-    const brand = firstOf(p.brands)
+    const names: BarcodeNames = {
+      productName: pickLocalized(p, 'product_name') ?? strOrNull(p.abbreviated_product_name),
+      genericName: pickLocalized(p, 'generic_name'),
+      brands: parseBrands(p.brands),
+    }
     const category = firstOf(p.categories)
-    const name = pickName(p) ?? category ?? brand
+    const name = barcodeDisplayName(names, category)
     if (!name) {
       continue
     }
     return {
       ean,
       name,
-      brand,
+      brand: names.brands[0] ?? null,
       category,
       imageUrl: strOrNull(p.image_url),
       provider: source.id,
+      names,
     }
   }
 
@@ -115,22 +151,10 @@ interface OffResponse {
   product?: OffProduct
 }
 
-/**
- * Products often carry their name only under a language-suffixed key, and
- * some carry none at all — the caller falls back to the category or brand so
- * a known product never reads as "not found".
- */
-function pickName(p: OffProduct): string | null {
+/** Products often carry a name only under a language-suffixed key. */
+function pickLocalized(p: OffProduct, base: string): string | null {
   const lang = strOrNull(p.lang)
-  const keys: string[] = []
-  for (const base of ['product_name', 'generic_name']) {
-    keys.push(base)
-    if (lang) {
-      keys.push(`${base}_${lang}`)
-    }
-    keys.push(`${base}_en`)
-  }
-  keys.push('abbreviated_product_name')
+  const keys = [base, ...(lang ? [`${base}_${lang}`] : []), `${base}_en`]
   return firstNonEmpty(
     ...keys.map((key) => (typeof p[key] === 'string' ? (p[key] as string) : undefined)),
   )

@@ -1,0 +1,106 @@
+[
+  {
+    "about": "brands missing from the product name go in front, in listed order",
+    "names": {
+      "productName": "Original",
+      "genericName": "Stain remover",
+      "brands": ["Resolve", "OxiClean"]
+    },
+    "category": "Household",
+    "name": "Resolve OxiClean Original"
+  },
+  {
+    "about": "a brand already in the name is not repeated",
+    "names": { "productName": "Coca-Cola Zero", "genericName": null, "brands": ["Coca-Cola"] },
+    "category": null,
+    "name": "Coca-Cola Zero"
+  },
+  {
+    "about": "the match ignores case, spaces and punctuation",
+    "names": { "productName": "COCA COLA zero", "genericName": null, "brands": ["Coca-Cola"] },
+    "category": null,
+    "name": "COCA COLA zero"
+  },
+  {
+    "about": "only the brands not already in the name are added",
+    "names": {
+      "productName": "OxiClean Original",
+      "genericName": null,
+      "brands": ["Resolve", "OxiClean"]
+    },
+    "category": null,
+    "name": "Resolve OxiClean Original"
+  },
+  {
+    "about": "at most two brands go in front",
+    "names": {
+      "productName": "Crunch",
+      "genericName": null,
+      "brands": ["Nestle", "Ferrero", "Mars"]
+    },
+    "category": null,
+    "name": "Nestle Ferrero Crunch"
+  },
+  {
+    "about": "a brand containing one already chosen is skipped",
+    "names": {
+      "productName": "Zero",
+      "genericName": null,
+      "brands": ["Coca-Cola", "The Coca-Cola Company"]
+    },
+    "category": null,
+    "name": "Coca-Cola Zero"
+  },
+  {
+    "about": "a skipped brand does not count towards the two",
+    "names": {
+      "productName": "Coca-Cola Zero",
+      "genericName": null,
+      "brands": ["Coca-Cola", "Fanta", "Sprite"]
+    },
+    "category": null,
+    "name": "Fanta Sprite Coca-Cola Zero"
+  },
+  {
+    "about": "a brand of only punctuation is ignored",
+    "names": { "productName": "Original", "genericName": null, "brands": ["&", "Resolve"] },
+    "category": null,
+    "name": "Resolve Original"
+  },
+  {
+    "about": "letters outside Latin match too",
+    "names": { "productName": "תנובה חלב 3%", "genericName": null, "brands": ["תנובה"] },
+    "category": null,
+    "name": "תנובה חלב 3%"
+  },
+  {
+    "about": "no brands leaves the product name as is",
+    "names": { "productName": "Whole milk", "genericName": "Milk", "brands": [] },
+    "category": "Dairies",
+    "name": "Whole milk"
+  },
+  {
+    "about": "without a product name the generic name is used, with no brand",
+    "names": { "productName": null, "genericName": "Stain remover", "brands": ["Resolve"] },
+    "category": "Household",
+    "name": "Stain remover"
+  },
+  {
+    "about": "then the category",
+    "names": { "productName": null, "genericName": null, "brands": ["Resolve"] },
+    "category": "Household",
+    "name": "Household"
+  },
+  {
+    "about": "then the first brand",
+    "names": { "productName": null, "genericName": null, "brands": ["Resolve", "OxiClean"] },
+    "category": null,
+    "name": "Resolve"
+  },
+  {
+    "about": "nothing usable gives no name",
+    "names": { "productName": null, "genericName": null, "brands": [] },
+    "category": null,
+    "name": null
+  }
+]

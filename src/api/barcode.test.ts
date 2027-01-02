@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/axios', () => ({ ocs: { get, post } }))
 
-import { lookupBarcode, resolveExternally, saveBarcode } from './barcode'
+import { lookupBarcode, lookupHouseBarcode, resolveExternally, saveBarcode } from './barcode'
 
 describe('lookupBarcode', () => {
   beforeEach(() => {
@@ -20,6 +20,7 @@ describe('lookupBarcode', () => {
       category: 'Beverages',
       imageUrl: null,
       provider: 'openfoodfacts',
+      names: null,
     }
     get.mockResolvedValueOnce({ data: result })
 
@@ -49,6 +50,7 @@ describe('saveBarcode', () => {
       category: 'Beverages',
       imageUrl: 'https://img/x.jpg',
       provider: 'openfoodfacts',
+      names: { productName: 'Cola', genericName: null, brands: ['Acme'] },
     }
     post.mockResolvedValueOnce({ data: result })
 
@@ -60,7 +62,26 @@ describe('saveBarcode', () => {
       category: 'Beverages',
       imageUrl: 'https://img/x.jpg',
       provider: 'openfoodfacts',
+      names: { productName: 'Cola', genericName: null, brands: ['Acme'] },
     })
+  })
+})
+
+describe('lookupHouseBarcode', () => {
+  beforeEach(() => get.mockReset())
+
+  it("returns the house's name for the barcode", async () => {
+    get.mockResolvedValueOnce({ data: { name: 'OxiClean', categoryId: 3 } })
+    expect(await lookupHouseBarcode(5, '4001724819103')).toEqual({
+      name: 'OxiClean',
+      categoryId: 3,
+    })
+    expect(get).toHaveBeenCalledWith('/houses/5/barcode/4001724819103')
+  })
+
+  it('returns null when no item in the house carries it', async () => {
+    get.mockRejectedValueOnce({ response: { status: 404 } })
+    expect(await lookupHouseBarcode(5, '4001724819103')).toBeNull()
   })
 })
 
@@ -91,12 +112,18 @@ describe('resolveExternally', () => {
     const result = await resolveExternally('4001724819103')
     expect(result).toEqual({
       ean: '4001724819103',
-      name: 'Cola Zero',
+      name: 'Acme SubBrand Cola Zero',
       brand: 'Acme',
       category: 'Beverages',
       imageUrl: 'https://images/x.jpg',
       provider: 'openfoodfacts',
+      names: { productName: 'Cola Zero', genericName: null, brands: ['Acme', 'SubBrand'] },
     })
+  })
+
+  it('keeps the generic name unbranded when there is no product name', async () => {
+    mockFetch(200, { status: 1, product: { generic_name: 'Stain remover', brands: 'Resolve' } })
+    expect((await resolveExternally('4001724819103'))?.name).toBe('Stain remover')
   })
 
   it('returns null when the product is not found', async () => {

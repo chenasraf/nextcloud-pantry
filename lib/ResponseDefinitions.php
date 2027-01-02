@@ -625,6 +625,12 @@ namespace OCA\Pantry;
  *     updatedAt: int,
  * }
  *
+ * @psalm-type PantryBarcodeNames = array{
+ *     productName: string|null,
+ *     genericName: string|null,
+ *     brands: list<string>,
+ * }
+ *
  * @psalm-type PantryBarcode = array{
  *     ean: string,
  *     name: string,
@@ -632,6 +638,12 @@ namespace OCA\Pantry;
  *     category: string|null,
  *     imageUrl: string|null,
  *     provider: string,
+ *     names: PantryBarcodeNames|null,
+ * }
+ *
+ * @psalm-type PantryHouseBarcodeName = array{
+ *     name: string,
+ *     categoryId: int|null,
  * }
  *
  * @psalm-type PantrySuccess = array{success: true}

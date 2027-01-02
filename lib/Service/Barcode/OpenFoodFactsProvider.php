@@ -56,9 +56,13 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 
 		/** @var array<string, mixed> $product */
 		$product = $body['product'];
-		$brand = $this->firstOf((string)($product['brands'] ?? ''));
+		$names = [
+			'productName' => $this->pickLocalized($product, 'product_name') ?? $this->strOrNull($product['abbreviated_product_name'] ?? null),
+			'genericName' => $this->pickLocalized($product, 'generic_name'),
+			'brands' => BarcodeNaming::parseBrands((string)($product['brands'] ?? '')),
+		];
 		$category = $this->firstOf((string)($product['categories'] ?? ''));
-		$name = $this->pickName($product) ?? $category ?? $brand;
+		$name = BarcodeNaming::displayName($names, $category);
 		if ($name === null) {
 			// A row with no usable name is not worth caching.
 			return null;
@@ -68,33 +72,27 @@ class OpenFoodFactsProvider implements BarcodeLookupProvider {
 		return new BarcodeResult(
 			ean: $ean,
 			name: $name,
-			brand: $brand,
+			brand: $names['brands'][0] ?? null,
 			category: $category,
 			imageUrl: $this->strOrNull($product['image_url'] ?? null),
 			provider: self::ID,
 			raw: $raw === false ? null : $raw,
+			names: $names,
 		);
 	}
 
 	/**
-	 * Products often carry their name only under a language-suffixed key, and
-	 * some carry none at all — callers fall back to the category or brand so a
-	 * known product never reads as "not found".
+	 * Products often carry a name only under a language-suffixed key.
 	 *
 	 * @param array<string, mixed> $product
 	 */
-	private function pickName(array $product): ?string {
+	private function pickLocalized(array $product, string $base): ?string {
 		$lang = $this->strOrNull($product['lang'] ?? null);
-		$keys = [];
-		foreach (['product_name', 'generic_name'] as $base) {
-			$keys[] = $base;
-			if ($lang !== null) {
-				$keys[] = $base . '_' . $lang;
-			}
-			$keys[] = $base . '_en';
+		$keys = [$base];
+		if ($lang !== null) {
+			$keys[] = $base . '_' . $lang;
 		}
-		$keys[] = 'abbreviated_product_name';
-
+		$keys[] = $base . '_en';
 		foreach ($keys as $key) {
 			$value = $this->strOrNull($product[$key] ?? null);
 			if ($value !== null) {

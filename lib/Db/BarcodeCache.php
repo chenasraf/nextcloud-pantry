@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Pantry\Db;
 
+use OCA\Pantry\Service\Barcode\BarcodeNaming;
 use OCP\AppFramework\Db\Entity;
 
 /**
@@ -24,6 +25,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setProvider(string $provider)
  * @method string|null getRaw()
  * @method void setRaw(?string $raw)
+ * @method string|null getNames()
+ * @method void setNames(?string $names)
  * @method int getResolvedAt()
  * @method void setResolvedAt(int $resolvedAt)
  */
@@ -35,10 +38,22 @@ class BarcodeCache extends Entity implements \JsonSerializable {
 	protected ?string $imageUrl = null;
 	protected string $provider = '';
 	protected ?string $raw = null;
+	/** JSON name parts; null on rows cached before they were kept. */
+	protected ?string $names = null;
 	protected int $resolvedAt = 0;
 
 	public function __construct() {
 		$this->addType('resolvedAt', 'integer');
+	}
+
+	/**
+	 * @return array{productName: string|null, genericName: string|null, brands: list<string>}|null
+	 */
+	public function decodedNames(): ?array {
+		if ($this->names === null) {
+			return null;
+		}
+		return BarcodeNaming::sanitize(json_decode($this->names, true));
 	}
 
 	public function jsonSerialize(): array {
@@ -50,6 +65,7 @@ class BarcodeCache extends Entity implements \JsonSerializable {
 			'category' => $this->category,
 			'imageUrl' => $this->imageUrl,
 			'provider' => $this->provider,
+			'names' => $this->decodedNames(),
 			'resolvedAt' => $this->resolvedAt,
 		];
 	}

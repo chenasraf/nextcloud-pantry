@@ -65,7 +65,14 @@ import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import BarcodeScanIcon from '@icons/BarcodeScan.vue'
 import CloseIcon from '@icons/Close.vue'
-import { lookupBarcode, resolveExternally, saveBarcode, type BarcodeResult } from '@/api/barcode'
+import {
+  lookupBarcode,
+  lookupHouseBarcode,
+  resolveExternally,
+  saveBarcode,
+  type BarcodeResult,
+  type HouseBarcodeName,
+} from '@/api/barcode'
 // The zxing reader wasm, emitted as a local app asset (hashed URL). Used only as
 // the ponyfill fallback for browsers without a native BarcodeDetector
 // (Firefox/Safari). Serving it from the app origin — rather than the package's
@@ -81,12 +88,16 @@ type BarcodeDetectorCtor = new (opts: { formats: string[] }) => BarcodeDetectorI
 
 const props = defineProps<{
   open: boolean
+  houseId: number
 }>()
 
 const emit = defineEmits<{
   'update:open': [value: boolean]
-  /** ean is always the entered code; result is null when the product is unknown. */
-  resolved: [ean: string, result: BarcodeResult | null]
+  /**
+   * ean is always the entered code; result is null when the product database
+   * doesn't know it, house when no item in the house carries it.
+   */
+  resolved: [ean: string, result: BarcodeResult | null, house: HouseBarcodeName | null]
 }>()
 
 const value = ref('')
@@ -226,8 +237,18 @@ async function submit() {
   error.value = null
   loading.value = true
   try {
-    // 1. Shared cache — instant, no external call in the common case.
-    let result = await lookupBarcode(ean)
+    // 1. Shared cache — instant, no external call in the common case. The
+    //    house's own name for the product is fetched alongside.
+    const [cached, house] = await Promise.all([
+      lookupBarcode(ean),
+      lookupHouseBarcode(props.houseId, ean).catch(() => null),
+    ])
+    let result = cached
+    if (result && result.names === null) {
+      // Cached before name parts were kept: refresh the row in the background
+      // so later scans can offer them. The fill goes ahead with what's cached.
+      void backfillNames(ean)
+    }
     if (!result) {
       // 2. Cache miss — resolve from the user's own IP, then write back so it
       //    becomes a permanent free hit for the whole house.
@@ -241,10 +262,21 @@ async function submit() {
         }
       }
     }
-    emit('resolved', ean, result)
+    emit('resolved', ean, result, house)
     emit('update:open', false)
   } finally {
     loading.value = false
+  }
+}
+
+async function backfillNames(ean: string) {
+  try {
+    const fresh = await resolveExternally(ean)
+    if (fresh) {
+      await saveBarcode(fresh)
+    }
+  } catch {
+    // Best-effort, like the write-back above.
   }
 }
 

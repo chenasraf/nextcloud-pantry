@@ -28,7 +28,8 @@
                     "brand",
                     "category",
                     "imageUrl",
-                    "provider"
+                    "provider",
+                    "names"
                 ],
                 "properties": {
                     "ean": {
@@ -51,6 +52,38 @@
                     },
                     "provider": {
                         "type": "string"
+                    },
+                    "names": {
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/BarcodeNames"
+                            }
+                        ]
+                    }
+                }
+            },
+            "BarcodeNames": {
+                "type": "object",
+                "required": [
+                    "productName",
+                    "genericName",
+                    "brands"
+                ],
+                "properties": {
+                    "productName": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "genericName": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "brands": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 }
             },
@@ -601,6 +634,23 @@
                         "additionalProperties": {
                             "type": "boolean"
                         }
+                    }
+                }
+            },
+            "HouseBarcodeName": {
+                "type": "object",
+                "required": [
+                    "name",
+                    "categoryId"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "categoryId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "nullable": true
                     }
                 }
             },
@@ -4185,6 +4235,15 @@
                                         "nullable": true,
                                         "default": null,
                                         "description": "Raw provider payload."
+                                    },
+                                    "names": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "default": null,
+                                        "description": "The name parts the provider gave: `productName` and `genericName` (strings or null) and `brands` (every listed brand, in order). Anything else is dropped; when it isn't an object, the row keeps the parts it already has.",
+                                        "additionalProperties": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             }
@@ -4226,6 +4285,116 @@
                                                 },
                                                 "data": {
                                                     "$ref": "#/components/schemas/Barcode"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current user is not logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ocs/v2.php/apps/pantry/api/houses/{houseId}/barcode/{ean}": {
+            "get": {
+                "operationId": "barcode-house-show",
+                "summary": "Look up what the house calls a barcode",
+                "description": "The name and category of the most recently changed item in the house carrying this barcode, on any list the caller can open, archived items included. Use it ahead of the shared cache: it is the name the household chose. It never leaves the house.",
+                "tags": [
+                    "barcode"
+                ],
+                "security": [
+                    {
+                        "bearer_auth": []
+                    },
+                    {
+                        "basic_auth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "houseId",
+                        "in": "path",
+                        "description": "House id.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    {
+                        "name": "ean",
+                        "in": "path",
+                        "description": "Barcode digits (EAN/UPC).",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        }
+                    },
+                    {
+                        "name": "OCS-APIRequest",
+                        "in": "header",
+                        "description": "Required to be true for the API request to pass",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "An item in the house carries this barcode",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/HouseBarcodeName"
                                                 }
                                             }
                                         }

@@ -179,6 +179,10 @@ final class ExpectedColumns {
 			// task_links — read on every item write while a list syncs to Tasks.
 			self::col('task_links', 'unlinked_at', Types::BIGINT, ['notnull' => false, 'length' => 20]),
 
+			// barcode_cache — product name parts (Version62). Cache rows hydrate
+			// with SELECT *, so a missing column breaks every barcode lookup.
+			self::col('barcode_cache', 'names', Types::TEXT, ['notnull' => false, 'default' => null]),
+
 			// houses — timezone (Version59). Houses hydrate with SELECT *, and
 			// every reopen and reminder run reads it.
 			self::col('houses', 'timezone', Types::STRING, ['notnull' => false, 'length' => 64, 'default' => null]),

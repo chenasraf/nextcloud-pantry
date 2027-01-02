@@ -9,17 +9,28 @@ namespace OCA\Pantry\Service;
 
 use OCA\Pantry\Db\BarcodeCache;
 use OCA\Pantry\Db\BarcodeCacheMapper;
+use OCA\Pantry\Db\ChecklistItemMapper;
 use OCA\Pantry\Service\Barcode\BarcodeLookupProvider;
+use OCA\Pantry\Service\Barcode\BarcodeNaming;
 use OCA\Pantry\Service\Barcode\BarcodeResult;
 use OCA\Pantry\Service\Barcode\OpenFoodFactsProvider;
 use OCP\IAppConfig;
 
 class BarcodeService {
+	/** Matches the cache's `name` column length. */
+	private const MAX_NAME_LENGTH = 512;
+	/**
+	 * Rows checked for one the caller can open. The latest few are nearly
+	 * always on an open list; past that, guessing no name is fine.
+	 */
+	private const HOUSE_LOOKUP_CANDIDATES = 25;
+
 	/** @var array<string, BarcodeLookupProvider> */
 	private array $providers;
 
 	public function __construct(
 		private BarcodeCacheMapper $mapper,
+		private ChecklistItemMapper $items,
 		private IAppConfig $appConfig,
 		OpenFoodFactsProvider $openFoodFacts,
 	) {
@@ -39,11 +50,14 @@ class BarcodeService {
 	 * Persist a resolved barcode into the shared cache (upsert). Used for
 	 * client write-back and by the server-side proxy path.
 	 *
-	 * @param array{ean?: mixed, name?: mixed, brand?: mixed, category?: mixed, imageUrl?: mixed, provider?: mixed, raw?: mixed} $data
+	 * Name parts that aren't a well-formed object are ignored, keeping what the
+	 * row already holds: a client that doesn't send them must not wipe them.
+	 *
+	 * @param array{ean?: mixed, name?: mixed, brand?: mixed, category?: mixed, imageUrl?: mixed, provider?: mixed, raw?: mixed, names?: mixed} $data
 	 */
 	public function saveResult(array $data): BarcodeCache {
 		$ean = $this->normalizeEan((string)($data['ean'] ?? ''));
-		$name = trim((string)($data['name'] ?? ''));
+		$name = trim(mb_substr(trim((string)($data['name'] ?? '')), 0, self::MAX_NAME_LENGTH));
 		if ($name === '') {
 			throw new \InvalidArgumentException('Barcode name cannot be empty');
 		}
@@ -52,6 +66,10 @@ class BarcodeService {
 		$entity = $existing ?? new BarcodeCache();
 		$entity->setEan($ean);
 		$entity->setName($name);
+		$names = BarcodeNaming::sanitize($data['names'] ?? null);
+		if ($names !== null) {
+			$entity->setNames(json_encode($names, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+		}
 		$entity->setBrand($this->strOrNull($data['brand'] ?? null));
 		$entity->setCategory($this->strOrNull($data['category'] ?? null));
 		$entity->setImageUrl($this->strOrNull($data['imageUrl'] ?? null));
@@ -61,6 +79,23 @@ class BarcodeService {
 
 		$saved = $existing !== null ? $this->mapper->update($entity) : $this->mapper->insert($entity);
 		return $saved;
+	}
+
+	/**
+	 * The name and category the house gave the most recently changed item
+	 * carrying this barcode, among the lists the caller can open. Trashed
+	 * items don't count; archived ones do.
+	 *
+	 * @param callable(int):bool $canAccessList
+	 * @return array{name: string, categoryId: int|null}|null
+	 */
+	public function findHouseName(int $houseId, string $ean, callable $canAccessList): ?array {
+		foreach ($this->items->findLatestByBarcode($houseId, $this->normalizeEan($ean), self::HOUSE_LOOKUP_CANDIDATES) as $row) {
+			if ($canAccessList($row['listId'])) {
+				return ['name' => $row['name'], 'categoryId' => $row['categoryId']];
+			}
+		}
+		return null;
 	}
 
 	/**

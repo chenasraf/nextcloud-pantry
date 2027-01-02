@@ -20,6 +20,23 @@
             :placeholder="strings.namePlaceholder"
             autocomplete="off"
           />
+          <div
+            v-if="showNameChips"
+            class="checklist-add__name-chips"
+            role="group"
+            :aria-label="strings.nameSuggestions"
+          >
+            <span class="checklist-add__name-chips-label">{{ strings.nameSuggestions }}</span>
+            <PantryChip
+              v-for="candidate in nameCandidates"
+              :key="candidate"
+              :variant="candidate === name.trim() ? 'secondary' : 'tertiary'"
+              :aria-pressed="candidate === name.trim()"
+              @click="name = candidate"
+            >
+              {{ candidate }}
+            </PantryChip>
+          </div>
           <div v-if="multiple" class="checklist-add__hint">
             {{ strings.multipleHint }}
           </div>
@@ -140,7 +157,11 @@
         </ul>
       </div>
 
-      <BarcodeLookupDialog v-model:open="barcodeDialogOpen" @resolved="onBarcodeResolved" />
+      <BarcodeLookupDialog
+        v-model:open="barcodeDialogOpen"
+        :house-id="houseId"
+        @resolved="onBarcodeResolved"
+      />
     </form>
   </FieldCard>
 </template>
@@ -165,7 +186,8 @@ import PantryChip from '@/components/PantryChip'
 import FieldCard from '@/components/FieldCard'
 import BarcodeLookupDialog from '@/components/BarcodeLookupDialog'
 import { ChecklistItemRow } from '@/components/ChecklistItemRow'
-import { type BarcodeResult } from '@/api/barcode'
+import { type BarcodeResult, type HouseBarcodeName } from '@/api/barcode'
+import { barcodeNameCandidates } from '@/utils/barcodeName'
 import { useCategories } from '@/composables/useCategories'
 import { useStores } from '@/composables/useStores'
 import { useLabels } from '@/composables/useLabels'
@@ -350,31 +372,62 @@ const currentRecurrenceKind = computed<RecurrenceKind>(() =>
 
 // ----- Barcode -----
 //
-// A resolved barcode prefills the draft: name, a best-match category, and the
-// product image — each one only if the user leaves it enabled.
+// A resolved barcode prefills the draft: name, a category, and the product
+// image — each one only if the user leaves it enabled. The name the house
+// already gave the product wins over the database's.
 
 const { barcodeFill } = useBarcodeFill()
 
-function onBarcodeResolved(ean: string, result: BarcodeResult | null) {
-  if (!result) {
+// The other names a scan offers, as chips under the name field. They stay only
+// while the name is one of them, so typing a name of your own hides them.
+const nameCandidates = ref<string[]>([])
+const showNameChips = computed(
+  () =>
+    !multiple.value &&
+    nameCandidates.value.length > 1 &&
+    nameCandidates.value.includes(name.value.trim()),
+)
+
+function onBarcodeResolved(
+  ean: string,
+  result: BarcodeResult | null,
+  house: HouseBarcodeName | null = null,
+) {
+  if (!result && !house) {
     // Unknown barcode: leave the form untouched (cleared or with whatever the
     // user had already typed) and just let them know.
     showWarning(t('pantry', 'No product found for barcode {ean}.', { ean }))
     return
   }
   barcode.value = ean
+  nameCandidates.value = []
   if (barcodeFill.name) {
-    name.value = result.name
+    const candidates = barcodeNameCandidates(
+      house?.name ?? null,
+      result?.name ?? null,
+      result?.names ?? null,
+    )
+    if (candidates.length > 0) {
+      name.value = candidates[0]!
+      nameCandidates.value = candidates
+    }
   }
-  if (barcodeFill.category) {
-    const matched = matchCategory(result.category)
-    if (matched && categoryId.value == null) {
+  if (barcodeFill.category && categoryId.value == null) {
+    const matched =
+      houseCategory(house?.categoryId ?? null) ?? matchCategory(result?.category ?? null)
+    if (matched) {
       categoryId.value = matched.id
     }
   }
-  if (barcodeFill.image && result.imageUrl && !multiple.value) {
+  if (barcodeFill.image && result?.imageUrl && !multiple.value) {
     void prefillImageFromUrl(result.imageUrl)
   }
+}
+
+/** The house's category for the product, when the target list offers it. */
+function houseCategory(id: number | null): Category | null {
+  if (id == null) return null
+  return categoriesForList(effectiveListId.value).find((c) => c.id === id) ?? null
 }
 
 /**
@@ -709,6 +762,7 @@ function submitAdd() {
   // remembered currency (updated after the add).
   prices.value = []
   barcode.value = null
+  nameCandidates.value = []
   // Seed from what was just remembered rather than waiting for the write-back,
   // so a run of matching items needs picking a value only once.
   applyDefaults(defaults ? withRemembered(defaults, remembered) : null)
@@ -735,6 +789,8 @@ const strings = {
   barcode: t('pantry', 'Barcode'),
   // TRANSLATORS: State of the barcode chip once a barcode has been attached to the item being added.
   barcodeAttached: t('pantry', 'Barcode attached'),
+  // TRANSLATORS: Label before chips under the item name field, each one another name for the scanned product that can be tapped to use it.
+  nameSuggestions: t('pantry', 'Suggested names:'),
   // TRANSLATORS: Tooltip of the button that opens the values new items on this list start with.
   itemDefaults: t('pantry', 'Item defaults'),
   // TRANSLATORS: Header above the items that match what the user is typing: ones already on this list, and ones from its templates.
@@ -778,6 +834,19 @@ const strings = {
   &__hint {
     font-size: 0.85em;
     color: var(--color-text-maxcontrast);
+  }
+
+  &__name-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__name-chips-label {
+    font-size: 0.85em;
+    color: var(--color-text-maxcontrast);
+    margin-inline-end: 0.25rem;
   }
 
   &__multiple-toggle {

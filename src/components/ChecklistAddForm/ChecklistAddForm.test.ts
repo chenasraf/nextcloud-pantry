@@ -39,7 +39,7 @@ vi.mock('@/components/BarcodeLookupDialog', () => ({
   default: {
     name: 'BarcodeLookupDialog',
     template: '<div class="barcode-dialog-stub"></div>',
-    props: ['open'],
+    props: ['open', 'houseId'],
     emits: ['update:open', 'resolved'],
   },
 }))
@@ -897,6 +897,7 @@ describe('ChecklistAddForm', () => {
       category: 'Snacks',
       imageUrl: 'https://example.test/product.jpg',
       provider: 'openfoodfacts',
+      names: null,
     }
 
     let fetchMock: ReturnType<typeof vi.fn>
@@ -960,6 +961,92 @@ describe('ChecklistAddForm', () => {
       const wrapper = mountForm({ currentListId: 10 })
       await resolveBarcode(wrapper)
       expect(chipForKey(wrapper, 'Barcode attached').exists()).toBe(true)
+    })
+
+    describe('name suggestions', () => {
+      const branded = {
+        ...resolved,
+        name: 'Resolve OxiClean Original',
+        category: null,
+        names: { productName: 'Original', genericName: 'Stain remover', brands: ['Resolve'] },
+      }
+
+      function nameField(wrapper: ReturnType<typeof mountForm>) {
+        return wrapper.find('.nc-text-field').element as HTMLInputElement
+      }
+
+      function nameChips(wrapper: ReturnType<typeof mountForm>) {
+        return wrapper.findAll('.checklist-add__name-chips .pantry-chip').map((c) => c.text())
+      }
+
+      it('fills the branded name and offers the other names as chips', async () => {
+        const wrapper = mountForm({ currentListId: 10 })
+        wrapper
+          .findComponent({ name: 'BarcodeLookupDialog' })
+          .vm.$emit('resolved', branded.ean, branded, null)
+        await flushPromises()
+        expect(nameField(wrapper).value).toBe('Resolve OxiClean Original')
+        expect(nameChips(wrapper)).toEqual([
+          'Resolve OxiClean Original',
+          'Original',
+          'Stain remover',
+        ])
+      })
+
+      it("prefers the house's own name and category", async () => {
+        categoryMocks.categories = [
+          { id: 7, name: 'Snacks' },
+          { id: 8, name: 'Cleaning' },
+        ]
+        const wrapper = mountForm({ currentListId: 10 })
+        wrapper
+          .findComponent({ name: 'BarcodeLookupDialog' })
+          .vm.$emit('resolved', branded.ean, branded, { name: 'OxiClean', categoryId: 8 })
+        await flushPromises()
+        expect(nameField(wrapper).value).toBe('OxiClean')
+        expect(nameChips(wrapper)[0]).toBe('OxiClean')
+        expect(chipForKey(wrapper, 'Cleaning').exists()).toBe(true)
+      })
+
+      it('fills from the house when the product database does not know it', async () => {
+        const wrapper = mountForm({ currentListId: 10 })
+        wrapper
+          .findComponent({ name: 'BarcodeLookupDialog' })
+          .vm.$emit('resolved', branded.ean, null, { name: 'Homemade jam', categoryId: null })
+        await flushPromises()
+        expect(nameField(wrapper).value).toBe('Homemade jam')
+        expect(nameChips(wrapper)).toEqual([])
+      })
+
+      it('swaps the name when a chip is tapped', async () => {
+        const wrapper = mountForm({ currentListId: 10 })
+        wrapper
+          .findComponent({ name: 'BarcodeLookupDialog' })
+          .vm.$emit('resolved', branded.ean, branded, null)
+        await flushPromises()
+        await wrapper.findAll('.checklist-add__name-chips .pantry-chip')[2]!.trigger('click')
+        expect(nameField(wrapper).value).toBe('Stain remover')
+      })
+
+      it('hides the chips once a name of your own is typed', async () => {
+        const wrapper = mountForm({ currentListId: 10 })
+        wrapper
+          .findComponent({ name: 'BarcodeLookupDialog' })
+          .vm.$emit('resolved', branded.ean, branded, null)
+        await flushPromises()
+        await wrapper.find('.nc-text-field').setValue('Laundry booster')
+        expect(nameChips(wrapper)).toEqual([])
+      })
+
+      it('offers no chips when name filling is disabled', async () => {
+        barcodeFillMocks.barcodeFill.name = false
+        const wrapper = mountForm({ currentListId: 10 })
+        wrapper
+          .findComponent({ name: 'BarcodeLookupDialog' })
+          .vm.$emit('resolved', branded.ean, branded, null)
+        await flushPromises()
+        expect(nameChips(wrapper)).toEqual([])
+      })
     })
   })
 

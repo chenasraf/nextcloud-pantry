@@ -59,8 +59,9 @@ class OpenFoodFactsProviderTest extends TestCase {
 
 		$this->assertNotNull($result);
 		$this->assertSame('4001724819103', $result->ean);
-		$this->assertSame('Cola Zero', $result->name);
+		$this->assertSame('Acme SubBrand Cola Zero', $result->name);
 		$this->assertSame('Acme', $result->brand);
+		$this->assertSame(['productName' => 'Cola Zero', 'genericName' => null, 'brands' => ['Acme', 'SubBrand']], $result->names);
 		$this->assertSame('Beverages', $result->category);
 		$this->assertSame('https://images/x.jpg', $result->imageUrl);
 		$this->assertSame(OpenFoodFactsProvider::ID, $result->provider);
@@ -115,6 +116,27 @@ class OpenFoodFactsProviderTest extends TestCase {
 	public function testLookupReturnsNullOnHttpError(): void {
 		$this->client->method('get')->willThrowException(new \RuntimeException('boom'));
 		$this->assertNull($this->provider->lookup('4001724819103'));
+	}
+
+	public function testLookupLeavesNameAloneWhenItCarriesTheBrand(): void {
+		$this->respondWith(json_encode([
+			'status' => 1,
+			'product' => ['product_name' => 'Coca-Cola Zero', 'generic_name' => 'Soda', 'brands' => 'Coca-Cola'],
+		]));
+		$result = $this->provider->lookup('5449000131805');
+		$this->assertNotNull($result);
+		$this->assertSame('Coca-Cola Zero', $result->name);
+		$this->assertSame(['productName' => 'Coca-Cola Zero', 'genericName' => 'Soda', 'brands' => ['Coca-Cola']], $result->names);
+	}
+
+	public function testLookupKeepsGenericNameUnbranded(): void {
+		$this->respondWith(json_encode([
+			'status' => 1,
+			'product' => ['generic_name' => 'Stain remover', 'brands' => 'Resolve'],
+		]));
+		$result = $this->provider->lookup('4001724819103');
+		$this->assertNotNull($result);
+		$this->assertSame('Stain remover', $result->name);
 	}
 
 	public function testLookupFallsBackToGenericName(): void {

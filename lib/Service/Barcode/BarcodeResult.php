@@ -10,6 +10,8 @@ namespace OCA\Pantry\Service\Barcode;
 /**
  * Immutable result of resolving a barcode, independent of the provider that
  * produced it.
+ *
+ * @psalm-import-type BarcodeNames from BarcodeNaming
  */
 class BarcodeResult {
 	public function __construct(
@@ -20,11 +22,13 @@ class BarcodeResult {
 		public readonly ?string $imageUrl,
 		public readonly string $provider,
 		public readonly ?string $raw = null,
+		/** @var BarcodeNames|null */
+		public readonly ?array $names = null,
 	) {
 	}
 
 	/**
-	 * @return array{ean: string, name: string, brand: string|null, category: string|null, imageUrl: string|null, provider: string}
+	 * @return array{ean: string, name: string, brand: string|null, category: string|null, imageUrl: string|null, provider: string, names: BarcodeNames|null}
 	 */
 	public function jsonSerialize(): array {
 		return [
@@ -34,6 +38,7 @@ class BarcodeResult {
 			'category' => $this->category,
 			'imageUrl' => $this->imageUrl,
 			'provider' => $this->provider,
+			'names' => $this->names,
 		];
 	}
 }
